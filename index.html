@@ -274,13 +274,13 @@ body:has(#loading127) #choices{opacity:.58;pointer-events:none}
 #loading127 button{padding:5px 11px;font-size:13px;margin:6px}
 @media(max-width:740px),(max-height:550px){#loading127{left:0;top:auto;bottom:0;right:0;width:auto;padding:7px 15px max(7px,env(safe-area-inset-bottom));font-size:12px}#loading127 i{margin-top:4px}}
 </style>
-<span>0%</span><strong>전장 불러오는 중</strong><i><u></u></i>
+<span>0%</span><strong>빙결 해협 불러오는 중</strong><i><u></u></i>
 </div>
 <script>
 (async()=>{
  const box=document.getElementById('loading127'),intro=document.getElementById('intro')
  intro.inert=true
- const parts=[["3a5df299ca480a82.bin",561066],["c828ca4ba7003045.bin",2000711],["1e810bc871d22afe.bin",2293424],["3bd7c2b857a49095.bin",2381021],["eed95f40f39235ca.bin",2870628],["9b0b486eb3cbda5f.bin",2655073],["83f8fce455a86ba0.bin",1964643],["208849797eb6a530.bin",2154202],["25248601c838fbee.bin",474422],["24628d013ae8b3ef.bin",3017468],["faf452a742e943a7.bin",1866375],["815ad32374dc9b09.bin",878069],["44a7b10bf637c8d3.bin",2206049],["c43ab1046cb70a41.bin",2108895],["8eaa743a4edf675b.bin",2081291],["1c3d85e2f4814990.bin",2183552],["2a0d384fbeb8463d.bin",2010134],["ddf9e27457cfd491.bin",2726360],["10efc9300110047a.bin",3261984],["ad491371d22f89fe.bin",2468923],["71df0364cb8472a8.bin",1548607]], total=parts.reduce((a,b)=>a+b[1],0),out=[],counts=parts.map(()=>0)
+ const parts=[["3a1092c8024e7853.bin",562707],["524af493c3f98142.bin",1999531],["2371d08b3664ec40.bin",2294038],["60a2639715718233.bin",2377719],["cbb33eeffca273b1.bin",2534218],["fec7f96bd42e9bc1.bin",2545797],["b620713d419436ef.bin",2212155],["b8cbeaaceda1e000.bin",2216653],["aa5d111c4f1290d9.bin",2148182],["ee44f973f29a55a0.bin",1605772]], total=parts.reduce((a,b)=>a+b[1],0),out=[],counts=parts.map(()=>0)
  const label=box.querySelector('strong'),percent=box.querySelector('span'),bar=box.querySelector('u')
  let next=0
  function progress(n){percent.textContent=bar.style.width=n+'%'}
@@ -313,7 +313,7 @@ body:has(#loading127) #choices{opacity:.58;pointer-events:none}
   finally{URL.revokeObjectURL(url)}
   if(!window.frostReady127)throw Error('Game initialization failed')
   progress(100)
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{intro.inert=false;box.remove()}))
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{intro.inert=false;box.remove();setTimeout(stream128.start,100)}))
  }catch(e){
   console.error('load failed',e)
   box.replaceChildren('게임을 열지 못했어요. ')
