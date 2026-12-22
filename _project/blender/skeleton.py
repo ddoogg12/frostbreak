@@ -5,13 +5,26 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 snapshots=json.load(gzip.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bind157.json.gz')))
 scene=bpy.context.scene
 scene.render.fps=30
-scene.frame_start=1;scene.frame_end=34
+scene.frame_start=1;scene.frame_end=42
 profiles={'Ice':(-46,12,37,48,17),'Lava':(-40,9,33,47,15),'Flame':(-9,17,37,49,14),'Quake':(-9,0,4.6,7.6,3.3),'Light':(0,2.16,3.36,4.2,.51),'Marksman':(0,2.23,3.4,4.28,.72),'Phoenix':(0,2.2,3.36,4.2,.62),'Teach':(0,3.58,6.6,8.56,2.5),'Newgate':(0,3.64,6.7,7.7,2.2),'Sengoku':(0,3.64,6.7,7.7,2.2)}
 for j in range(5):profiles['Crew'+str(j)]=(0,10.4,16.3,19,4)
 for j in range(2):profiles['Extras'+str(j)]=(-1.4,0,1.1,1.59,.46)
 for kind in ['Deck','QuakeCrowd','RoadMarine','RoadPirate']:profiles[kind]=(-1.53,0,1.07,1.59,.427)
 def unpack(b,dtype):return np.frombuffer(base64.b64decode(b),dtype)
 def xyz(v):return Vector((v[0],-v[2],v[1]))
+# action, lead side, crouch, yaw, carry, lateral shift, extension, follow, drop, hit
+style={
+ 'Ice':('Sweep',1,.56,1.18,.8,1.12,.73,.81,11,18),
+ 'Lava':('Drive',-1,1.21,1.24,1.36,.81,1.18,1.21,13,18),
+ 'Flame':('Hook',1,.8,1.65,.85,1.31,1.32,.82,10,15),
+ 'Light':('SnapKick',-1,.6,1.37,.54,1.32,.49,.71,9,13),
+ 'Phoenix':('WingCounter',1,.78,.85,1.11,.81,1.4,1.19,10,16),
+ 'Marksman':('RifleBrace',-1,.46,.54,.55,.49,.42,.73,11,16),
+ 'Teach':('AnchorAndPull',1,1.48,1.22,1.16,1.43,1.24,1.54,15,20),
+ 'Newgate':('SeismicCross',-1,1.28,1.62,1.55,1.09,1.5,1.31,14,19),
+ 'Quake':('PolearmSweep',-1,1.14,1.79,1.13,1.54,1.13,1.17,12,19),
+ 'Sengoku':('PalmShock',-1,1.18,.62,1.08,.52,1.38,1.33,13,19)
+}
 def run(name,prof,slot):
  ground,hip,shoulder,eye,width=prof
  H=eye-ground
@@ -108,7 +121,15 @@ def run(name,prof,slot):
  for n,(a,b) in anchors.items():
   ob=arm.edit_bones.new(n);ob.head=xyz(a);ob.tail=xyz(b)
   if parents[n]:ob.parent=arm.edit_bones[parents[n]]
+ for side in ('.R','.L'):
+  pin=arm.edit_bones.new('Plant'+side);pin.use_deform=False
+  pin.head=arm.edit_bones['Foot'+side].head;pin.tail=arm.edit_bones['Foot'+side].tail
  bpy.ops.object.mode_set(mode='OBJECT')
+ for side in ('.R','.L'):
+  ik=rig.pose.bones['Shin'+side].constraints.new('IK')
+  ik.target=rig;ik.subtarget='Plant'+side;ik.chain_count=2;ik.use_stretch=False
+  sole=rig.pose.bones['Foot'+side].constraints.new('COPY_ROTATION')
+  sole.target=rig;sole.subtarget='Plant'+side;sole.owner_space='POSE';sole.target_space='POSE'
  names=list(anchors)
  vertices=[];faces=[];meta=[];weights=[];offset=0
  for j,b in enumerate(bits):
@@ -169,30 +190,42 @@ def run(name,prof,slot):
  rig.location.z=-ground*2.6/H
  rig['actor']=name;rig['height']=H
  # Retain the authored arm position. Secondary motion is layered on the IK result.
- for f,load,turn,follow in [(1,0,0,0),(10,1,0,0),(14,.36,.25,0),(17,0,1,0),(20,0,.18,1),(25,0,0,.5),(34,0,0,0)]:
+ action,lead,sink,yaw,carry,shift,drive,drag,low,hit=style.get(name,('Guard'+name,-1 if slot%2 else 1,.7+.07*(slot%5),.83+.08*(slot%4),.9,.85,.92,.78,10+slot%3,17+slot%3))
+ rig['action']=action
+ rig['plant_frame']=low;rig['hit_frame']=hit
+ for f,load,turn,follow in [(1,0,0,0),(low,1,0,0),(hit-2,.51,.23,0),(hit,0,1,0),(hit+4,0,0,1),(hit+9,0,0,.34),(42,0,0,0)]:
   for pb in rig.pose.bones:
    n=pb.name;side=1 if n.endswith('.L') else -1
+   if n.startswith('Plant'):continue
+   active=side==lead
    rest=pb.bone.matrix_local.to_quaternion()
    def orient(axis,v):return Quaternion(rest.inverted()@Vector(axis),v)
-   roll=.043*load-.055*turn+.023*follow
-   twist=-.088*load+.095*turn-.038*follow
+   roll=lead*shift*(.043*load-.055*turn+.023*follow)
+   twist=lead*yaw*(-.088*load+.095*turn-.038*follow)
    pb.rotation_quaternion=Quaternion()
    if n=='Hips':
-    pb.location=rest.inverted()@xyz([H*(.022*load-.023*turn+.008*follow),-H*(.022*load+.008*turn+.009*follow),H*(-.008*load+.016*turn)])
+    pb.location=rest.inverted()@xyz([H*lead*shift*(.022*load-.023*turn+.008*follow),-H*sink*(.022*load+.008*turn+.009*follow),H*carry*(-.013*load+.023*turn-.011*follow)])
     pb.rotation_quaternion=orient((0,0,1),twist*.46)
-   if n in ('Spine','Chest'):pb.rotation_quaternion=orient((0,1,0),roll*.53)@orient((0,0,1),twist*.44)@orient((1,0,0),.023*load-.037*turn+.016*follow)
+   if n in ('Spine','Chest'):pb.rotation_quaternion=orient((0,1,0),roll*.53)@orient((0,0,1),twist*.44)@orient((1,0,0),carry*(.023*load-.037*turn+.016*follow))
    if n=='Neck':pb.rotation_quaternion=orient((0,1,0),-roll*.84)@orient((0,0,1),-twist*.8)
    if n.startswith('Clavicle'):pb.rotation_quaternion=orient((0,0,1),twist*.45)@orient((0,1,0),side*(.041*load-.027*turn))
    if n.startswith('UpperArm'):pb.rotation_quaternion=orient((0,0,1),-twist*.41)
    if n.startswith('Forearm'):pb.rotation_quaternion=orient((1,0,0),-.074*load+.057*turn-.055*follow)
    if n.startswith('Hand'):pb.rotation_quaternion=orient((0,1,0),-.074*turn+.11*follow)
    if n.startswith('Finger'):pb.rotation_quaternion=orient((1,0,0),-.14*load+.085*turn-.21*follow)
+   if n.startswith('UpperArm'):
+    spread=.12 if name=='Phoenix' else .031
+    pb.rotation_quaternion @= orient((0,1,0),side*spread*(turn-.52*follow))
+   if n.startswith(('Forearm','Hand','Finger')):
+    power=drive*(1 if active or name=='Phoenix' else -.45)
+    pb.rotation_quaternion @= orient((1,0,0),power*(-.075*load+.086*turn-.062*follow*drag))
    if n.startswith('Thigh'):pb.rotation_quaternion=orient((1,0,0),.066*load-.047*turn)
    if n.startswith('Shin'):pb.rotation_quaternion=orient((1,0,0),-.134*load+.06*turn)
    pb.keyframe_insert('rotation_quaternion',frame=f)
    if n=='Hips':pb.keyframe_insert('location',frame=f)
  samples=[]
- for f in [10,17,20]:
+ rig.animation_data.action.name=name+'.'+action
+ for f in [low,hit,hit+4]:
   scene.frame_set(f)
   evaluated=body.evaluated_get(bpy.context.evaluated_depsgraph_get())
   pts=np.empty(len(verts)*3,dtype=np.float32);evaluated.data.vertices.foreach_get('co',pts)
@@ -203,7 +236,7 @@ def run(name,prof,slot):
   samples.append(delta[:,[0,2,1]]*[1,1,-1])
  samples=np.stack(samples,axis=1)
  assert np.isfinite(samples).all()
- scale=H*.13
+ scale=max(H*.06,abs(samples).max()*1.005)
  data=np.rint(np.clip(samples/scale,-1,1)*127).astype(np.int8)
  print(name,len(verts),len(arm.bones),sum(w<100 for a,b,w in weights),round(abs(samples).max()/H,3),flush=True)
  # Store propagation lag in the fourth component, not as a separate attribute.
@@ -214,5 +247,5 @@ def run(name,prof,slot):
  return [meta,scale,base64.b64encode(packed.tobytes()).decode()]
 out={name:run(name,p,j) for j,(name,p) in enumerate(profiles.items())}
 scene.frame_set(1)
-with gzip.GzipFile('skin157.gz','wb',mtime=0) as f:f.write(json.dumps(out,separators=(',',':')).encode())
-bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath('Frostbreak-157.blend'),compress=True)
+with gzip.GzipFile('skin158.gz','wb',mtime=0) as f:f.write(json.dumps(out,separators=(',',':')).encode())
+bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath('Frostbreak-158.blend'),compress=True)

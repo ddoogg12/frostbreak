@@ -49,7 +49,7 @@ for (let j = 0; j < joints; j++) {
 console.log('Verified 19 animated channels across 271 samples')
 
 // A broken mesh offset can otherwise read the following character's pose.
-const skin = JSON.parse(gunzipSync(fs.readFileSync('assets/inline/skin157.gz')))
+const skin = JSON.parse(gunzipSync(fs.readFileSync('assets/inline/skin158.gz')))
 const roster = 'Ice Lava Flame Quake Light Marksman Phoenix Teach Newgate Sengoku Crew0 Crew1 Crew2 Crew3 Crew4 Extras0 Extras1 Deck QuakeCrowd RoadMarine RoadPirate'.split(' ')
 assert.deepEqual(Object.keys(skin).sort(), roster.sort())
 let vertices = 0

@@ -194,16 +194,30 @@
  root.add(pool151);pool151.rotation.y=Math.PI*.5
  const anchor151=V(),target151=V()
  // Vertex offsets preserve the bind stance. Opposite supports alternate during the approach.
- function march151(m,cycle,envelope){
+ // Each boot spends alternate steps fixed in world space. Undo the root
+ // translation and yaw at that foot, blending the correction out at the hips.
+ function march151(m,progress,envelope){
   const attr=m.geometry.attributes.position
   if(!m.userData.rest151)m.userData.rest151=attr.array.slice()
-  const raw=m.userData.rest151
   if(!m.userData.walking151&&!envelope)return
-  for(let j=0;j<raw.length;j+=3){
-   const y=raw[j+1],h=hill((3.65-y)/2.46),phase=cycle+(raw[j]<0?0:Math.PI)
-   const swing=Math.max(0,sin(phase))
-   attr.array[j+1]=y+envelope*h*.51*swing*swing
-   attr.array[j+2]=raw[j+2]+envelope*(-h*.83*cos(phase)+.24*sin(y*.91)*swing)
+  const raw=m.userData.rest151,phase=progress*6,yaw=.125+.36*progress
+  for(const side of [-1,1]){
+   const j=Math.floor(phase),swing=j%2===(side>0?1:0)
+   const u=phase-j,f=hill(u)
+   const at=clamp((j+(swing?2*f-1:0))/5)
+   const home=swing&&j===0?f/5:swing&&j===5?(4+f)/5:at
+   const stride=progress>=1?1:home
+   const a=.36*(stride-progress),lift=swing?.46*sin(u*Math.PI)**2:0
+   const dx=(8*cos(yaw)-72*sin(yaw))*(stride-progress)/9.6
+   const dz=(8*sin(yaw)+72*cos(yaw))*(stride-progress)/9.6
+   for(let i=0;i<raw.length;i+=3){
+    const x=raw[i],y=raw[i+1],z=raw[i+2]
+    if((x<0?-1:1)!==side)continue
+    const w=hill((3.59-y)/2.48)
+    attr.array[i]=x+w*(dx+(cos(a)-1)*x+sin(a)*z)
+    attr.array[i+1]=y+w*lift
+    attr.array[i+2]=z+w*(dz-sin(a)*x+(cos(a)-1)*z)
+   }
   }
   m.userData.walking151=envelope;attr.needsUpdate=true
  }

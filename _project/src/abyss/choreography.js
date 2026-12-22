@@ -1,3 +1,40 @@
+ // Hold the soles in the fighter frame during the transfer. The original
+ // knee chooses the pole, and both link lengths come from the animated rig.
+ const ankle158=V(),axis158=V(),pole158=V(),elbow158=V(),rot158=new T.Quaternion(),upper158=new T.Quaternion()
+ function plant158(c,u,E,G){
+  const blend=G(74.43,74.98,77.27,78.12)
+  if(!blend)return
+  const stride=E(75.3,75.97),lift=4*stride*(1-stride)
+  const sink=G(74.86,75.91,76.27,76.56),drive=G(76.19,76.56,76.64,77.26)
+  c.pelvis.position.y-=.26*sink+.11*drive
+  c.pelvis.position.x+=.16*sink-.085*drive
+  c.pelvis.position.z+=.16*drive
+  c.pelvis.rotation.y+=.09*sink-.065*drive
+  c.spine.rotation.y+=.128*sink-.058*drive
+  c.spine.rotation.x-=.074*sink
+  for(const side of [-1,1]){
+   const thigh=c['thigh'+side],knee=c['knee'+side],foot=c['boot'+side]
+   const l1=knee.position.length(),l2=foot.position.length()
+   const inv=rot158.copy(c.pelvis.quaternion).invert()
+   ankle158.set(2.13*side,.57+(side>0?.32*lift:0),side<0?-.05:.35+.771*stride)
+   ankle158.sub(c.pelvis.position).applyQuaternion(inv).sub(thigh.position)
+   const d=clamp(ankle158.length(),Math.abs(l1-l2)+.001,l1+l2-.001)
+   axis158.copy(ankle158).normalize()
+   pole158.copy(knee.position).applyQuaternion(thigh.quaternion)
+   pole158.addScaledVector(axis158,-pole158.dot(axis158))
+   if(pole158.lengthSq()<1e-6)pole158.set(.3*side,0,1).addScaledVector(axis158,-axis158.z-.3*side*axis158.x)
+   const along=(l1*l1-l2*l2+d*d)/(2*d)
+   elbow158.copy(axis158).multiplyScalar(along).addScaledVector(pole158.normalize(),Math.sqrt(Math.max(0,l1*l1-along*along)))
+   axis158.multiplyScalar(d).sub(elbow158).normalize()
+   upper158.setFromUnitVectors(pole158.copy(knee.position).normalize(),elbow158.normalize())
+   thigh.quaternion.slerp(upper158,blend)
+   axis158.applyQuaternion(upper158.copy(thigh.quaternion).invert())
+   knee.quaternion.slerp(rot158.setFromUnitVectors(pole158.copy(foot.position).normalize(),axis158),blend)
+   upper158.copy(c.pelvis.quaternion).multiply(thigh.quaternion).multiply(knee.quaternion).invert()
+   rot158.setFromEuler(angle.set(0,side*.25,0))
+   foot.quaternion.slerp(upper158.multiply(rot158),blend)
+  }
+ }
  function cast143(t,H,B,u){
   const c=players,bb=c.teach
   if(!bb)return 0
@@ -13,7 +50,11 @@
   const floor=court.position.y;dustStorm(u,0)
   bb.visible=true
   bb.scale.setScalar(9)
-  play144(u<12||u>=39?u:12+2*hill((u-12)/2))
+  // Keep the audio/impact clock running while the counter winds up.
+  const draw158=G(74.88,76.13,76.16,76.53)
+  const pose158=u-.69*draw158
+  play144(u<12||u>=39?pose158:12+2*hill((u-12)/2))
+  plant158(c,u,E,G)
   if(u>=12&&u<39)release156(u)
   const faceOff=E(38.9,39.4)*(1-E(78,80)),cross=G(57.2,58.9,59.92,61.8)
   const collision=G(55.65,56.84,57.15,58.07)+G(75.76,76.53,76.98,78.49)
@@ -52,9 +93,9 @@
   const challenge=G(61,63.08,72.81,74.55)
   const raise=G(68.34,71.54,71.87,72.54),slice=G(71.8,72.58,73.2,74.28),clash=beat(72.58,.22)
   const brace=G(64.59,65.6,67.95,68.74)
-  const lock=second?G(75.37,76.46,76.64,77.19):G(55.42,56.81,56.93,57.41)
+  const lock=second?G(76.155,76.548,76.75,77.19):G(55.42,56.81,56.93,57.41)
   obj.scale.setScalar(9.6)
-  obj.position.set(16,floor-.08,158-(second?18:24)*recoil-(second?0:52))
+  obj.position.set(16,floor-(second?0:.08),158-(second?18*E(77.16,78.54):24)*recoil-(second?0:52))
   const landing151=beat(41.58,.24),fall151=1-Math.pow(clamp((u-39.04)/2.5),2)
   const entry151=E(58.86,62.94),stride151=entry151*Math.PI*5
   const walk151=G(58.86,59.68,62.28,62.94)
@@ -66,14 +107,14 @@
   if(second){
    obj.position.z-=72*(1-entry151)
    obj.position.x-=8*(1-entry151)
-   march151(obj,stride151,walk151)
+   march151(obj,entry151,walk151)
   }else{
    obj.position.y+=fall151*190
    obj.position.z-=fall151*42
   }
-  obj.position.z-=exit151*96+(second?8:12)*impulse;obj.position.x-=(second?4:7)*impulse
+  obj.position.z-=exit151*96+(second?0:12)*impulse;obj.position.x-=(second?0:7)*impulse
   obj.position.y+=exit151*(second?4:17)
-  obj.rotation.set(-exit151*.48,.485-.36*(second?1-entry151:fall151),.023*walk151*sin(stride151))
+  obj.rotation.set(-exit151*.48,.485-.36*(second?1-entry151:fall151),0)
   chest.rotation.set(.012+.123*collision-.158*recoil+.079*challenge+.116*slice-.135*raise+.038*brace+.015*sin(u*2.7),.058*sin(u*1.77)+.151*windup-.41*raise+.48*slice,-.055*collision+.078*recoil+.093*slice)
   c[opponent+'face'].rotation.set(-.045+.137*windup+.096*G(51.12,52,55.45,56.4)-.105*slice,.092*sin(u*2)-.06-.089*windup+.36*raise-.45*slice,.029*sin(u*3))
   c[opponent+'jaw'].position.y=.421-(second?.118*beat(72.25,.61):.137*jaw*G(51.6,51.87,54.29,54.56))
@@ -90,12 +131,23 @@
   }
   chest.position.y=3.64-.61*landing151+.15*walk151*(1-cos(2*stride151))
   chest.rotation.x+=.38*landing151+.081*walk151*sin(2*stride151)
+  chest.rotation.z+=.043*walk151*sin(stride151)
   chest.rotation.y+=.129*walk151*cos(stride151)
   arm.rotation.z-=.82*fall151+.83*landing151
   rest.rotation.z+=.82*fall151+.83*landing151
   arm.rotation.x+=.51*walk151*sin(stride151)-.48*landing151
 
-  chest.position.y-=.37*plant+.49*impulse
+  const load158=second?G(74.51,75.98,76.26,76.53):0
+  const drive158=second?G(76.16,76.54,76.66,77.18):0
+  chest.position.z=-.27*load158+.31*drive158-(second?.71:0)*impulse
+  chest.position.x=.27*load158-.21*drive158+(second?.18:0)*impulse
+  chest.position.y-=.37*plant+.49*impulse+.21*load158
+  chest.rotation.y+=.37*load158-.16*drive158
+  chest.rotation.x-=.086*load158
+  arm.rotation.x+=.7*load158
+  arm.rotation.z-=.38*load158
+  fore.rotation.x-=.77*load158
+  if(second)c.newgateface.rotation.y-=.26*load158-.08*drive158
   chest.rotation.x+=.13*plant-(second?.39:.56)*impulse-.13*shoulderLag
   chest.rotation.y+=(second?-.11:.13)*plant+.28*impulse
   chest.rotation.z+=(second?.18:-.2)*impulse
@@ -105,8 +157,8 @@
   arm.rotation.x+=.55*impulse
   fore.rotation.x-=.64*impulse
   // Load the trunk, drive the shoulder, then let the forearm and head recover.
-  const load156=beat(51.04,.31)+beat(65.09,.28)+beat(72.02,.24)+beat(75.65,.33)
-  const drive156=beat(51.64,.18)+beat(65.54,.2)+beat(72.57,.17)+beat(76.41,.16)
+  const load156=beat(51.04,.31)+beat(65.09,.28)+beat(72.02,.24)+beat(76.05,.34)
+  const drive156=beat(51.64,.18)+beat(65.54,.2)+beat(72.57,.17)+beat(76.53,.115)
   const resist156=beat(52.92,.24)-beat(53.95,.21)+beat(55.12,.31)
   chest.rotation.y+=.26*load156-.32*drive156+.16*resist156
   chest.rotation.x+=.14*drive156-.11*load156-.095*resist156
@@ -143,7 +195,10 @@
   }
   if(!second&&u>50.5){armSolve145(arm,fore,fist145.set(19,57-4*resist156,151-8*resist156),-1,G(51.12,51.64,56.95,57.65),false)}
   if(second&&lock>0){
-   fist145.copy(toFist);fist145.z-=8.2
+   // Drive toward the meeting point before matching the opponent at contact.
+   const meet158=E(76.37,76.545)
+   fist145.set(23,57,186).lerp(toFist,meet158)
+   fist145.z-=8.2*meet158
    armSolve145(arm,fore,fist145,-1,lock,false)
   }
   floorAim.enemy.value.set(obj.position.x-12,obj.rotation.y,obj.visible?obj.position.z-206:500)

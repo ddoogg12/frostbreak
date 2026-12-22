@@ -1,7 +1,11 @@
-// V157: Blender Armature evaluations in performer space, layered over the existing
+// V158: Blender Armature evaluations in performer space, layered over the existing
 // weapon/limb IK. A fourth byte holds the weight-averaged delay of the joint.
 const bind157=(()=>{
- const source=ASSET("skin157"),bound=new WeakSet(),queue=[],actors=[],buffers=new Map()
+ const source=ASSET("skin158"),bound=new WeakSet(),queue=[],actors=[],buffers=new Map()
+ // Seconds per attack phase before contact / after contact, then additive strength.
+ const cadence={Ice:[1.19,.96,.46],Flame:[.86,.92,.44],Light:[.69,.74,.51],Phoenix:[.96,1.2,.52],
+  Lava:[1.24,1.32,.43],Quake:[1.36,1.5,.39],Marksman:[1.04,.8,.36],Sengoku:[1.3,1.42,.49],
+  Teach:[1.44,1.37,.47],Newgate:[1.32,1.56,.41]}
  const stages={
   Ice:[235,570,674,910,1024,1774],Flame:[674],Lava:[1024,1774,3299,3556,3651,3838,3959,4031,4056],
   Light:[2035,2343,2370,2710,2743,2892,3016,3074],Phoenix:[2743,2798,2892,3959,4029],
@@ -133,7 +137,9 @@ const bind157=(()=>{
    let dt=10
    for(const t of marks){const d=(clock-t)/rate;if(Math.abs(d)<Math.abs(dt))dt=d}
    // Ease into the contact lock so the authored hand and FX still meet.
-   const lock=1-.71*Math.exp(-dt*dt/.003)
+   const profile=cadence[name]
+   if(profile){gain=profile[2];dt/=profile[dt<0?0:1]}
+   const lock=1-.93*Math.exp(-dt*dt/.0025)
    phase.set(dt,size*gain*lock,0)
   }
  }
