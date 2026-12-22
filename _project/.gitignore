@@ -1,0 +1,8 @@
+dist/
+node_modules/
+Frostbreak.html
+*.blend*
+tailor.bin
+*.log
+.DS_Store
+generated/

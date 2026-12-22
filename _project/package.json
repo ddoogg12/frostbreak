@@ -1,0 +1,12 @@
+{
+  "name": "frostbreak",
+  "version": "0.155.0",
+  "private": true,
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "build": "node tools/build.cjs",
+    "start": "node tools/serve.cjs",
+    "test": "node tools/build.cjs && node tools/check.cjs",
+    "offline": "node tools/build.cjs --offline"
+  }
+}

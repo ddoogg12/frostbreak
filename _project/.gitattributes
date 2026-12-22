@@ -1,0 +1,8 @@
+*.js text eol=lf
+*.html text eol=lf
+*.cjs text eol=lf
+*.json text eol=lf
+*.py text eol=lf
+*.bin binary
+*.gz binary
+*.jpg binary
