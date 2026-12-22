@@ -8,8 +8,8 @@
    const Y=y+len*cos(phi),Z=z+len*sin(phi),X=x+len*(rng155()-.47)*.54
    const w=width*(1-.86*i/n)*(.68+.54*rng155()),dy=w*sin(phi),dz=-w*cos(phi)
    for(const [u,v] of [[0,-1],[0,1],[1,-1],[1,-1],[0,1],[1,1]]){
-    const h=u?Y:y,k=u?Z:z
-    verts155.push(u?X:x,h+v*dy,k+v*dz)
+    const h=u?Y:y,k=u?Z:z,taper=u?(i===n-1?.024:.31+.25*cos(i*3.7+a)):.83
+    verts155.push(u?X:x,h+v*dy*taper,k+v*dz*taper)
     fract155.push(v,Math.hypot(h,k),depth)
    }
    if(depth<2&&i>0&&rng155()>(depth?.74:.34))split155(Y,Z,a+(rng155()>.5?1:-1)*(.46+.85*rng155()),2+Math.floor(rng155()*4),w*.49,depth+1,X)
@@ -17,7 +17,8 @@
    x=X;y=Y;z=Z
   }
  }
- for(const a of [-2.82,-1.08,.28,1.84,2.11])split155(0,0,a,6+Math.floor(5*rng155()),1.23,0)
+ for(const a of [-2.82,-1.08,.28,1.84,2.11])split155(0,0,a,6+Math.floor(5*rng155()),1.02,0)
+ for(const a of [-2.56,-1.91,-.73,-.29,.71,1.26,2.64,3.1])split155(0,0,a,5,.32,1)
  const pane155=new T.BufferGeometry()
  pane155.setAttribute('position',new T.Float32BufferAttribute(verts155,3))
  pane155.setAttribute('fault155',new T.Float32BufferAttribute(fract155,3))

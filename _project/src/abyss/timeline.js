@@ -52,11 +52,12 @@
    localCam.lerp(dst154,blend);target.lerp(off154,blend)
   }
   const bank155=ride155(visual160)
-  const detail160=frame160(visual160)
+  eye161.set(0,0,0)
+  const detail160=frame160(visual160)+crushRide161(clock)
   jets155.instanceMatrix.needsUpdate=true
   const hit152=age152-.085
-  const push152=(1-detail160)*(calm.matches?.25:1)*ramp152(.067,.32)*(1-ramp152(.39,1.39))
-  const ring152=hit152>0?(1-detail160)*sin(27*hit152)*Math.exp(-hit152*4.5):0
+  const push152=(clock<70?0:1-detail160)*(calm.matches?.25:1)*ramp152(.067,.32)*(1-ramp152(.39,1.39))
+  const ring152=clock>=70&&hit152>0?(1-detail160)*sin(27*hit152)*Math.exp(-hit152*4.5):0
   localCam.x+=push152*(clock<70?64:74)+ring152*7
   localCam.y+=push152*(clock<70?14:19)-ring152*4
   localCam.z+=push152*(clock<70?-17:21)
@@ -74,11 +75,11 @@
   let jolt=1.82*kick+blast+.43*B(22.21,.11)+.58*B(29.39,.14)
   jolt*=1-detail160
   eye.rotateZ(((roll*(1-tour)+tour*(.084*sin(t*1.6)+.15*B(28,.6)))*(1-.88*focus143)+.022*jolt*sin(t*39))*(calm.matches?.2:1));eye.rotateX(.016*jolt*sin(t*49))
-  eye.rotateZ(bank155*(1-detail160));eye.rotateZ((clock<70?-1:1)*(.123*push152+.038*ring152));eye.rotateX(.025*ring152);cam.position.lerp(eye.position,w);cam.quaternion.slerp(eye.quaternion,w);cam.fov+=(fov+(67-fov)*tour+(54-fov)*focus143+8*push152-5*held152-cam.fov)*w
+  eye.rotateZ(eye161.y+bank155*(1-detail160));eye.rotateZ((clock<70?-1:1)*(.123*push152+.038*ring152));eye.rotateX(.025*ring152);cam.position.lerp(eye.position,w);cam.quaternion.slerp(eye.quaternion,w);cam.fov+=(fov+(67-fov)*tour+(54-fov)*focus143+eye161.z+8*push152-5*held152-cam.fov)*w
   cam.updateMatrixWorld();stage.userData.dome.position.copy(cam.position).sub(stage.position)
   p.copy(center).add(stage.position).project(cam);core140.value.set(clamp(.5+.5*p.x),clamp(.5+.5*p.y))
   gravity140.value.set(0,t,0,t>41?.48*blast:.18*B(27.53,.34))
-  begin155();ground149(t,H);if(cache&&t>=40)wreck(t);fractures154(clock);end155()
+  begin155();ground149(t,H);if(cache&&t>=40)wreck(t);fractures154(clock<60?visual160:clock);end155()
   for(const a of [16.15,20.99,22.14,23.98,27.62,29.36,30.05]){
     if(last<a-.28&&t>=a-.28&&t<a){
      const k=sin(a*4)>0?1.2:-1.2
@@ -134,6 +135,10 @@
    for(const [delay,pan,hz,to,len,volume,noise] of [[0,0,125,32,.67,.56,false],[.024,.4,2800,114,.44,.42,true],[.22,0,89,27,1.41,.59,false],[.246,-1.9,1080,65,1.13,.51,true],[.49,1.42,510,49,1.32,.41,true],[.87,-1.3,640,92,.68,.29,true],[1.18,1.8,490,53,.81,.27,true]]){
     if(prev151<beat+delay&&clock>=beat+delay&&clock-prev151<.38)spatial34.emit(pan,.24,-1,hz,to,len,volume,noise,-pan)
    }
+  }
+  if(prev151<57.47&&clock>=57.47&&clock-prev151<.38){
+   spatial34.emit(0,-.16,-1,104,26,.87,.42)
+   spatial34.emit(-1.1,.17,-1,2600,470,.48,.19,true,2.1)
   }
   prev151=clock
   last=t

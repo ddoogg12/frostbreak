@@ -34,6 +34,7 @@
   "src/abyss/powers.js",
   "src/abyss/release.js",
   "src/abyss/contact.js",
+  "src/abyss/shatter.js",
   "src/abyss/response.js",
   "src/abyss/choreography.js",
   "src/abyss/armory.js",

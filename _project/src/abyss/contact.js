@@ -1,6 +1,10 @@
  // Keep the dialogue clock running. Stretch the first 150 ms of impact to
  // 720 ms, then smoothly recover the lost time during separation.
  function duelTime160(t){
+  if(t>=56.86&&t<58.76){
+   const elapsed=t-56.86
+   return 56.86+elapsed*(.24+.76*hill((elapsed-.76)/1.14))
+  }
   const d=t-76.58
   if(d<=0||d>=2.45)return t
   return 76.58+.21*d+.79*d*hill((d-.72)/1.73)
