@@ -149,7 +149,7 @@ function duel(t){
  for(const n of ['Index','Middle','Ring','Little'])for(let j=1;j<=3;j++)b[n+j+k]?.rotateX(1.03)
  clad(shells[i],wrist,wp(b['Forearm'+k]),direction,1)
  }
- light.position.copy(contact);light.intensity=shock*1.7+hit*.11
+ light.position.copy(contact);light.intensity=shock*3.4+hit*.11
 }
 function clashFX(f,arc,ring,base,pts,ribbon,hash){
  
@@ -162,16 +162,16 @@ function clashFX(f,arc,ring,base,pts,ribbon,hash){
   ring(contact,r,.93*(1-a),n+dt*1.8,false)
   if(n)ring(new V(0,.1,0),r*.86,.81*(1-a),dt,true)
  }
- for(let j=0;j<11;j++){
-  const age=u-.018*(j%4)-(j>5?.39:0)
+ for(let j=0;j<22;j++){
+  const age=u-.017*(j%5)-(j>10?.39:0)
   if(age<0||age>.48)continue
   const v=age/.48,ang=j*2.4+.29,seed=Math.floor(age*14)+j*37
-  const radius=(j>5?3.5:1.45)*Math.sqrt(v)
+  const radius=(j>10?5.3:2.02)*Math.sqrt(v)
   for(let k=0;k<=15;k++){
    const a=k/15,rad=radius*(a*.86+.14+.39*v),b=ang+.27*(hash(seed+k)-.5)+.14*Math.sin(6*a+seed)
    pts[k].set(rad*Math.cos(b),rad*Math.sin(b),.13*Math.sin(j+k*.46)+rad*(hash(j+42)-.5)).add(contact)
   }
-  ribbon(15,.081+.056*hash(seed),Math.min(1,(1-v)*1.7),1,seed)
+  ribbon(15,.118+.094*hash(seed),Math.min(1,(1-v)*1.7),1,seed)
  }
  for(let i=0;i<120;i++){
   const v=(u-.42*(i%2)-hash(i)*.08)/.94
@@ -239,11 +239,69 @@ const castBatch=(()=>{
  }
 
  const chain=['ArmR','ElbowR','WristR'].map(n=>red.getObjectByName(n))
+ const bird=model.getObjectByName('FX_Pheasant')
+ const spears=Array.from({length:6},(_,i)=>model.getObjectByName('FX_Partisan'+i))
+ const frost=Array.from({length:9},(_,i)=>model.getObjectByName('FX_IceAge'+i))
+ const transform=new T.Matrix4(),bolt=new T.Matrix4()
+ function trace(world,kind,sec,id,radius,strength){
+  const step=sec*6+id*.415,seed=Math.floor(step)+id*193,fade=Math.sin(Math.PI*(step%1))*strength
+  if(fade<.04||count>4000)return
+  const theta=hash(seed)*6.283,side=id%2?1:-1
+  const unit=world.getMaxScaleOnAxis()
+  for(let j=0;j<=16;j++){
+   const u=j/16,a=theta+u*2.83+.34*(hash(j+seed)-.5)
+   const r=radius*(1+.39*(hash(seed-j)-.5)),b=r*Math.cos(a),c=r*Math.sin(a)
+   if(kind===0)pts[j].set(.84-2*u,b,c)
+   if(kind===1)pts[j].set(side*(.51+3.44*u),.6*b,.42-u*1.18+c)
+   if(kind===2)pts[j].set(b,c,1.1-2.14*u)
+   if(kind===3)pts[j].set(b,.16+.27*hash(j+seed),c)
+   pts[j].applyMatrix4(world)
+  }
+  ribbon(16,unit*(kind===1?.102:kind===2?.036:kind===3?.081:.074),fade,1,seed)
+ }
+ function charge(time,skill){
+  const sec=time%5
+  if(skill===4){
+   const {fist,h,rain}=volcano.fx
+   for(const obj of [fist,h])if(obj.visible){
+    obj.updateWorldMatrix(true,false)
+    for(let j=0;j<4;j++)trace(obj.matrixWorld,0,sec,j,obj===h?.74:.57,obj===h?.57:.78)
+   }
+   if(rain.visible){
+    rain.updateWorldMatrix(true,false)
+    for(let i=0;i<rain.count;i++){
+     rain.getMatrixAt(i,bolt);transform.multiplyMatrices(rain.matrixWorld,bolt)
+     for(let j=0;j<3;j++)trace(transform,0,sec,i*3+j,.67,.91)
+    }
+   }
+  }else if(skill===0&&bird.visible){
+   bird.updateWorldMatrix(true,false)
+   for(let j=0;j<6;j++)trace(bird.matrixWorld,1,sec,j,.62,.73)
+  }else if(skill===1){
+   spears.forEach((o,i)=>{if(o.visible){o.updateWorldMatrix(true,false);trace(o.matrixWorld,2,sec,i,.235,.85)}})
+  }else if(skill===2){
+   frost.forEach((o,i)=>{if(o.visible&&i%2===0){o.updateWorldMatrix(true,false);trace(o.matrixWorld,3,sec,i,1.31+.53*i,.73)}})
+  }else if(skill===3&&time>1.05&&time<2.76){
+   chain[2].getWorldPosition(base)
+   for(let j=0;j<2;j++){
+    if(j)bones[1].getWorldPosition(base)
+    transform.makeScale(.205,.205,.205).setPosition(base)
+    for(let k=0;k<4;k++)trace(transform,0,sec,k+4*j,.91,.96)
+   }
+  }
+ }
  return (time,skill=3)=>{
+ const submit=()=>{
+  if(!count)return
+  geo.setDrawRange(0,3*(count-2))
+  for(const a of Object.values(geo.attributes)){a.clearUpdateRanges();a.addUpdateRange(0,count*a.itemSize);a.needsUpdate=true}
+  mesh.visible=true
+ }
  count=0;mesh.visible=false
+ charge(time,skill)
  if(skill===4){
   const id=Math.min(2,Math.floor(time/5)),t=time-id*5,peak=[2.04,1.79,1.31][id],dt=t-peak
-  if(t<.22||dt>(id===2?1.33:.47))return
+  if(t<.22||dt>(id===2?1.33:.47))return submit()
   chain.forEach((b,i)=>b.getWorldPosition(centers[i]))
   const charge=T.MathUtils.smoothstep(t,.22,peak),pulse=1-T.MathUtils.smoothstep(dt,.05,id===2?1.33:.47)
   for(let i=0;i<10;i++){
@@ -259,11 +317,11 @@ const castBatch=(()=>{
    arc(base,i%2?-1:1,80+i+Math.floor(dt*8),2.1+dt*4,.19,pulse,Math.sin(7*i))
   }
  }else if(skill===3){
-  if(time<1.8||time>3.4)return
+  if(time<1.8||time>3.4)return submit()
   clashFX(0,arc,ring,base,pts,ribbon,hash)
  }else{
   const f=(time%5)*30+1
-  if(f<40||f>93)return
+  if(f<40||f>93)return submit()
   bones.forEach((b,i)=>b.getWorldPosition(centers[i]))
   if(skill===0){
    const phase=(f-60)/24
@@ -306,10 +364,7 @@ const castBatch=(()=>{
    }
   }
  }
- if(!count)return
- geo.setDrawRange(0,3*(count-2))
- for(const a of Object.values(geo.attributes)){a.clearUpdateRanges();a.addUpdateRange(0,count*a.itemSize);a.needsUpdate=true}
- mesh.visible=true
+ submit()
  }
 })()
 const preview=await technique(scene,camera,model,mixer)

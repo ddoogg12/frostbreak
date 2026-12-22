@@ -1,3 +1,4 @@
+import {wreckage} from './wreck'
 import * as T from 'three'
 import {ocean} from '../src/ocean'
 import {harbour} from '../src/harbour'
@@ -22,6 +23,7 @@ const debris=blast(scene)
 const fleet=harbour(port);port.children.at(-2).scale.set(1.55,1,1.35)
 // The three ships behind the ring would intersect the collapsing shelf.
 for(const ship of port.children.slice(4,7))ship.visible=false
+const wreck=wreckage(port,scene)
 let collapse
 async function init(){
  const raw=atob('MOTIONDATA'),u=new Uint8Array(raw.length)
@@ -39,7 +41,7 @@ function draw(t){
  seconds=t;fly(cam,t,soft);clock.value=5.62+t*.52
  if(solo)clock.value=t<10?6.2:5.6+(t-10)*.94
  fleet(solo?5.3:5.32+t*.46);collapse(solo?0:t,cam.position.z);sparks(solo?0:t,cam.position.z);debris(solo?0:t);act(t,solo,soft)
- r.render(scene,cam);seek.value=t;$('#stamp').textContent=t.toFixed(1)+' / 15'
+ wreck(solo===2&&t>=10,t-10);r.render(scene,cam);seek.value=t;$('#stamp').textContent=t.toFixed(1)+' / 15'
 }
 function wake(){document.body.classList.remove('quiet');clearTimeout(hide);if(!audio.paused)hide=setTimeout(()=>document.body.classList.add('quiet'),1350)}
 function tick(){if(audio.paused)return;draw(audio.currentTime);raf=requestAnimationFrame(tick)}

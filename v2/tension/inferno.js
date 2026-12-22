@@ -1,3 +1,4 @@
+import {impact} from './wreck'
 import {eruption} from './eruption'
 import {mantle} from './mantle'
 import * as T from 'three'
@@ -87,7 +88,7 @@ export function inferno(layer,red,cam,film){
   o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.scale.set(a,b,c);o.updateMatrix();m.setMatrixAt(i,o.matrix)
  }
  function finish(m,n){m.count=n;m.visible=n>0;if(n){m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,n*16);m.instanceMatrix.needsUpdate=true}}
- return (seconds,soft)=>{
+ const update=(seconds,soft)=>{
   g.visible=seconds>=0
   if(!g.visible)return
   const id=Math.min(2,Math.floor(seconds/5)),t=seconds-5*id
@@ -95,7 +96,7 @@ export function inferno(layer,red,cam,film){
   let nw=0,nr=0,ns=0,nd=0,roll=0,fov=48
   wrist.getWorldPosition(p)
   const s=(a,b)=>S(t,a,b)
-  const dt=t-[2.04,3.48,3.96][id]
+  const dt=t-[2.04,3.48,impact][id]
   shatter(id===0,dt)
   if(id===0){
    const size=.18+1.31*s(.49,2.02)-.15*(s(2,2.15)-s(2.18,2.42))-1.24*s(2.44,3.76)
@@ -131,18 +132,18 @@ export function inferno(layer,red,cam,film){
    h.visible=h.visible&&t<3.68;if(h.visible){drip(t);molten(t)}
    fov+=35*chase+6*approach;roll=.12*Math.sin(t*4)*u*(1-.84*approach)
   }else{
-   const up=s(1.29,2.36),dive=s(2.36,3.78)
-   hit.set(18,4.52,11)
+   const up=s(1.22,2.07),dive=s(2.07,3.31)
+   hit.set(18.98,2.89,11.4)
    for(let i=0;i<16;i++){
     const [a,b,c,d]=seeds[i],rise=i<5
-    let age=t-(rise?1.25+i*.245:3.96+(i===5?0:(d-.36)*1.51))
-    if(rise&&age<0||!rise&&age>0)continue
-    const size=rise?.28+Math.min(age,.8):i===5?3.08:1.82+1.55*c
-    const x=rise?-.37+age*(5+5*a):18+(i===5?0:26*(a-.5))+age*4
-    const y=rise?2+age*18:4.57-age*29
-    const z=rise?.3+age*(b-.32)*12:11+(i===5?0:19*(b-.5))+age*7
-    put(rain,nr++,x,y,z,size,size,size,0,.1,rise?1.19:-1.42)
-    const tilt=rise?-.37:.14,stretch=rise?Math.min(1,age*4):1
+    let age=t-(rise?1.25+i*.245:impact+(i===5?0:(d-.36)*1.51))
+    if(rise&&age<0||!rise&&age>(i===5?.145:0))continue
+    const size=rise?.28+Math.min(age,.8):i===5?3.68*(1-S(age,.01,.145)):1.82+1.55*c
+    const x=rise?-.37+age*(5+5*a):18.98+(i===5?0:26*(a-.5))+age*4
+    const y=rise?2+age*18:(i===5?5.74:5.34)-age*(age>0?12:30)
+    const z=rise?.3+age*(b-.32)*12:11.4+(i===5?0:19*(b-.5))+age*7
+    put(rain,nr++,x,y,z,size,size,size,0,.1,rise?1.19:-1.42+.14*S(age,-.18,0))
+    const tilt=rise?-.37:.14,stretch=rise?Math.min(1,age*4):1-S(age,0,.1)
     put(trail,nr-1,x-size*.43*stretch,y+(rise?-1:1)*size*1.84*stretch,z-(rise?0:.45*size),size*.48,size*2.25*stretch,size*.49,rise?0:-.23,0,rise?2.8:.19)
     for(let j=0;j<12;j++){
      const d=j/12,v=size*(1-d)*.24,ang=2.4*j+age*6.
@@ -150,13 +151,15 @@ export function inferno(layer,red,cam,film){
     }
    }
    const pool=hit.clone();pool.y+=1.1
-   fluid(2,(dt+.18)/1.14,pool,1.76)
+   fluid(2,(dt-.015)/1.09,pool,1.48)
    if(dt>0)for(const [a,b,c,d] of seeds.slice(0,86)){
     put(wood,nw++,hit.x+(a-.5)*dt*19,hit.y+dt*(b*14-dt*8),hit.z+(c-.5)*dt*18,.05+d*.13,.11+a*.09,.51+b,dt*9+a,dt*6*c,b*5)
    }
-   eye.set(.63+up*4+dive*7.8,1.41+up*5.14+dive*3.46+s(4,5)*6,1.77+up*2.61+dive*4.44)
-   aim.set(-.74+up*7.3+dive*11.44,1.65+up*13.3-9.34*dive,.2+up*2.51+dive*8.29)
-   fov+=up*29;roll=.24*up-.42*dive
+   const rush=s(3.24,3.96),rise=s(3.84,5.14),turn=s(3.59,4.94)
+   eye.set(.63+up*4+dive*8.3+5.21*rush-6.4*rise,
+    1.41+up*8.35+dive*.45-4.27*rush-.94*(s(3.21,3.46)-s(3.49,3.75))+26.7*rise,1.77+up*2.61+dive*2.31+8.11*rush+8.3*rise)
+   aim.set(-.74+up*7.3+dive*12.42-2*rush-22.4*turn,1.65+up*18.3-15.97*dive+2.8*rush+2.1*rise,.2+up*2.51+dive*8.69+11.45*rush+4*turn)
+   fov+=up*23+18*rush-22*rise;roll=.19*up-.38*dive+.45*rush-.36*rise
   }
   const intensity=Math.max(0,1-Math.abs(dt)*1.1)
   shine.position.copy(hit);shine.position.z+=1;shine.intensity=(id===2?110:9)*intensity
@@ -191,8 +194,10 @@ export function inferno(layer,red,cam,film){
   if(inspect){
    skull.getWorldPosition(aim);aim.y+=.116;eye.copy(aim).add(new V(.64*Math.cos(t),.015,.64*Math.sin(t)));fov=41;roll=0;fist.visible=false
   }
-  if(cam.aspect<1)eye.lerp(aim,-.75*(id===1?1-s(3.18,3.58):1))
+  if(cam.aspect<1)eye.lerp(aim,(id===2?-.24:-.75)*(id===1?1-s(3.18,3.58):1))
   cam.position.copy(eye);cam.lookAt(aim);cam.rotateZ(soft?0:roll+.064*intensity*Math.sin(67*dt))
   cam.fov=Math.min(105,fov*(cam.aspect<1?1.29:1));cam.updateProjectionMatrix()
  }
+ update.fx={fist,h,rain}
+ return update
 }
