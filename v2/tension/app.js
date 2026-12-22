@@ -1,0 +1,67 @@
+import * as T from 'three'
+import {ocean} from '../src/ocean'
+import {harbour} from '../src/harbour'
+import {glacier} from './glacier'
+import {fly} from './flight'
+import {fightersScene} from './actors'
+const $=s=>document.querySelector(s),ride=$('audio'),go=$('#go'),seek=$('#seek'),btn=$('#play')
+let audio=ride,solo=false
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.033,640)
+const r=new T.WebGLRenderer({canvas:$('canvas'),antialias:true,powerPreference:'high-performance'})
+r.setClearColor(0x99ccdd);scene.fog=new T.FogExp2(0xbcddee,.008)
+const sun=new T.DirectionalLight(0xfff5eb,2.35),rim=new T.DirectionalLight(0xc2efff,2.6)
+sun.position.set(-4,6,5);rim.position.set(3,3,-4);scene.add(sun,rim,new T.HemisphereLight(0xe7f3ff,0x8a7982,1.48))
+const clock={value:6},water=new T.Group(),port=new T.Group()
+scene.add(water,port);port.position.y=-1.08;ocean(water,clock)
+water.children[1].material.vertexShader=water.children[1].material.vertexShader.replace('h*(1.-ice)','h*(1.-ice)-1.12')
+for(const wave of water.children.slice(2))wave.material.vertexShader=wave.material.vertexShader.replace('w=vec3(', 'x+=smoothstep(122.,163.,-z)*102.;w=vec3(')
+import {blast} from './blast'
+import {spall} from './impact'
+const sparks=spall(scene)
+const debris=blast(scene)
+const fleet=harbour(port);port.children.at(-2).scale.set(1.55,1,1.35)
+// The three ships behind the ring would intersect the collapsing shelf.
+for(const ship of port.children.slice(4,7))ship.visible=false
+let collapse
+async function init(){
+ const raw=atob('MOTIONDATA'),u=new Uint8Array(raw.length)
+ for(let i=0;i<raw.length;i++)u[i]=raw.charCodeAt(i)
+ const stream=new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))
+ collapse=glacier(scene,new Int16Array(await new Response(stream).arrayBuffer()))
+ return fightersScene(scene,cam)
+}
+let soft=matchMedia('(prefers-reduced-motion:reduce)').matches,act,raf=0,seconds=0,hide
+function resize(){
+ cam.aspect=innerWidth/innerHeight;r.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(1650000/(innerWidth*innerHeight))))
+ r.setSize(innerWidth,innerHeight,false);if(act)draw(seconds)
+}
+function draw(t){
+ seconds=t;fly(cam,t,soft);clock.value=5.62+t*.52
+ if(solo)clock.value=t<10?6.2:5.6+(t-10)*.94
+ fleet(solo?5.3:5.32+t*.46);collapse(solo?0:t,cam.position.z);sparks(solo?0:t,cam.position.z);debris(solo?0:t);act(t,solo,soft)
+ r.render(scene,cam);seek.value=t;$('#stamp').textContent=t.toFixed(1)+' / 15'
+}
+function wake(){document.body.classList.remove('quiet');clearTimeout(hide);if(!audio.paused)hide=setTimeout(()=>document.body.classList.add('quiet'),1350)}
+function tick(){if(audio.paused)return;draw(audio.currentTime);raf=requestAnimationFrame(tick)}
+function stop(){audio.pause();cancelAnimationFrame(raf);btn.textContent='재생';wake()}
+async function run(){cancelAnimationFrame(raf);try{await audio.play();btn.textContent='정지';wake();tick()}catch{stop()}}
+function enter(tech=false){
+ solo=tech;audio=tech===2?$('#rumble'):tech?$('#voice'):ride
+ audio.muted=$('#sound').textContent==='소리 끔'
+ $('nav').hidden=!tech;document.querySelectorAll('nav button').forEach((v,i)=>v.textContent=(tech===2?['대분화','견신홍련','유성화산']:['페잔트백','파르티잔','아이스 에이지'])[i]);document.body.classList.add('ride');$('#intro').hidden=true;go.blur();audio.currentTime=0;run()}
+$('#red').onclick=()=>enter(2);go.onclick=()=>enter();$('#solo').onclick=()=>enter(true)
+document.querySelectorAll('nav button').forEach((button,i)=>button.onclick=()=>{audio.currentTime=i*5;draw(i*5);button.blur();if(audio.paused)run()})
+btn.onclick=()=>{btn.blur();audio.paused?run():stop()}
+seek.oninput=()=>{stop();audio.currentTime=+seek.value;draw(+seek.value)}
+function home(){stop();solo=false;$('nav').hidden=true;document.body.classList.remove('ride');$('#intro').hidden=false;go.textContent='↻　다시 비행';draw(4.66)}
+$('#rumble').onended=ride.onended=$('#voice').onended=home;$('#home').onclick=home
+function mode(){$('#low').textContent=soft?'움직임 완화 중':'움직임 완화'}
+mode();$('#low').onclick=()=>{soft=!soft;mode();draw(seconds)}
+$('#sound').onclick=()=>{audio.muted=!audio.muted;$('#sound').textContent=audio.muted?'소리 끔':'소리 켬'}
+$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+if(!document.fullscreenEnabled)$('#full').hidden=true
+addEventListener('pointermove',wake);addEventListener('pointerdown',wake);addEventListener('resize',resize)
+document.onvisibilitychange=()=>{if(document.hidden&&!audio.paused)stop()}
+addEventListener('keydown',e=>{if(e.code==='Space'&&act&&e.target.tagName!=='BUTTON'){e.preventDefault();$('#intro').hidden?btn.click():enter()}})
+resize()
+init().then(fn=>{act=fn;solo=2;draw(2.28);draw(7.9);draw(13.79);solo=true;draw(2.57);draw(6.86);draw(12.15);solo=false;draw(5.37);draw(8.67);draw(4.66);$('#red').disabled=$('#solo').disabled=go.disabled=false;go.textContent='▶　비행 시작'}).catch(e=>{console.error(e);go.textContent='불러오기 실패'})

@@ -1,0 +1,339 @@
+import {inferno} from './inferno.js'
+import {magma} from './magma.js'
+import * as T from 'three'
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
+import {technique} from './skills.js'
+export async function fightersScene(scene,camera){
+const layer=new T.Group();layer.position.y=0;scene.add(layer)
+const smooth=(a,b,t)=>T.MathUtils.smoothstep(t,a,b)
+let t=0
+async function unzipGLB(str){
+ const raw=atob(str),bytes=new Uint8Array(raw.length)
+ for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+ return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+}
+const [coldBuffer,hotBuffer,film]=await Promise.all([unzipGLB('BODYGLB'),unzipGLB('REDGLB'),unzipGLB('FACELIQUID')])
+const {scene:model,animations}=await new GLTFLoader().parseAsync(coldBuffer,'')
+
+layer.add(model)
+const mixer=new T.AnimationMixer(model)
+for(const clip of animations)mixer.clipAction(clip).play()
+mixer.setTime(0)
+model.traverse(o=>{if(o.name.startsWith('FX_')||o.name.startsWith('FrostSkin'))o.visible=false})
+function stance(b,k,foot,pole){
+ const hip=b['UpperLeg'+k],knee=b['LowerLeg'+k],ankle=b['Foot'+k]
+ const start=wp(hip),a=start.distanceTo(wp(knee)),l=wp(knee).distanceTo(wp(ankle))
+ const dir=foot.sub(start),dist=T.MathUtils.clamp(dir.length(),.15,a+l-.002)
+ dir.normalize()
+ const u=(a*a-l*l+dist*dist)/(2*dist)
+ const bend=pole.addScaledVector(dir,-pole.dot(dir)).normalize().multiplyScalar(Math.sqrt(Math.max(0,a*a-u*u))).addScaledVector(dir,u)
+ const old=ankle.getWorldQuaternion(new Q())
+ aim(hip,knee.position,bend);aim(knee,ankle.position,dir.multiplyScalar(dist).sub(bend))
+ ankle.quaternion.copy(knee.getWorldQuaternion(new Q()).invert().multiply(old))
+}
+const V=T.Vector3,Q=T.Quaternion,X=new V(1,0,0),Y=new V(0,1,0),Z=new V(0,0,1)
+const duelGroup=new T.Group();layer.add(duelGroup)
+const {scene:red,animations:redClips}=await new GLTFLoader().parseAsync(hotBuffer,'')
+duelGroup.add(red)
+const redMixer=new T.AnimationMixer(red)
+for(const clip of redClips)redMixer.clipAction(clip).setLoop(T.LoopOnce,1).play()
+const volcano=inferno(layer,red,camera,film)
+const erupt=magma(duelGroup,red)
+const rest=[],fighters=[model].map((o,i)=>{
+ const bones={}
+ o.traverse(b=>{if(b.isBone){bones[b.name]=b;rest.push([b,b.position.clone(),b.quaternion.clone()])}})
+ return {o,b:bones,d:1,key:'L'}
+})
+function resetPose(){for(const [b,p,q] of rest){b.position.copy(p);b.quaternion.copy(q)}}
+const wp=b=>b.getWorldPosition(new V())
+function aim(b,axis,goal){
+ const parent=b.parent.getWorldQuaternion(new Q()),world=parent.clone().multiply(b.quaternion)
+ const rotate=new Q().setFromUnitVectors(axis.clone().normalize().applyQuaternion(world),goal.clone().normalize())
+ b.quaternion.copy(parent.invert().multiply(rotate).multiply(world))
+}
+function arm(b,k,goal,pole,forward){
+ const up=b['UpperArm'+k],low=b['Forearm'+k],w=b['Hand'+k],start=wp(up)
+ const a=start.distanceTo(wp(low)),l=wp(low).distanceTo(wp(w)),dir=goal.clone().sub(start)
+ const dist=T.MathUtils.clamp(dir.length(),Math.abs(a-l)+.005,a+l-.001);dir.normalize()
+ const u=(a*a-l*l+dist*dist)/(2*dist)
+ const elbow=pole.addScaledVector(dir,-pole.dot(dir)).normalize().multiplyScalar(Math.sqrt(Math.max(0,a*a-u*u))).addScaledVector(dir,u)
+ aim(up,low.position,elbow);aim(low,w.position,dir.multiplyScalar(dist).sub(elbow))
+ const axis=b['Index1'+k]?.position.clone()||new V(0,-1,.08).applyQuaternion(w.getWorldQuaternion(new Q()).invert())
+ aim(w,axis,forward)
+ return wp(w)
+}
+const light=new T.PointLight(0xd9faff,0,4);scene.add(light)
+const contact=new V(0,1.55,.28)
+const flame=new T.Color(0xff4a0d)
+const shells=fighters.map(({d})=>{
+ const ice=d>0
+ const mat=new T.MeshStandardMaterial({color:ice?0x76dcff:0x481114,flatShading:true,roughness:.37,emissive:ice?0x156d9c:0x680c04})
+ mat.onBeforeCompile=s=>{
+ s.vertexShader='varying vec3 localP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalP=position;')
+ s.fragmentShader='varying vec3 localP;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+ vec3 u=localP*vec3(6.,9.,7.);
+ float seam=abs(sin(u.y+1.3*sin(u.x+sin(u.z)))+.4*sin(2.*u.z+u.x));
+ outgoingLight+=${ice?'vec3(.46,.93,1.)':'vec3(2.1,.30,.012)'}*(1.-smoothstep(.04,.31,seam));
+ #include <opaque_fragment>`)
+ }
+ mat.customProgramCacheKey=()=>ice?"coldArm":"hotArm"
+ const g=new T.IcosahedronGeometry(1,1),m=new T.InstancedMesh(g,mat,7)
+ m.frustumCulled=false;duelGroup.add(m);return m
+})
+const dummy=new T.Object3D()
+function clad(mesh,wrist,elbow,dir,scale){
+ const center=wrist.clone().addScaledVector(dir,.093)
+ function part(i,pos,axis,x,y,z){
+  dummy.position.copy(pos);dummy.quaternion.setFromUnitVectors(X,axis);dummy.scale.set(x,y,z).multiplyScalar(scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)
+ }
+ const fore=wrist.clone().sub(elbow),len=fore.length()
+ part(0,elbow.clone().lerp(wrist,.56),fore.normalize(),len*.6,.091,.095)
+ part(1,center,dir,.137,.123,.119)
+ for(let j=0;j<4;j++)part(j+2,center.clone().addScaledVector(dir,.083).add(new V(0,(j-1.5)*.052,.021)),dir,.064,.042,.081)
+ part(6,center.clone().add(new V(0,-.042,.081)),dir,.088,.054,.058)
+ mesh.instanceMatrix.needsUpdate=true
+}
+const iceFloor=new T.Mesh(new T.PlaneGeometry(10,9),new T.ShaderMaterial({
+ transparent:true,depthWrite:false,uniforms:{span:{value:0},elevation:{value:0},wave:{value:0}},
+ vertexShader:`varying vec2 point;void main(){point=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying vec2 point;uniform float span,elevation,wave;
+ void main(){
+ vec2 p=point;
+ float r=length(p);
+ float veil=1.-smoothstep(2.2,4.49,r);
+ float shadow=exp(-dot(vec2(abs(p.x)-span,p.y)*vec2(1.9,3.),vec2(abs(p.x)-span,p.y)*vec2(1.9,3.)));
+ vec2 q=p*vec2(1.15,1.42)+.05*sin(p.yx*8.);
+ vec2 c=floor(q);float near=5.,next=5.;
+ for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+ vec2 k=c+vec2(float(i),float(j));
+ vec2 delta=k+.5+.43*sin(mat2(35.5,76.1,-49.2,8.53)*k)-q;
+ float d=dot(delta,delta);next=min(next,max(d,near));near=min(d,near);
+ }
+ float edge=1.-smoothstep(.0,.05+fwidth(next-near),next-near);
+ float glow=exp(-abs(wave-r)*3.)*smoothstep(0.,1.,wave);
+ vec3 col=vec3(.19,.35,.46)+vec3(.24,.5,.58)*(edge*(.16+.53*glow)+.09*near+.49*glow);
+ gl_FragColor=vec4(col*(1.-shadow*(.86-elevation)),veil*.93);
+ }`}))
+iceFloor.rotation.x=-Math.PI/2;iceFloor.position.y=-.075;iceFloor.renderOrder=-4;duelGroup.add(iceFloor)
+
+function duel(t){
+ resetPose()
+ const S=(a,b)=>smooth(a,b,t)
+ const wind=S(.1,1.23),drive=S(1.23,1.8),hit=S(1.79,1.85)-S(2.14,2.32)
+ const recoil=1-(1-T.MathUtils.clamp((t-2.21)/.91,0,1))**3
+ const settle=S(3.14,4.58),push=drive-S(2.22,2.73),load=wind-drive
+ const x=.99+1.53*(1-S(.04,1.79))-.024*hit+2.58*recoil-.38*settle
+ const lift=.31*Math.sin(Math.PI*S(2.23,3.53))
+ iceFloor.material.uniforms.span.value=x
+ iceFloor.material.uniforms.elevation.value=lift
+ iceFloor.material.uniforms.wave.value=10*S(2.21,3.41)
+ const shock=Math.exp(-Math.max(0,t-1.8)*8)*Number(t>=1.8)+Number(t>=2.22)*Math.exp(-Math.max(0,t-2.22)*6)
+ for(const [i,{o,b,d,key:k}] of fighters.entries()){
+ const back='R'
+ o.position.set(x*d,lift+.15*(1-S(1.4,1.8))-.082*(S(3.22,3.54)-S(3.54,4.22))-.087*(1-settle)-.065*settle,0)
+ o.rotation.y=-d*(1.14+.57*push-.49*load-.36*(recoil-settle))
+ b.Hips.rotateX(.075+.10*load-.21*(recoil-settle))
+ b.Chest.rotateX(.08+.13*push-.26*(recoil-settle)+shock*.034*Math.sin(t*55))
+ b.Head.rotateY(d*(-.45+.66*push-.42*load));b.Head.rotateX(-.16+.12*load+.13*(recoil-settle))
+ const air=Math.sin(Math.PI*S(2.22,3.54)),sprint=Math.sin(Math.PI*S(.01,1.8))
+ const y=lift+.11*(1-S(1.4,1.8))
+ stance(b,k,new V(d*(x-.28-.21*air),y+.018+.30*air+.13*sprint,.23),new V(-d,0,.24))
+ stance(b,back,new V(d*(x+.3+.35*push),y+.025+.15*sprint,-.27),new V(-d,0,-.37))
+ const target=new V(d*(.24-.015*hit),1.55,.28)
+ const initial=new V(d*(x-.21+.49*load-.23*settle),1.54+.33*load+lift-.25*recoil+.18*settle,.48+.18*load)
+ target.lerp(initial,1-push)
+ const direction=new V(-d,.25*(1-push),0).normalize()
+ const wrist=arm(b,k,target,new V(d*.19,-.81,.87),direction)
+ arm(b,back,new V(d*(x-.2-.39*load),1.23+lift+.31*(recoil-settle),-.45),new V(d,-.6,-.35),new V(-d,.38,.1))
+ for(const n of ['Index','Middle','Ring','Little'])for(let j=1;j<=3;j++)b[n+j+k]?.rotateX(1.03)
+ clad(shells[i],wrist,wp(b['Forearm'+k]),direction,1)
+ }
+ light.position.copy(contact);light.intensity=shock*1.7+hit*.11
+}
+function clashFX(f,arc,ring,base,pts,ribbon,hash){
+ 
+ const u=t-1.8
+ if(u<0||u>1.51)return
+ for(let n=0;n<2;n++){
+  const dt=u-n*.42
+  if(dt<0||dt>.81)continue
+  const a=dt/.81,r=.09+(n?5.2:1.15)*(1-(1-a)**2)
+  ring(contact,r,.93*(1-a),n+dt*1.8,false)
+  if(n)ring(new V(0,.1,0),r*.86,.81*(1-a),dt,true)
+ }
+ for(let j=0;j<11;j++){
+  const age=u-.018*(j%4)-(j>5?.39:0)
+  if(age<0||age>.48)continue
+  const v=age/.48,ang=j*2.4+.29,seed=Math.floor(age*14)+j*37
+  const radius=(j>5?3.5:1.45)*Math.sqrt(v)
+  for(let k=0;k<=15;k++){
+   const a=k/15,rad=radius*(a*.86+.14+.39*v),b=ang+.27*(hash(seed+k)-.5)+.14*Math.sin(6*a+seed)
+   pts[k].set(rad*Math.cos(b),rad*Math.sin(b),.13*Math.sin(j+k*.46)+rad*(hash(j+42)-.5)).add(contact)
+  }
+  ribbon(15,.081+.056*hash(seed),Math.min(1,(1-v)*1.7),1,seed)
+ }
+ for(let i=0;i<120;i++){
+  const v=(u-.42*(i%2)-hash(i)*.08)/.94
+  if(v<0||v>1)continue
+  const a=i*2.4,l=(1.4+hash(i+12)*3.9)*(1-(1-v)**2)
+  for(let j=0;j<3;j++){
+   const d=l-j*(.022+.11*hash(i+9))*(1-v)
+   pts[j].set(Math.cos(a)*d,Math.sin(a)*d-1.4*v*v,d*(hash(i+32)-.47)).add(contact)
+  }
+  ribbon(2,.009+.021*hash(i+2),1-v,0,i)
+ }
+}
+
+const castBatch=(()=>{
+ const geo=new T.BufferGeometry(),p=new Float32Array(4096*3),dir=new Float32Array(p.length),style=new Float32Array(4096*4),idx=[]
+ for(let i=0;i<4094;i+=2)idx.push(i,i+1,i+2,i+2,i+1,i+3)
+ geo.setIndex(idx)
+ for(const [name,data,n] of [['position',p,3],['along',dir,3],['ink',style,4]])geo.setAttribute(name,new T.BufferAttribute(data,n).setUsage(T.DynamicDrawUsage))
+ const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+ vertexShader:`attribute vec3 along;attribute vec4 ink;varying vec3 tone;
+ void main(){vec4 v=modelViewMatrix*vec4(position,1.);
+ vec2 tangent=(mat3(modelViewMatrix)*along).xy;
+ v.xy+=normalize(vec2(-tangent.y,tangent.x)+vec2(.000001))*ink.x*ink.y;
+ gl_Position=projectionMatrix*v;tone=vec3(ink.x,ink.zw);}`,
+ fragmentShader:`varying vec3 tone;
+ void main(){float a=abs(tone.x);
+ if(tone.z>.5){
+ vec3 rgb=mix(vec3(.1,.014,.028),vec3(1.,.045,.095),smoothstep(.13,.24,a));
+ float alpha=(1.-smoothstep(.25,1.,a))*(1.-.58*smoothstep(.28,.49,a));
+ gl_FragColor=vec4(rgb,alpha*tone.y);
+ }else gl_FragColor=vec4(mix(vec3(1.),vec3(.45,.89,1.),smoothstep(.04,.72,a)),tone.y*(1.-smoothstep(.06,1.,a)));}`})
+ const mesh=new T.Mesh(geo,mat);mesh.visible=false;mesh.frustumCulled=false;mesh.renderOrder=5;layer.add(mesh)
+ const bones=['HandR','HandL','UpperArmR','UpperArmL','Index3R'].map(n=>model.getObjectByName(n))
+ const centers=bones.map(()=>new T.Vector3()),pts=Array.from({length:97},()=>new T.Vector3()),vec=new T.Vector3(),base=new T.Vector3(),branch=new T.Vector3()
+ let count=0
+ const hash=n=>{let x=Math.sin(n*357.81)*2354.39;return x-Math.floor(x)}
+ function ribbon(n,width,alpha,red,seed){
+  for(let j=0;j<=n;j++){
+   let u=j/n
+   vec.subVectors(pts[Math.min(n,j+1)],pts[Math.max(0,j-1)])
+   const w=width*(red?(1-u)*(.58+.86*hash(seed+j)):1+.44*Math.sin(33*u+seed)+.42*Math.cos(61*u-seed)+.4*hash(j))
+   for(let s=-1;s<=1;s+=2){
+    pts[j].toArray(p,count*3);vec.toArray(dir,count*3)
+    style[count*4]=s;style[count*4+1]=j===0||j===n?0:w
+    style[count*4+2]=alpha;style[count*4+3]=red;count++
+   }
+  }
+ }
+ function arc(start,side,seed,len,width,alpha,lift){
+  for(let j=0;j<=13;j++){
+   const u=j/13,bend=Math.sin(u*5.8+seed)*.16+.19*(hash(j+seed)-.5)
+   pts[j].copy(start)
+   if(j){pts[j].x+=side*len*(u*.72+bend*.49+.125*Math.sin(6*u+seed));pts[j].y+=len*(lift*u+bend);pts[j].z+=len*(.19*Math.sin(5*u)+.09*hash(j*7+seed))}
+  }
+  branch.copy(pts[6]);ribbon(13,width,alpha,1,seed)
+  for(let j=0;j<=5;j++)pts[j].set(side*len*.058*j,len*(.074*j+(j?.13*hash(seed-j):0)),.015*j).add(branch)
+  ribbon(5,width*.45,alpha*.86,1,seed)
+ }
+ function ring(center,r,alpha,seed,ground){
+  for(let j=0;j<=96;j++){
+   let a=2*Math.PI*j/96+seed,b=r*(1+.016*Math.cos(a*13+seed)+.009*Math.sin(a*31))
+   pts[j].set(b*Math.cos(a),ground?.02:b*Math.sin(a),ground?b*Math.sin(a):.03*Math.sin(4*a)).add(center)
+  }
+  ribbon(96,.012+r*.084,alpha,0,seed)
+ }
+
+ const chain=['ArmR','ElbowR','WristR'].map(n=>red.getObjectByName(n))
+ return (time,skill=3)=>{
+ count=0;mesh.visible=false
+ if(skill===4){
+  const id=Math.min(2,Math.floor(time/5)),t=time-id*5,peak=[2.04,1.79,1.31][id],dt=t-peak
+  if(t<.22||dt>(id===2?1.33:.47))return
+  chain.forEach((b,i)=>b.getWorldPosition(centers[i]))
+  const charge=T.MathUtils.smoothstep(t,.22,peak),pulse=1-T.MathUtils.smoothstep(dt,.05,id===2?1.33:.47)
+  for(let i=0;i<10;i++){
+   const tick=t*5.7+i*.663,alpha=Math.sin(Math.PI*(tick%1))*pulse,seed=31*i+Math.floor(tick)
+   const u=Math.min(1,charge*1.42+hash(seed)*.62)
+   base.copy(centers[0]).lerp(centers[1],Math.min(1,u*2)).lerp(centers[2],Math.max(0,u*2-1))
+   const r=id===0?.19+.77*charge:.16+.19*charge,angle=i*2.4+.51*seed
+   base.x+=r*.37;base.y+=Math.sin(angle)*r;base.z+=Math.cos(angle)*r
+   arc(base,i%2?-1:1,seed,(.36+.71*charge)*(.46+hash(i)),.044+.063*charge,alpha,i%3===0?-.8:.65)
+  }
+  if(id===0&&dt>-.04&&dt<.41)for(let i=0;i<10;i++){
+   base.set(.97,2.37,.32)
+   arc(base,i%2?-1:1,80+i+Math.floor(dt*8),2.1+dt*4,.19,pulse,Math.sin(7*i))
+  }
+ }else if(skill===3){
+  if(time<1.8||time>3.4)return
+  clashFX(0,arc,ring,base,pts,ribbon,hash)
+ }else{
+  const f=(time%5)*30+1
+  if(f<40||f>93)return
+  bones.forEach((b,i)=>b.getWorldPosition(centers[i]))
+  if(skill===0){
+   const phase=(f-60)/24
+   if(phase>0&&phase<1){
+    for(let j=0;j<100;j++){
+     const u=(phase-.44*hash(j+390))/.59
+     if(u<=0||u>=1)continue
+     const a=6.283*hash(j+31)+u*.37,d=(.09+u*(.31+.7*hash(j+40)))
+     base.copy(centers[4]);base.z+=.06+u*(.14+.84*hash(j+20))
+     const dx=Math.cos(a),dy=Math.sin(a)
+     for(let k=0;k<=2;k++){
+      const radius=d+k*(.005+.018*hash(j+2))
+      pts[k].set(dx*radius,dy*radius,.007*k).add(base)
+     }
+     ribbon(2,.004+.013*hash(j+55),Math.sin(Math.PI*u)*.96,0,j)
+    }
+   }
+   for(let k=0;k<2;k++){
+    const u=(f-60-k*10)/11
+    if(u<=0||u>=1)continue
+    base.copy(centers[4]);base.z+=.05+u*(.34+k*.48)
+    ring(base,.065+(1-(1-u)**2)*(.48+k*.34),Math.sin(Math.PI*u)*.68,u*1.2+k,false)
+   }
+  }else if(skill===2){
+   const u=(f-62)/21
+   if(u>0&&u<1)ring(base.set(0,.08,.32),.14+u*4.35,.84*Math.sin(Math.PI*u),u,true)
+   for(let i=0;i<7;i++){
+    const age=f-[43,48,52,56,60,63,68][i]
+    if(age<=0||age>=9)continue
+    const side=i%2?1:-1,seed=i*31+Math.floor(age/3)
+    const amp=Math.sin(Math.PI*age/9)**.55
+    base.copy(centers[i%2]).lerp(centers[2+i%2],Math.max(0,.9-age*.12))
+    base.z+=.065
+    arc(base,side,seed,(.56+.38*amp)*(i>3?1.33:.93),.062+.046*amp,amp,i%3===1?-.42:.63)
+   }
+  }else{
+   for(let i=0;i<2;i++){
+    const u=(f-52-3*i)/12
+    if(u>0&&u<1)ring(centers[i],.04+.42*u,.59*Math.sin(Math.PI*u),u+i,false)
+   }
+  }
+ }
+ if(!count)return
+ geo.setDrawRange(0,3*(count-2))
+ for(const a of Object.values(geo.attributes)){a.clearUpdateRanges();a.addUpdateRange(0,count*a.itemSize);a.needsUpdate=true}
+ mesh.visible=true
+ }
+})()
+const preview=await technique(scene,camera,model,mixer)
+preview(-1)
+let last=false
+return (seconds,solo,soft)=>{
+ if(solo!==last){
+  resetPose();model.position.set(0,0,0);model.rotation.set(0,0,0)
+  mixer.stopAllAction();for(const clip of animations)mixer.clipAction(clip).reset().play()
+  mixer.setTime(0);preview(-1);last=solo
+ }
+ const active=solo===2
+ duelGroup.visible=solo!==true
+ model.visible=!active;iceFloor.visible=!active;shells[0].visible=!active
+ if(active){
+  layer.visible=true;light.intensity=0;castBatch(0)
+  redMixer.setTime(Math.min(19.999,5+seconds))
+  erupt(1.64,true);volcano(seconds,soft);castBatch(seconds,4);return
+ }
+ volcano(-1)
+ if(solo){layer.visible=true;light.intensity=0;preview(seconds);castBatch(seconds,Math.min(2,Math.floor(seconds/5)));return}
+ layer.visible=seconds<7.14
+ if(!layer.visible){light.intensity=0;return}
+ t=Math.max(0,seconds-3)
+ redMixer.setTime(t);erupt(t);duel(t);castBatch(t)
+}
+}

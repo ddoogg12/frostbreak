@@ -1,5 +1,9 @@
 # Frostbreak · 삼중 해전
 
+**[Frostbreak II · 빙하의 균열 08 실행](https://ddoogg12.github.io/frostbreak/v2/)** · [V2 소스와 빌드 방법](v2/)
+
+## Frostbreak V1
+
 브라우저에서 즐기는 3D 해상 전투 어트랙션과 8인 제트 바이크 레이싱 게임입니다. 어트랙션 모드에서는 시점이 수면과 군함 사이를 오가며 전투에 휘말립니다. 레이스에서는 플레이어가 직접 조종해 NPC 7명과 경쟁합니다.
 
 **[게임 실행](https://ddoogg12.github.io/frostbreak/?v=161)** · **[소스 코드](_project/src/)** · **[빌드 도구](_project/tools/)** · **[블렌더 군중 모델 생성 코드](_project/blender/crew.py)**

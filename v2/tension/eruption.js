@@ -1,0 +1,74 @@
+import * as T from 'three'
+import cache from './glacier55.json' with {type:'json'}
+
+// V1 Bullet cache. The original point (-44,-6,10) meets the fist in head-on flight.
+export function eruption(group){
+ const {cells,hits,poses}=cache,root=new T.Group();group.add(root)
+ root.scale.setScalar(.121);root.position.set(6.294,3.096,-.89)
+ const vertices=[],indices=[],edges=[],delays=[]
+ const tracks=new Int16Array(Uint8Array.from(atob(poses),c=>c.charCodeAt(0)).buffer)
+ const offsets=[]
+ for(const [p,v,faces,shell] of cells){
+  const start=vertices.length/3;offsets.push(start)
+  for(const q of v)vertices.push(...q)
+  for(const f of faces)for(let j=2;j<f.length;j++)indices.push(start+f[0],start+f[j-1],start+f[j])
+  for(const f of shell)for(let i=0;i<f.length;i++){
+   for(const j of [f[i],f[(i+1)%f.length]]){
+    let [x,y,z]=v[j].map((a,k)=>a+p[k])
+    edges.push(x*1.003,y*1.003,z*1.003);delays.push(Math.hypot(x+44,y+6,z-10)*.0049)
+   }
+  }
+ }
+ offsets.push(vertices.length/3)
+ const geo=new T.BufferGeometry(),local=new Float32Array(vertices),attr=new T.BufferAttribute(new Float32Array(local.length),3).setUsage(T.DynamicDrawUsage)
+ geo.setAttribute('position',attr);geo.setIndex(indices)
+ const age={value:-2}
+ const ice=new T.Mesh(geo,new T.ShaderMaterial({side:T.DoubleSide,uniforms:{age},
+ vertexShader:`varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+ fragmentShader:`varying vec3 w;uniform float age;void main(){
+ vec3 n=normalize(cross(dFdx(w),dFdy(w)));
+ float rim=1.-abs(dot(n,normalize(cameraPosition-w)));
+ float light=dot(n,normalize(vec3(-.41,.86,.31)))*.5+.5;
+ float frost=.5+.25*sin(w.y*11.+sin(w.z*3.)+w.x*1.3)+.25*sin(8.*w.x+6.*w.z);
+ vec3 color=mix(vec3(.022,.18,.31),vec3(.69,.941,1.),light*light+.09*frost+.35*rim*rim);
+ color+=vec3(.11,.23,.24)*smoothstep(4.,7.,w.y);
+ color+=vec3(1.,.31,.08)*exp(-1.3*distance(w,vec3(.97,2.37,.32)))*max(0.,1.-abs(age)*3.);
+ gl_FragColor=vec4(color,1.);}`}))
+ ice.frustumCulled=false;root.add(ice)
+ const lines=new T.BufferGeometry()
+ lines.setAttribute('position',new T.Float32BufferAttribute(edges,3));lines.setAttribute('delay',new T.Float32BufferAttribute(delays,1))
+ root.add(new T.LineSegments(lines,new T.ShaderMaterial({uniforms:{age},transparent:true,depthWrite:false,
+ vertexShader:`attribute float delay;varying float d;void main(){d=delay;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying float d;uniform float age;void main(){gl_FragColor=vec4(.7,.99,1.,smoothstep(-.18,.01,age-d)*(1.-smoothstep(.04,.3,age)));}`})))
+ const dust=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xdffaff}),hits.length*2)
+ dust.frustumCulled=false;root.add(dust)
+ const m=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),v=new T.Vector3()
+ const stride=cells.length*7
+ let last=-1
+ return (active,dt)=>{
+  root.visible=active;if(!active)return
+  age.value=dt
+  const f=Math.min(91.999,Math.max(0,dt*31+2.2)),i=Math.floor(f),u=f-i
+  if(f===last)return
+  last=f
+  const read=j=>tracks[j]*(1-u)+tracks[j+stride]*u
+  const shrink=1-.53*T.MathUtils.smoothstep(dt,.19,1.48)
+  for(let n=0;n<cells.length;n++){
+   const a=i*stride+n*7
+   p.set(read(a),read(a+1),read(a+2)).multiplyScalar(1/64)
+   q.set(read(a+3),read(a+4),read(a+5),read(a+6)).normalize()
+   for(let j=offsets[n]*3;j<offsets[n+1]*3;j+=3)v.fromArray(local,j).applyQuaternion(q).multiplyScalar(shrink).add(p).toArray(attr.array,j)
+  }
+  attr.needsUpdate=true
+  let count=0
+  for(const [frame,a,b] of hits){
+   const t=(f-frame)/30;if(t<0||t>.84)continue
+   for(const n of [a,b]){
+    const k=frame*stride+n*7,r=(.14+.87*((n*17)%23)/23)*(1-t/.84)
+    m.makeScale(r,r*.54,r*1.48).setPosition(tracks[k]/64+t*(31*Math.cos(n)-15),tracks[k+1]/64+t*(28*Math.sin(n)-21*t),tracks[k+2]/64+t*(18+36*Math.cos(n*3)))
+    dust.setMatrixAt(count++,m)
+   }
+  }
+  dust.count=count;dust.instanceMatrix.needsUpdate=count>0
+ }
+}
