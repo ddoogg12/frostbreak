@@ -54,6 +54,7 @@
   const draw158=G(74.88,76.13,76.16,76.53)
   const pose158=u-.69*draw158
   play144(u<12||u>=39?pose158:12+2*hill((u-12)/2))
+  response159.pose(c,u)
   plant158(c,u,E,G)
   if(u>=12&&u<39)release156(u)
   const faceOff=E(38.9,39.4)*(1-E(78,80)),cross=G(57.2,58.9,59.92,61.8)
@@ -166,6 +167,7 @@
   rest.rotation.x+=.35*drive156-.29*resist156
   fore.rotation.x-=.41*load156
   c[opponent+'face'].rotation.x-=.09*drive156
+  response159.opponent(chest,c[opponent+"face"])
   obj.updateMatrix();chest.updateMatrix()
   chestInv.multiplyMatrices(obj.matrix,chest.matrix).invert()
   const pole=c.bisento

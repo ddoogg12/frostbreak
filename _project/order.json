@@ -33,6 +33,7 @@
   "src/abyss/contest.js",
   "src/abyss/powers.js",
   "src/abyss/release.js",
+  "src/abyss/response.js",
   "src/abyss/choreography.js",
   "src/abyss/armory.js",
   "src/abyss/crowd.js",

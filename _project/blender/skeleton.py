@@ -1,5 +1,7 @@
 """Blender 4.5. Run from _project with blender -b --factory-startup -P blender/skeleton.py."""
 import os,base64,gzip,json,bpy,numpy as np
+import sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import impact159
 from mathutils import Vector,Quaternion
 bpy.ops.wm.read_factory_settings(use_empty=True)
 snapshots=json.load(gzip.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bind157.json.gz')))
@@ -244,8 +246,10 @@ def run(name,prof,slot):
  aa,bb,ratio=np.array(weights).T
  phase=np.rint(127*(lag[aa]*ratio+lag[bb]*(100-ratio))/100).astype(np.int8)
  packed=np.column_stack((data[:,0],phase,data[:,1],data[:,2])).astype(np.int8)
+ impact159.bake(name,body,verts,bits,meta,frame,mat,hit,unpack)
  return [meta,scale,base64.b64encode(packed.tobytes()).decode()]
 out={name:run(name,p,j) for j,(name,p) in enumerate(profiles.items())}
+impact159.save()
 scene.frame_set(1)
 with gzip.GzipFile('skin158.gz','wb',mtime=0) as f:f.write(json.dumps(out,separators=(',',':')).encode())
-bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath('Frostbreak-158.blend'),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath('Frostbreak-159.blend'),compress=True)

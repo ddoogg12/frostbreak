@@ -77,3 +77,25 @@ for (const [actor, [meshes, scale, packed]] of Object.entries(skin)) {
   vertices += offset
 }
 console.log('Blender poses verified', roster.length, 'rigs', vertices, 'vertices')
+
+// Each local shape must match the corresponding skinned buffer exactly.
+const impacts = JSON.parse(gunzipSync(fs.readFileSync('assets/inline/impact159.gz')))
+for (const name of ['Teach','Newgate','Sengoku']) {
+  const shapes = impacts[name]
+  const counts = new Map(skin[name][0].map(([,n,,id])=>[id,n]))
+  let previous = -1
+  for (const region of ['Contact','Forearm','Shoulder','Ribs','Core','Brace','Cape','Hem']) {
+    if (!shapes[region] && (region==='Brace' && name!=='Teach' || name==='Sengoku' && ['Cape','Hem'].includes(region))) continue
+    const [curve, channels] = shapes[region]
+    if (region==="Cape") previous = shapes.Shoulder[0].indexOf(Math.max(...shapes.Shoulder[0]))
+    const peak = curve.indexOf(Math.max(...curve))
+    assert(peak > previous && curve[peak] > .94 && Math.min(...curve)<0)
+    assert(curve[0]===0 && curve.at(-1)===0 && curve.every(Number.isFinite))
+    previous = peak
+    for (const [id, [scale, packed]] of Object.entries(channels)) {
+      assert(scale>0 && Number.isFinite(scale))
+      assert.equal(Buffer.from(packed,'base64').length,6*counts.get('145.'+id),id)
+    }
+  }
+}
+console.log('Verified impact topology, delayed peaks and return to rest')

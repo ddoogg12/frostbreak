@@ -6,3 +6,5 @@ tailor.bin
 *.log
 .DS_Store
 generated/
+
+__pycache__/
