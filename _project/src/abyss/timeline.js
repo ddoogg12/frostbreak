@@ -22,7 +22,7 @@
   }
   target.lerp(p.set(79,188,220),pass35(t,23.4,25.5,26.35,27.77)*.68)
   target.y-=45*H(51,59);target.z-=140*H(52,60)
-  
+
   const tour=H(7.55,10.45)*(1-H(39.3,40.78))
   if(tour){
    const nose=H(11.9,16)*(1-H(18,21)), rise=H(18,22.7)*(1-H(22.7,26.9)),eruption=H(26,30)*(1-H(32,38))
@@ -39,22 +39,24 @@
    localCam.lerp(p.set(112+5*cos(1.82*(t-31)),85-11*H(29.7,31.1)+7*H(31.1,33.5),219-19*H(29.4,31.28)+17*H(31.28,33.7)),flyby150)
    target.lerp(p.set(45,77-15*H(30,31.7)+8*H(31.7,33.6),202+9*sin((t-30)*1.5)),flyby150)
   }
-  const age152=clock-(clock<70?56.84:76.56)
+  const visual160=duelTime160(clock)
+  const age152=visual160-(clock<70?56.84:76.56)
   const ramp152=(a,b)=>hill((age152-a)/(b-a))
   const held152=ramp152(-.39,-.142)*(1-ramp152(-.048,0))
-  const focus143=cast143(t,H,B,clock-held152*Math.max(0,age152+.156)*.47)
-  collapse152(clock)
+  const focus143=cast143(t,H,B,visual160-held152*Math.max(0,age152+.156)*.47)
+  collapse152(visual160)
   stone.uniforms.tug.value=clock
   if(clock>50.64&&clock<56.8){
    const blend=ramp154(50.64,51.78,clock)*(1-ramp154(56.31,56.8,clock))
    path154(clock,dst154,off154)
    localCam.lerp(dst154,blend);target.lerp(off154,blend)
   }
-  const bank155=ride155(clock)
+  const bank155=ride155(visual160)
+  const detail160=frame160(visual160)
   jets155.instanceMatrix.needsUpdate=true
   const hit152=age152-.085
-  const push152=(calm.matches?.25:1)*ramp152(.067,.32)*(1-ramp152(.39,1.39))
-  const ring152=hit152>0?sin(27*hit152)*Math.exp(-hit152*4.5):0
+  const push152=(1-detail160)*(calm.matches?.25:1)*ramp152(.067,.32)*(1-ramp152(.39,1.39))
+  const ring152=hit152>0?(1-detail160)*sin(27*hit152)*Math.exp(-hit152*4.5):0
   localCam.x+=push152*(clock<70?64:74)+ring152*7
   localCam.y+=push152*(clock<70?14:19)-ring152*4
   localCam.z+=push152*(clock<70?-17:21)
@@ -70,8 +72,9 @@
   eye.position.copy(localCam).add(stage.position)
   eye.lookAt(target.add(stage.position))
   let jolt=1.82*kick+blast+.43*B(22.21,.11)+.58*B(29.39,.14)
+  jolt*=1-detail160
   eye.rotateZ(((roll*(1-tour)+tour*(.084*sin(t*1.6)+.15*B(28,.6)))*(1-.88*focus143)+.022*jolt*sin(t*39))*(calm.matches?.2:1));eye.rotateX(.016*jolt*sin(t*49))
-  eye.rotateZ(bank155);eye.rotateZ((clock<70?-1:1)*(.123*push152+.038*ring152));eye.rotateX(.025*ring152);cam.position.lerp(eye.position,w);cam.quaternion.slerp(eye.quaternion,w);cam.fov+=(fov+(67-fov)*tour+(54-fov)*focus143+8*push152-5*held152-cam.fov)*w
+  eye.rotateZ(bank155*(1-detail160));eye.rotateZ((clock<70?-1:1)*(.123*push152+.038*ring152));eye.rotateX(.025*ring152);cam.position.lerp(eye.position,w);cam.quaternion.slerp(eye.quaternion,w);cam.fov+=(fov+(67-fov)*tour+(54-fov)*focus143+8*push152-5*held152-cam.fov)*w
   cam.updateMatrixWorld();stage.userData.dome.position.copy(cam.position).sub(stage.position)
   p.copy(center).add(stage.position).project(cam);core140.value.set(clamp(.5+.5*p.x),clamp(.5+.5*p.y))
   gravity140.value.set(0,t,0,t>41?.48*blast:.18*B(27.53,.34))
@@ -86,12 +89,12 @@
   const f=H(48.25,50.7)
   faults.material.color.set(t<47?0xbafaff:0xff2539);faults.visible=false;faults.scale.setScalar(t<47?H(44.65,45.2):f);faults.material.opacity=t<47?1-H(45,46.7):1-H(50.75,52)
   const age=(t<45?-1:t-50.55)
-  shock.visible=age>0&&age<2.2;shock.scale.setScalar(Math.max(.001,age*152));shock.position.copy(t>47?faults.position:center);shock.position.x+=age*88;shock.material.opacity=1-clamp(age/2.2)
+  shock.visible=detail160<.1&&age>0&&age<2.2;shock.scale.setScalar(Math.max(.001,age*152));shock.position.copy(t>47?faults.position:center);shock.position.x+=age*88;shock.material.opacity=1-clamp(age/2.2)
   zoneLabel.textContent=t<6?'마셜 D. 티치':t<26.8?'블랙홀　 /　 암흑 흡수':t<39.9?'해방　 /　 리버레이션':clock<42.5?'센고쿠　 /　 강림':clock<51.84?'센고쿠 VS 검은수염':clock<58.86?'크러시　 ×　 충격파':clock<64?'흰수염　 /　 진격':t<54?'크로우즈　 ×　 지진':'귀환　 /　 새벽'
   function cue(a,k,hz,end,d,v,noise=false){
    if(last<a&&t>=a&&t-last<.4)spatial34.emit(k,.2,-2,hz,end,d,v,noise,-k*2)
   }
-  for(const a of [1.1,5.1,12,22,27.53,30,33,44.87,50.6,55]){
+  for(const a of [1.1,5.1,12,22,27.53,30,33,50.6,55]){
    cue(a,0,133,29,2.7,.41);cue(a,1,1600,74,1.66,.36,true)
    if(last<a&&t>=a&&a>38)ears63.impact(.72)
   }
@@ -101,14 +104,14 @@
    cue(a,1.4*sin(a),54+27*sin(.21*a),32+12*cos(a),2.7,.17)
    if(i>43)cue(a,3*cos(a),410+170*sin(a),a<38?1370:132,1.3,.14,true)
   }
-  for(let i=0;i<16;i++)cue(42.8+i*.147,3*sin(i),6700-231*i,177,1.2,.26,true)
-  for(const [at,hz,end,len,volume] of [[39.42,1750,95,2.12,.38],[41.54,149,23,2,.69],[41.55,1400,60,.94,.54],[54.67,620,1690,1.56,.28],[56.82,141,27,1.91,.75],[56.84,3480,56,1.4,.54],[57.11,1270,63,.69,.32],[59.97,99,42,.4,.45],[60.64,104,46,.39,.4],[61.17,102,43,.46,.41],[61.8,94,37,.48,.43],[62.91,129,32,.65,.54],[72.41,2560,270,.61,.49],[72.68,1160,48,1.37,.38],[74.45,110,420,1.68,.31],[76.56,2900,43,1.07,.55],[76.6,229,27,1.88,.62]]){
+
+  for(const [at,hz,end,len,volume] of [[39.42,1750,95,2.12,.38],[41.54,149,23,2,.69],[41.55,1400,60,.94,.54],[56.86,105,27,1.35,.29],[59.97,99,42,.4,.45],[60.64,104,46,.39,.4],[61.17,102,43,.46,.41],[61.8,94,37,.48,.43],[62.91,129,32,.65,.54],[72.41,2560,270,.61,.49],[72.68,1160,48,1.37,.38],[74.45,110,420,1.68,.31],[76.56,2900,43,1.07,.55],[76.6,229,27,1.88,.62]]){
    if(prev151<at&&clock>=at&&clock-prev151<.41){
     spatial34.emit(at%2-1,.3,-1,hz,end,len,volume,hz>500)
-    if(at===41.54||at===56.82||at===76.6)ears63.impact(.78)
+    if(at===41.54||at===76.6)ears63.impact(.78)
    }
   }
-  for(const at of [27.1,28.18,29.83,31.44,51.38,52.01,53.77,55.21,56.27,65.65,72.34,75.84]){
+  for(const at of [27.1,28.18,29.83,31.44,51.38,52.01,53.77,65.65,72.34,75.84]){
    if(prev151<at&&clock>=at&&clock-prev151<.34){
     spatial34.emit(sin(at)*1.5,.26,-1,at<40?139:2270,at>60?81:at<40?776:612,.43,.24,true,-1.4*sin(at))
     spatial34.emit(0,-.37,-1,at>60?353:86,32,.59,.27)
@@ -127,6 +130,7 @@
    }
   }
   for(const beat of beats152){
+   if(beat<60)continue
    for(const [delay,pan,hz,to,len,volume,noise] of [[0,0,125,32,.67,.56,false],[.024,.4,2800,114,.44,.42,true],[.22,0,89,27,1.41,.59,false],[.246,-1.9,1080,65,1.13,.51,true],[.49,1.42,510,49,1.32,.41,true],[.87,-1.3,640,92,.68,.29,true],[1.18,1.8,490,53,.81,.27,true]]){
     if(prev151<beat+delay&&clock>=beat+delay&&clock-prev151<.38)spatial34.emit(pan,.24,-1,hz,to,len,volume,noise,-pan)
    }

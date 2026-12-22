@@ -77,7 +77,7 @@
    put(mist152,j,16+d*cos(a),2+life*(19+34*k),206+d*sin(a),0,1.57,a+life,size*1.51,size,1)
   }
   for(let j=0;j<400;j++){
-   const a=j*2.39996,k=.5+.5*cos(j*34),age=dt-.32*k
+   const a=j*2.39996,k=.5+.5*cos(j*34),age=dt-.32*k-(j<45?(final?.27:.32):0)
    const close=j<45
    const d=12+(28+110*k)*age
    const x=close?25+(265+266*k)*age:16+d*cos(a)

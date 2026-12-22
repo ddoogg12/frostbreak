@@ -44,7 +44,7 @@
     const p=m.p.array,n=m.n.array
     p.set(m.base);n.set(m.normal)
     for(const {track,scale,data} of m.layers){
-     const w=track.value
+     const w=track.value*(hit===76.58&&track.name==="Contact"?1.24:1)
      if(skip||!w)continue
      for(let j=0,k=0;j<p.length;j+=3,k+=6){
       for(let q=0;q<3;q++){

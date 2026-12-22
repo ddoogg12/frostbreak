@@ -258,6 +258,7 @@ const singularity=(()=>{
   const vol=impactBus152.gain,now=ac.currentTime
   vol.cancelScheduledValues(now);vol.setValueAtTime(1,now)
   for(const beat of beats152){
+   if(beat<60)continue
    if(t>=beat)continue
    const hit=zero+beat
    vol.setValueAtTime(1,Math.max(now,hit-.245))

@@ -200,7 +200,7 @@
    // Drive toward the meeting point before matching the opponent at contact.
    const meet158=E(76.37,76.545)
    fist145.set(23,57,186).lerp(toFist,meet158)
-   fist145.z-=8.2*meet158
+   fist145.z-=(8.2-1.9*E(76.502,76.58))*meet158
    armSolve145(arm,fore,fist145,-1,lock,false)
   }
   floorAim.enemy.value.set(obj.position.x-12,obj.rotation.y,obj.visible?obj.position.z-206:500)
@@ -233,6 +233,7 @@
   ink143.uniforms.dusk.value=Math.max(dark,G(71.63,72.54,77.04,78.48)*.7)
   contestPose153(u,E,G,beat,wrist,toFist)
   power155(u,E,G,beat,wrist,toFist)
+  contact160(u,E,G,toFist,wrist)
   shard155.instanceMatrix.needsUpdate=current155.instanceMatrix.needsUpdate=true
   const focus=H(.2,2.28)*(1-H(7.6,12.9)),wide=H(39.46,41.23)*(1-H(45.16,47.73)),close=H(45.75,48.2)*(1-H(56.35,59.72))
   localCam.lerp(p.set(60+3*G(2.13,2.61,3.05,3.57)+49*H(2.69,4.68)+strike*37,76+2*G(2.13,2.61,3.05,3.57)-strike*39,206+1.5*sin(.71*t)+45*strike-46*G(3.13,5.14,5.25,6.65)),focus)

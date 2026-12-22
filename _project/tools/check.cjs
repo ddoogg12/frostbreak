@@ -99,3 +99,14 @@ for (const name of ['Teach','Newgate','Sengoku']) {
   }
 }
 console.log('Verified impact topology, delayed peaks and return to rest')
+
+// The visual clock must never rewind or shift the instant of first contact.
+const clockCode = fs.readFileSync('src/abyss/contact.js','utf8').match(/function duelTime160[^]*?\n \}/)[0]
+const visual = require('node:vm').runInNewContext('('+clockCode+')', {
+  hill(x) { x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x) }
+})
+assert.equal(visual(76.58),76.58)
+assert(Math.abs(visual(77.30)-76.7312)<1e-6)
+assert.equal(visual(79.04),79.04)
+for(let i=75000;i<80000;i++) assert(visual(i/1000)<visual((i+1)/1000))
+console.log('Verified duel slow motion and return to the dialogue clock')

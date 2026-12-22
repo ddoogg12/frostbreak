@@ -17,7 +17,7 @@
    x=X;y=Y;z=Z
   }
  }
- for(const a of [-2.82,-1.08,.28,1.84,2.11])split155(0,0,a,6+Math.floor(5*rng155()),1.85,0)
+ for(const a of [-2.82,-1.08,.28,1.84,2.11])split155(0,0,a,6+Math.floor(5*rng155()),1.23,0)
  const pane155=new T.BufferGeometry()
  pane155.setAttribute('position',new T.Float32BufferAttribute(verts155,3))
  pane155.setAttribute('fault155',new T.Float32BufferAttribute(fract155,3))
@@ -26,8 +26,8 @@
  fragmentShader:`varying vec3 v;uniform float extent,pulse;void main(){
  float d=abs(v.x);float a=1.-smoothstep(extent-6.,extent,v.y);
  vec3 c=mix(vec3(1.,.012,.042),vec3(.22,.001,.009),smoothstep(.24,.52,d));
- c+=vec3(.56,.75,.62)*(1.-smoothstep(.01,.14,d))*(.65+pulse*.35);
- gl_FragColor=vec4(c,a*(1.-smoothstep(.51,1.,d)));}`})
+ c+=vec3(.56,.85,.79)*(1.-smoothstep(.01,.14,d))*(.65+pulse*.35);
+ gl_FragColor=vec4(c,pulse*a*(1.-smoothstep(.51,1.,d)));}`})
  glass155.add(new T.Mesh(pane155,ruby155))
  const facets155=new T.BufferGeometry()
  facets155.setAttribute('position',new T.Float32BufferAttribute(flakes155,3))
@@ -46,19 +46,11 @@
  const drain155=V(),origin155=V(),stream155=V()
  function power155(u,E,G,beat,wrist,hand){
   fire143.visible=dome151.visible=shield145.visible=tide151.visible=false
-  const clash=G(50.12,51.67,56.89,57.2),crush=G(50.58,51.96,56.91,57.24)
-  glass155.visible=crush>.001;shard155.visible=u>51.79&&u<57.58
-  if(glass155.visible){
-   if(u<51.15)pivot153.copy(hand)
-   glass155.position.copy(hand).lerp(pivot153,E(51.14,51.94)*.85)
-   glass155.position.x+=6;glass155.children[1].visible=u>51.37&&u<57.14
-   glass155.rotation.y=-.32
-   glass155.scale.setScalar(.36+crush*.52+.27*E(56.31,56.86))
-   ruby155.uniforms.extent.value=crush*114
-   ruby155.uniforms.pulse.value=sin(u*24)
-  }
+  const clash=G(50.12,51.67,56.89,57.2)
+  glass155.visible=false
+  shard155.visible=u>56.86&&u<57.96
   if(shard155.visible)for(let i=0;i<123;i++){
-   const age=(u-51.79+i*.712)%1.14,a=i*2.4,d=age*(51+28*cos(i))
+   const age=Math.max(0,u-56.86-i*.0016),a=i*2.4,d=age*(51+28*cos(i))
    const l=sin(age*2.755)*(.42+.58*sin(i)**2)
    put(shard155,i,pivot153.x+d*(1+sin(i*43)),pivot153.y+cos(a)*d-13*age*age,pivot153.z+sin(a)*d,a+age*4,age*6,a,l*.48,l*3,l*.18)
   }
