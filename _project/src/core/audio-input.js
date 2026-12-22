@@ -288,6 +288,7 @@ function step(dt){
 if(mode==="race"&&finish===4200&&stream128.block(me.s))return;if(mode!=='race'||playingFilm)return;
 if(count>0){let old=Math.ceil(count/.8);count-=dt;if(!flying34&&old!==Math.ceil(count/.8))tone(count<=0?900:390);return}
 if(flying34&&ride84.hold(dt))return;
+const rawStep156=dt;
  if(regular107()&&epoch76>=0&&time-epoch76>=40&&time-epoch76<126){time+=dt;return}
  if(regular107())dt*=ride107.rate(me.s)*rescue112.rate(me.s)*(epoch76<0?1:1-.58*pass35(time-epoch76,25.68,26.48,28.65,29.21))
 if(finish===4200)dt*=1-.85*hold34(me.s)-.52*pass35(benStart<0?-1:time-benStart,13.97,14.13,14.96,15.27)-.48*pass35(me.s,2340.6,2342,2344,2347)-.55*pass35(me.s,2889,2891.6,2893.6,2896.6);
@@ -295,7 +296,19 @@ if(flying34&&aboard)dt*=1-.64*pass35(me.s,3641,3650,3677,3685)
 if(me.s>3940)dt*=1-.52*pass35(me.s,3950,3956,3973,3980)-.23*pass35(me.s,3965,3971,3982,3987)-.69*pass35(me.s,4021,4026,4044,4050)
 if(me.s>3940)dt*=1-.665*pass35(me.s,3944,3960,4083,4114)-.158*pass35(me.s,3991,3998,4007,4015)-.165*pass35(me.s,4050,4056,4061,4069)
 if(me.s>3150)dt*=1-.39*pass35(me.s,3180,3200,3275,3320)-.41*pass35(me.s,3291,3298,3308,3318)-.48*pass35(me.s,3308,3319,3328,3342)-.46*pass35(me.s,3621,3629,3646,3658)-.39*pass35(me.s,3674,3683,3698,3710)-.22*pass35(me.s,3510,3530,3585,3600)-.76*pass35(me.s,3897,3907,3927,3940)-.70*pass35(me.s,3807,3818,3852,3865)
-if(flying34)dt*=1-.48*pass35(me.s,3740,3759,3786,3804)-.42*pass35(me.s,107,125,153,162)-.52*pass35(me.s,289,301,313,327)-.56*pass35(me.s,647,655,703,741)-.52*pass35(me.s,900,926,1034,1074);time+=dt;flash=Math.max(0,flash-dt);
+if(flying34)dt*=1-.48*pass35(me.s,3740,3759,3786,3804)-.42*pass35(me.s,107,125,153,162)-.52*pass35(me.s,289,301,313,327)-.56*pass35(me.s,647,655,703,741)-.52*pass35(me.s,900,926,1034,1074);
+if(regular107()&&epoch76<0){
+ // Reserve deep slowdown for contact. Do not compress dialogue on either side.
+ const z=me.s
+ let minRate=0
+ if(z>3940)minRate=.56-.27*pass35(z,3958,3961,3964,3969)-.31*pass35(z,4027,4030,4034,4039)
+ else if(z>3905)minRate=.49
+ else if(z>3600&&z<3807)minRate=.61-.30*pass35(z,3645,3649,3654,3661)
+ else if(z>2749&&z<2807)minRate=.59-.2*pass35(z,2793,2797,2800,2805)
+ else if(z>620&&z<1080)minRate=.63-.22*pass35(z,661,669,679,692)
+ dt=Math.max(dt,rawStep156*minRate)
+}
+time+=dt;flash=Math.max(0,flash-dt);
 const rail=benStart>=0&&time-benStart<16.7;
 let dir=+(!!(keys.arrowright||keys.d))-+(!!(keys.arrowleft||keys.a)),use=!flying34&&!rail&&(keys.shift||keys[' '])&&me.fuel>0;
 me.dx+=(dir*17-me.dx)*Math.min(1,dt*8);me.x=clamp(me.x+dt*me.dx,-11,11);

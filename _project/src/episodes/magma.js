@@ -1026,6 +1026,8 @@ const slots=[];let raw;stream128.bind("raw",b=>raw=new Uint8Array(b))
  for(let [name,parent,g] of bits){
  const o=mesh(parent<0?host:bones[parent],g,paint);o.name=name;bones.push(o)
  }
+ for(let i=0;i<bones.length;i++){bones[i].position.fromArray(keys,i*7).multiplyScalar(1/512);bones[i].quaternion.fromArray(keys,i*7+3).normalize()}
+ bind157('Crew'+id,host)
  if(gun>=0)salvo68.equip(host,bones,gun);actors.push(s=>{
  const t=clamp(s-3943-lag,0,149.999),f=Math.floor(t),u=t-f,n=bones.length*7
  for(let i=0;i<bones.length;i++){

@@ -42,7 +42,7 @@
   const age152=clock-(clock<70?56.84:76.56)
   const ramp152=(a,b)=>hill((age152-a)/(b-a))
   const held152=ramp152(-.39,-.142)*(1-ramp152(-.048,0))
-  const focus143=cast143(t,H,B,clock-held152*Math.max(0,age152+.156)*.79)
+  const focus143=cast143(t,H,B,clock-held152*Math.max(0,age152+.156)*.47)
   collapse152(clock)
   stone.uniforms.tug.value=clock
   if(clock>50.64&&clock<56.8){
@@ -52,8 +52,8 @@
   }
   const bank155=ride155(clock)
   jets155.instanceMatrix.needsUpdate=true
-  const hit152=age152-(clock<70?.308:.225)
-  const push152=(calm.matches?.25:1)*ramp152(clock<70?.307:.214,.6)*(1-ramp152(.7,1.78))
+  const hit152=age152-.085
+  const push152=(calm.matches?.25:1)*ramp152(.067,.32)*(1-ramp152(.39,1.39))
   const ring152=hit152>0?sin(27*hit152)*Math.exp(-hit152*4.5):0
   localCam.x+=push152*(clock<70?64:74)+ring152*7
   localCam.y+=push152*(clock<70?14:19)-ring152*4

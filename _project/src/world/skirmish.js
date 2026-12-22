@@ -10,6 +10,9 @@ const farOval=batch(new T.SphereGeometry(1,6,4),4200),farBody=batch(new T.Cylind
 const profiles34=['MarineFace','PirateFace','MarineCoat','PirateCoat'].map((id,i)=>batch(acting70.crowd(i),112));
 const cuts70=Array.from({length:5},(_,i)=>batch(acting70.crowd(i+4),256))
 const batches=[farOval,farBody,...cuts70,...profiles34,oval,taper,point,facet,glass],shade=new T.Color(),tmp=new T.Object3D();
+profiles34.forEach((m,i)=>bind157((i%2?'RoadPirate':'RoadMarine')+'/'+(i>>1),m))
+// Both factions share these five limb meshes and the same joint coordinates.
+cuts70.forEach((m,i)=>bind157('RoadMarine/'+[3,4,5,2,6][i],m))
 function stamp(m,matrix,col){m.setMatrixAt(m.count,matrix);m.setColorAt(m.count++,shade.setHex(col))}
 function piece(parent,geo,c,x,y,z,w,h,d,rz=0,rx=0){
  let p=part(parent,x,y,z);p.scale.set(w,h,d);p.rotation.set(rx,0,rz);p.batch=geo;p.paint=c;return p}

@@ -25,3 +25,55 @@ for (const {files, parts} of groups) {
   assert.equal(offset, data.length)
 }
 console.log('Verified boot, hashes and stream offsets')
+
+// The Blender clip is frame-major, with one signed 16-bit xyzw tuple per joint.
+const motion = Buffer.from(JSON.parse(gunzipSync(fs.readFileSync('assets/inline/release156.gz'))), 'base64')
+const joints = 19, frames = 271
+assert.equal(motion.length, frames * joints * 8)
+for (let j = 0; j < joints; j++) {
+  let previous, travel = 0
+  for (let f = 0; f < frames; f++) {
+    const offset = (f * joints + j) * 8
+    const q = [0, 2, 4, 6].map(k => motion.readInt16LE(offset + k) / 32767)
+    const length = Math.hypot(...q)
+    assert(Math.abs(length - 1) < 0.00004, 'Invalid rotation at ' + offset)
+    const unit = q.map(v => v / length)
+    if (previous) {
+      const dot = Math.abs(unit.reduce((n, v, i) => n + previous[i] * v, 0))
+      travel += 2 * Math.acos(Math.min(1, dot))
+    }
+    previous = unit
+  }
+  assert(travel > 0.01, 'Frozen Blender channel ' + j)
+}
+console.log('Verified 19 animated channels across 271 samples')
+
+// A broken mesh offset can otherwise read the following character's pose.
+const skin = JSON.parse(gunzipSync(fs.readFileSync('assets/inline/skin157.gz')))
+const roster = 'Ice Lava Flame Quake Light Marksman Phoenix Teach Newgate Sengoku Crew0 Crew1 Crew2 Crew3 Crew4 Extras0 Extras1 Deck QuakeCrowd RoadMarine RoadPirate'.split(' ')
+assert.deepEqual(Object.keys(skin).sort(), roster.sort())
+let vertices = 0
+for (const [actor, [meshes, scale, packed]] of Object.entries(skin)) {
+  const raw = Buffer.from(packed, 'base64')
+  let offset = 0, lag = 0, id = -1
+  assert(scale > 0 && Number.isFinite(scale))
+  for (const [i, count, start] of meshes) {
+    assert(i > id && count > 0, actor)
+    id = i
+    assert.equal(start, offset, actor)
+    offset += count
+  }
+  assert.equal(raw.length, offset * 10, actor)
+  const peak = [0, 0, 0]
+  for (let i = 0; i < raw.length; i += 10) {
+    assert(raw[i + 3] <= 127)
+    lag = Math.max(lag, raw[i + 3])
+    for(let j = 0; j < 3; j++) {
+      const k = i + [0, 4, 7][j]
+      peak[j] = Math.max(peak[j], Math.abs(raw.readInt8(k)), Math.abs(raw.readInt8(k+1)), Math.abs(raw.readInt8(k+2)))
+    }
+  }
+  assert(peak.every(x => x > 0) && lag > 0, actor)
+  vertices += offset
+}
+console.log('Blender poses verified', roster.length, 'rigs', vertices, 'vertices')

@@ -46,6 +46,8 @@ function freebooter79(key){
 }
 const raiders79=[null,freebooter79('RC'),freebooter79('RH')]
 
+segment77.slice(0,9).forEach((m,i)=>bind157('QuakeCrowd/'+i,m))
+raiders79.slice(1).forEach((m,i)=>bind157('QuakeCrowd/'+(i+1),m))
 const q77=new T.Quaternion()
 function rotation77(q,j,poses77){
  return q.set(poses77.getInt8(j+6),poses77.getInt8(j+7),poses77.getInt8(j+8),poses77.getInt8(j+9)).normalize()

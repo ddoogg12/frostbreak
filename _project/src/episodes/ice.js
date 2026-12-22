@@ -402,7 +402,7 @@ function take65(rig,left,s,time,effect){
  const {pose,mouth,frames}=performance65
  const studio=viewRed
  const phase=studio?(time%4.6)/4.6:0
- const z=clamp(s-3168,0,171.999),j=Math.floor(z)
+ const z=clamp(s-3168-(regular107()&&!studio?6.8*pass35(s,3261,3289,3290,3299):0),0,171.999),j=Math.floor(z)
  const frame=studio?phase*264:frames[j][1]+(frames[j+1][1]-frames[j][1])*(z-j)
  const i=Math.floor(frame),at=k=>pose[i][k]+(pose[i+1][k]-pose[i][k])*(frame-i)
  const {head,body,mantle}=rig

@@ -326,7 +326,7 @@ const anatomy95=(()=>{
    for(const child of o.children)if(child.isMesh)apply(child,2)
    for(const knee of o.children)if(knee.name.startsWith('LowerLeg'))for(const child of knee.children)apply(child,3)
   }
-  skin96.install(root,name,state);const result={state,stats95,apply};tracks.set(root,result);return result
+  skin96.install(root,name,state);bind157(name,name==='Phoenix'||name==='Light'?root.parent.parent.parent:root.parent);const result={state,stats95,apply};tracks.set(root,result);return result
  }
  function drive(root,name,effort,recoil,clock,legs){
   let tr=tracks.get(root)||setup(root,name,legs)

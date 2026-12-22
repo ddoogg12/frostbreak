@@ -97,6 +97,7 @@ deck.add(shadowDeck);shadowDeck.frustumCulled=false
 let cache122;stream128.bind("cache122",b=>cache122=new DataView(b))
 const film122=ASSET("deck-0")
 const cast122=['Pelvis','Jacket','Sailor',...Array.from({length:6},(_,j)=>'Rig'+j)].map((name,i)=>batch(name,216*(i<3?1:2)))
+cast122.forEach((m,i)=>bind157('Deck/'+i,m))
 const wPos=V(),wRot=new T.Quaternion(),q2=new T.Quaternion(),local=new T.Matrix4(),deckQ=new T.Quaternion(),worldQ=new T.Quaternion(),deckPos=V(),scale122=V()
 const origin122=Array.from({length:6},(_,i)=>{
  shipPose(i,film122.meta[i*18][0]);return dummy.matrix.clone().invert()

@@ -35,7 +35,7 @@
    geo.setIndex(idx)
    for(const [name,array] of Object.entries({position:xyz,normal:norm,color:rgb,morph155:delta,part155:tag}))geo.setAttribute(name,new T.Float32BufferAttribute(array,name==='part155'?1:3))
    geo.setAttribute('reflex155',new T.InstancedBufferAttribute(new Float32Array(108*4),4))
-   const m=batch149(geo,skin155,108);m.count=0;m.visible=false;m.name='Tailor155.'+j;wardrobe155.push(m)
+   const m=batch149(geo,skin155,108);m.count=0;m.visible=false;m.name='Tailor155.'+j;wardrobe155.push(m);bind157('Extras'+(j>>3)+'/'+j%8,m)
   }
  })
  const turn155=new T.Quaternion(),sight155=V(),cam155=V(),rot155=new T.Quaternion(),pt155=V(),scale155=V(),matrix155=new T.Matrix4()
@@ -43,7 +43,10 @@
   if(!wardrobe155.length)return false
   src[1].getMatrixAt(index,matrix155);pt155.setFromMatrixPosition(matrix155)
   const dist=pt155.distanceTo(localCam)
-  if(dist>(h>0?110:76))return false
+  if(dist>(phoneMode?62:h>0?95:68))return false
+  // Cull costly detail behind the lens or well outside its projected cone.
+  cam155.subVectors(pt155,localCam)
+  if(cam155.dot(dir)<dist*.46-14)return false
   const jolt=h>0?Math.exp(-h*1.8):0
   const panic=hill((h+.29)/.39)*(1-hill((h-1.1)/1.25))
   const jaw=clamp(.13+.18*sin(t*6+id)+panic*(.68+.19*cos(h*13+id)))

@@ -833,7 +833,7 @@ restore44();rider.visible=true;for(const p of gazers87)p.position.x=p.userData.x
  scale+=2.6*h(2367,2500)}
  if(air41)rider.position.lerp(air41.k,air41.mix);scale*=1-h(3185,3210);rider.scale.setScalar(scale);
   // Only the light packet traverses the reflected segments. The returning figure is assembled at the destination.
- const kickTime69=s-3.65*windowed(2311,2335,2335.6,2342)+2.65*windowed(2345,2352,2352,2368)
+ const kickTime69=s-(regular107()?5.18:3.65)*windowed(2311,2335,2335.6,2342)+2.65*windowed(2345,2352,2352,2368)
  const key45=name=>sample45(kickTime69,name),phase45=key45("phase"),light45=key45("luminance")
  rider.visible=phase45<.998&&(s<1962||s>=2237)
  if(s>1944&&s<2267){
@@ -1044,9 +1044,9 @@ marco.knees[1].rotation.x*=1-counter;let foot=kiz.knees[1].localToWorld(V(0,-1.0
  let flap=.18*sin(time*4.4)*(1-protect)+.086*impact-.22*protect+.47*exit;
  fins[0].rotation.z=-flap;fins[1].rotation.z=flap;
   // World-space contact: the inside of the forearm blocks the descending heel.
- const strike=2892,load=h(2825,2844),dive=h(2842,2886),turn=.32*h(2850,2879)+.68*h(2871,2891),extend=h(2883,2892);
+ const strike=2892,load=h(2825,2844),dive=h(2842,2886),turn=.32*h(2850,2879)+.68*h(2871,2891),extend=h(regular107()?2887.6:2883,2892);
  const brace69=windowed(2872,2891,2893,2904),spring69=windowed(2892,2895,2896,2906);
- const recoil=.49*h(2893,2902)+.51*h(2896,2924), tuck69=windowed(2861,2880,2883,2891);
+ const recoil=.49*h(2893,regular107()?2897:2902)+.51*h(2896,2924), tuck69=windowed(2861,2880,2883,2891);
  const follow=windowed(2826,2851,2895.2,2904.4);
  const collision=road(2923,0,15.6),yawHit=yaw(2923);
  const basis=V(cos(yawHit),0,-sin(yawHit)),upHit=V(0,1,0);

@@ -2,6 +2,7 @@
   "src/vendor/three.r160.min.js",
   "src/core/stream.js",
   "src/core/scene.js",
+  "src/characters/weights.js",
   "src/characters/face.js",
   "src/characters/skin.js",
   "src/characters/rig.js",
@@ -31,6 +32,7 @@
   "src/abyss/plaza.js",
   "src/abyss/contest.js",
   "src/abyss/powers.js",
+  "src/abyss/release.js",
   "src/abyss/choreography.js",
   "src/abyss/armory.js",
   "src/abyss/crowd.js",
@@ -38,5 +40,6 @@
   "src/abyss/collapse.js",
   "src/abyss/timeline.js",
   "src/fleet/finale.js",
+  "src/ride/dynamics.js",
   "src/core/draw.js"
 ]

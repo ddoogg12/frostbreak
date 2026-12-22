@@ -245,6 +245,7 @@ const singularity=(()=>{
    g.setAttribute('position',new T.BufferAttribute(xyz,3));g.setAttribute('normal',new T.BufferAttribute(norm,3));g.setAttribute('pigment',new T.BufferAttribute(colors,3,true));g.setIndex(new T.BufferAttribute(new Uint16Array(buf,b,m),1));b+=2*m
    const obj=players[id]=new T.Mesh(g,id.startsWith("buddha")?gilt:ink143);obj.name="145."+id;obj.position.fromArray(pos);(players[parent]||root).add(obj)
   }
+  bind157('Teach',players.teach);bind157('Sengoku',players.buddha);bind157('Newgate',players.newgate)
  })
  let dialogue,source,buffer,zero=0
  stream128.bind('voice143',b=>dialogue=new Int16Array(b))

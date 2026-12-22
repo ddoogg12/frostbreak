@@ -25,7 +25,7 @@ collision99(s,rideOn&&flying34,rideOn)
 crossing44.run(s,rideOn&&flying34)
 stable39(s,dt,rideOn&&(flying34||s>=3160))
 effects=flyout39(s,dt,effects);
-summit76();if(rideOn&&flying34)ride84.head(s,dt);rescue112.visibility(s);ride107.update(s,dt,regular107());tide120.frame(s,dt);if(rideOn&&regular107())marcoShot131?.(s);vr102.track(s);sonic89.tick(s,rideOn&&flying34,dt);if(mode==='race'||mode==='pause'){front34(me.s);spatial34.run(s)
+summit76();if(rideOn&&flying34)ride84.head(s,dt);rescue112.visibility(s);ride107.update(s,dt,regular107());tide120.frame(s,dt);if(rideOn&&regular107())marcoShot131?.(s);dynamics156.apply(s,dt);bind157.frame(s);vr102.track(s);sonic89.tick(s,rideOn&&flying34,dt);if(mode==='race'||mode==='pause'){front34(me.s);spatial34.run(s)
 front35(s);}else {front34(-1);front35(-1)}
 if(mode==='intro'){
  const upright=innerWidth<=630&&innerHeight>520||innerWidth<=innerHeight;

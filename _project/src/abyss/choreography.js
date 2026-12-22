@@ -13,14 +13,8 @@
   const floor=court.position.y;dustStorm(u,0)
   bb.visible=true
   bb.scale.setScalar(9)
-  play144(u<12?u:u<39?12+1.65*H(12,14)+.28*sin(u*2.2):u)
-  if(u>12&&u<39){
-   const release=G(24.9,27.83,32.1,36.5),breath=G(12,15,36,39)
-   c.spine.rotateX(.055*sin(u*2.5)*breath-.19*release)
-   c.teachface.rotateX(.055*sin(u*2.1)*breath-.18*release)
-   c.teachjaw.position.y-=.34*release
-   for(const i of [-1,1])c['shoulder'+i].rotateZ(i*(1.35*release+.05*sin(u*2.5)*breath))
-  }
+  play144(u<12||u>=39?u:12+2*hill((u-12)/2))
+  if(u>=12&&u<39)release156(u)
   const faceOff=E(38.9,39.4)*(1-E(78,80)),cross=G(57.2,58.9,59.92,61.8)
   const collision=G(55.65,56.84,57.15,58.07)+G(75.76,76.53,76.98,78.49)
   const stagger=beat(72.55,.21)+.72*beat(56.95,.18)+.7*beat(76.64,.18)
@@ -38,7 +32,7 @@
    contact143.applyMatrix4(obj.matrixWorld);root.worldToLocal(contact143)
   }
   if(u>50&&u<57.4){
-   const reach=G(50.61,51.54,55.75,56.71)
+   const reach=G(51.04,51.46,56.1,56.71)
    c.shoulder1.quaternion.slerp(ikA.setFromEuler(angle.set(-1.34,-.16,.12,'YXZ')),reach*.89)
    c.elbow1.quaternion.slerp(ikA.setFromEuler(angle.set(-.23,.02,.09)),reach*.87)
    for(let j=0;j<4;j++)c['digit1_'+j].rotateX(.78*reach)
@@ -65,8 +59,8 @@
   const entry151=E(58.86,62.94),stride151=entry151*Math.PI*5
   const walk151=G(58.86,59.68,62.28,62.94)
   const impactAge=u-(second?76.56:56.84)
-  const plant=G(second?74.83:55.21,second?76.08:56.48,second?76.5:56.77,second?76.86:57.11)
-  const impulse=impactAge<0?0:Math.sin(Math.min(1,impactAge/(second?.32:.215))*Math.PI*.5)*Math.exp(-impactAge*(second?1.42:2.15))
+  const plant=G(second?75.31:55.72,second?76.08:56.48,second?76.5:56.77,second?76.86:57.11)
+  const impulse=impactAge<0?0:Math.sin(Math.min(1,impactAge/(second?.105:.084))*Math.PI*.5)*Math.exp(-impactAge*3.12)
   const shoulderLag=impactAge<0?0:sin(impactAge*(second?10:14))*Math.exp(-impactAge*3.6)
   const exit151=second?E(77.63,79.52):E(57.44,58.84)
   if(second){
@@ -110,6 +104,16 @@
   rest.rotation.z+=.38*shoulderLag
   arm.rotation.x+=.55*impulse
   fore.rotation.x-=.64*impulse
+  // Load the trunk, drive the shoulder, then let the forearm and head recover.
+  const load156=beat(51.04,.31)+beat(65.09,.28)+beat(72.02,.24)+beat(75.65,.33)
+  const drive156=beat(51.64,.18)+beat(65.54,.2)+beat(72.57,.17)+beat(76.41,.16)
+  const resist156=beat(52.92,.24)-beat(53.95,.21)+beat(55.12,.31)
+  chest.rotation.y+=.26*load156-.32*drive156+.16*resist156
+  chest.rotation.x+=.14*drive156-.11*load156-.095*resist156
+  arm.rotation.z+=.31*load156-.21*drive156
+  rest.rotation.x+=.35*drive156-.29*resist156
+  fore.rotation.x-=.41*load156
+  c[opponent+'face'].rotation.x-=.09*drive156
   obj.updateMatrix();chest.updateMatrix()
   chestInv.multiplyMatrices(obj.matrix,chest.matrix).invert()
   const pole=c.bisento
@@ -137,7 +141,7 @@
    fist145.copy(contact143);fist145.z-=8
    armSolve145(arm,fore,fist145,-1,brace,false)
   }
-  if(!second&&u>50.5){armSolve145(arm,fore,fist145.set(19,57,151),-1,G(50.74,51.76,56.95,57.65),false)}
+  if(!second&&u>50.5){armSolve145(arm,fore,fist145.set(19,57-4*resist156,151-8*resist156),-1,G(51.12,51.64,56.95,57.65),false)}
   if(second&&lock>0){
    fist145.copy(toFist);fist145.z-=8.2
    armSolve145(arm,fore,fist145,-1,lock,false)

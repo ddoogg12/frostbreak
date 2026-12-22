@@ -45,7 +45,7 @@
  const current155=batch149(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial({color:0x91eaff}),235)
  const drain155=V(),origin155=V(),stream155=V()
  function power155(u,E,G,beat,wrist,hand){
-  contest153.visible=false;fire143.visible=dome151.visible=shield145.visible=tide151.visible=false
+  fire143.visible=dome151.visible=shield145.visible=tide151.visible=false
   const clash=G(50.12,51.67,56.89,57.2),crush=G(50.58,51.96,56.91,57.24)
   glass155.visible=crush>.001;shard155.visible=u>51.79&&u<57.58
   if(glass155.visible){
