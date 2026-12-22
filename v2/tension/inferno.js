@@ -1,3 +1,4 @@
+import {course} from './rider'
 import {impact} from './wreck'
 import {eruption} from './eruption'
 import {mantle} from './mantle'
@@ -152,13 +153,15 @@ export function inferno(layer,red,cam,film){
    }
    const pool=hit.clone();pool.y+=1.1
    fluid(2,(dt-.015)/1.09,pool,1.48)
-   if(dt>0)for(const [a,b,c,d] of seeds.slice(0,86)){
-    put(wood,nw++,hit.x+(a-.5)*dt*19,hit.y+dt*(b*14-dt*8),hit.z+(c-.5)*dt*18,.05+d*.13,.11+a*.09,.51+b,dt*9+a,dt*6*c,b*5)
-   }
    const rush=s(3.24,3.96),rise=s(3.84,5.14),turn=s(3.59,4.94)
    eye.set(.63+up*4+dive*8.3+5.21*rush-6.4*rise,
     1.41+up*8.35+dive*.45-4.27*rush-.94*(s(3.21,3.46)-s(3.49,3.75))+26.7*rise,1.77+up*2.61+dive*2.31+8.11*rush+8.3*rise)
    aim.set(-.74+up*7.3+dive*12.42-2*rush-22.4*turn,1.65+up*18.3-15.97*dive+2.8*rush+2.1*rise,.2+up*2.51+dive*8.69+11.45*rush+4*turn)
+   if(dt>=-.15)course(dt,eye)
+   const watch=s(3.43,3.71)*(1-s(3.96,4.28))
+   local.set(18.31,6.22,18.45);aim.lerp(local,watch*.92)
+   const look=s(3.45,3.64)*(1-s(3.66,3.81))
+   local.set(19.07,8.57,13.5);aim.lerp(local,look*(soft?.53:.84))
    fov+=up*23+18*rush-22*rise;roll=.19*up-.38*dive+.45*rush-.36*rise
   }
   const intensity=Math.max(0,1-Math.abs(dt)*1.1)
@@ -194,7 +197,7 @@ export function inferno(layer,red,cam,film){
   if(inspect){
    skull.getWorldPosition(aim);aim.y+=.116;eye.copy(aim).add(new V(.64*Math.cos(t),.015,.64*Math.sin(t)));fov=41;roll=0;fist.visible=false
   }
-  if(cam.aspect<1)eye.lerp(aim,(id===2?-.24:-.75)*(id===1?1-s(3.18,3.58):1))
+  if(cam.aspect<1)eye.lerp(aim,(id===2?-.24*(1-s(3.01,3.43)):-.75)*(id===1?1-s(3.18,3.58):1))
   cam.position.copy(eye);cam.lookAt(aim);cam.rotateZ(soft?0:roll+.064*intensity*Math.sin(67*dt))
   cam.fov=Math.min(105,fov*(cam.aspect<1?1.29:1));cam.updateProjectionMatrix()
  }

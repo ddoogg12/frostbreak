@@ -1,3 +1,4 @@
+import {deckRide} from './rider'
 import {wreckage} from './wreck'
 import * as T from 'three'
 import {ocean} from '../src/ocean'
@@ -23,7 +24,7 @@ const debris=blast(scene)
 const fleet=harbour(port);port.children.at(-2).scale.set(1.55,1,1.35)
 // The three ships behind the ring would intersect the collapsing shelf.
 for(const ship of port.children.slice(4,7))ship.visible=false
-const wreck=wreckage(port,scene)
+const wreck=wreckage(port,scene),rider=deckRide(scene,cam,$("#rumble"))
 let collapse
 async function init(){
  const raw=atob('MOTIONDATA'),u=new Uint8Array(raw.length)
@@ -41,13 +42,14 @@ function draw(t){
  seconds=t;fly(cam,t,soft);clock.value=5.62+t*.52
  if(solo)clock.value=t<10?6.2:5.6+(t-10)*.94
  fleet(solo?5.3:5.32+t*.46);collapse(solo?0:t,cam.position.z);sparks(solo?0:t,cam.position.z);debris(solo?0:t);act(t,solo,soft)
- wreck(solo===2&&t>=10,t-10);r.render(scene,cam);seek.value=t;$('#stamp').textContent=t.toFixed(1)+' / 15'
+ wreck(solo===2&&t>=10,t-10);rider.draw(solo===2&&t>=10,t-13.46,soft);r.render(scene,cam);seek.value=t;$('#stamp').textContent=t.toFixed(1)+' / 15'
 }
 function wake(){document.body.classList.remove('quiet');clearTimeout(hide);if(!audio.paused)hide=setTimeout(()=>document.body.classList.add('quiet'),1350)}
 function tick(){if(audio.paused)return;draw(audio.currentTime);raf=requestAnimationFrame(tick)}
 function stop(){audio.pause();cancelAnimationFrame(raf);btn.textContent='재생';wake()}
 async function run(){cancelAnimationFrame(raf);try{await audio.play();btn.textContent='정지';wake();tick()}catch{stop()}}
 function enter(tech=false){
+ if(tech===2)rider.unlock()
  solo=tech;audio=tech===2?$('#rumble'):tech?$('#voice'):ride
  audio.muted=$('#sound').textContent==='소리 끔'
  $('nav').hidden=!tech;document.querySelectorAll('nav button').forEach((v,i)=>v.textContent=(tech===2?['대분화','견신홍련','유성화산']:['페잔트백','파르티잔','아이스 에이지'])[i]);document.body.classList.add('ride');$('#intro').hidden=true;go.blur();audio.currentTime=0;run()}

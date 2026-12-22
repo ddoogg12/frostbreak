@@ -63,7 +63,7 @@ export function wreckage(port,scene){
    float hot=1.-smoothstep(.13,.55,age+.19*r+.098*v);
    vec3 c=mix(vec3(.075,.065,.069)+.054*v,vec3(1.,.13,.005),hot);
    c+=vec3(.79,.76,.29)*smoothstep(.55,1.,hot)*(1.-.52*r);
-   gl_FragColor=vec4(c,density*.67);}`
+   gl_FragColor=vec4(c,density*.49);}`
  }),148)
  for(const m of [ships,planks,splints,fire]){m.frustumCulled=false;root.add(m)}
  const o=new T.Object3D(),a=new V(),b=new V(),p=new V(),q=new T.Quaternion(),q2=new T.Quaternion(),mat4=new T.Matrix4(),one=new V(1,1,1)
@@ -128,28 +128,14 @@ export function wreckage(port,scene){
     }
    }
    if(age<=0)continue
-   if(i===0){
-    // Additional splinters cross the dive corridor in world space.
-    for(let j=0;j<17;j++){
-     const lag=.017*j,dt=age-lag,pass=.27+.09*Math.sin(j*8.12)**2
-     if(dt<0||dt>.92)continue
-     const u=dt/pass,side=j%2?1:-1
-     const k=S(impact+lag+pass,3.24,3.96)
-     const targetX=12.93+5.21*k+side*(.39+1.22*Math.cos(j*4)**2)
-     const targetY=10.21-4.27*k-.94*(1-S(impact+lag+pass,3.49,3.75))+1.16*Math.sin(3.7*j)
-     const targetZ=6.69+8.11*k+1.52
-     const w=(.055+.112*Math.sin(j)**2)*(1-S(dt,.59,.92))
-     shard(origin.x+(targetX-origin.x)*u,origin.y+(targetY-origin.y)*u+dt*(pass-dt)*11,origin.z+(targetZ-origin.z)*u,w,w*(3+7*Math.cos(j)**2),w*.7,j*3+dt*9,j+dt*7)
-    }
-   }
    for(let j=0;j<32;j++){
     const ang=j*2.4,life=age-.14*Math.sin(ang*1.6)**2
     if(life<=0||life>1.26)continue
     const r=(1-Math.exp(-life*5))*(1.1+4.28*Math.cos(j*2.7)**2)
     const x=origin.x+r*Math.cos(ang),y=origin.y+life*(5+9*Math.sin(j*4.32)**2-3*life),z=origin.z+r*Math.sin(ang)
-    puff(x,y,z,(1.1+(i===0?3.26:5.1)*S(life,0,.32))*(.72+.55*Math.sin(j)**2),life*(.71+.42*Math.cos(j)**2),j*3.7)
+    puff(x,y,z,(1.1+(i===0?2.52:5.1)*S(life,0,.32))*(.72+.55*Math.sin(j)**2),life*(.71+.42*Math.cos(j)**2),j*3.7)
     const w=.036+.081*Math.cos(j*3)**2
-    shard(x+r*Math.cos(ang),y+life*(7-14*life),z+r*Math.sin(ang),w,w*(5+10*Math.cos(ang)**2),w,ang+life*9,ang)
+    if(i>0)shard(x+r*Math.cos(ang),y+life*(7-14*life),z+r*Math.sin(ang),w,w*(5+10*Math.cos(ang)**2),w,ang+life*9,ang)
    }
   }
   tex.needsUpdate=true;update(planks,np);update(splints,ns);update(fire,nf)
