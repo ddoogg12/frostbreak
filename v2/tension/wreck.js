@@ -4,7 +4,7 @@ const [spec,base64]=bake
 const V=T.Vector3,S=T.MathUtils.smoothstep
 export const impact=3.46
 // Hull center, heading and delay of magazine ignition
-const fleet=[[18,16,-.21,0],[4,30,.13,.35],[-11,14,-.27,.72],[-12,45,.24,1.06]]
+const fleet=[[18,16,-.21,0],[-11,14,-.27,.35],[4,30,.13,3.48],[-12,45,.24,4.35]]
 export function wreckage(port,scene){
  const raw=atob(base64),bytes=new Uint8Array(raw.length)
  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
@@ -41,7 +41,7 @@ export function wreckage(port,scene){
    diffuseColor.rgb+=vec3(1.5,.19,.012)*(1.-smoothstep(.11,1.12,abs(scorch)))*smoothstep(.0,.08,age);
    if(rest.y>6.&&scorch>3.1)discard;`)
   shader.vertexShader='uniform sampler2D motion; attribute float bodyId; varying vec3 rest;varying float delay;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-   rest=position;delay=gl_InstanceID==0?0.:gl_InstanceID==1?.35:gl_InstanceID==2?.72:1.06;
+   rest=position;delay=gl_InstanceID==0?0.:gl_InstanceID==1?.35:gl_InstanceID==2?3.48:4.35;
    int k=int(bodyId)+59*gl_InstanceID;
    mat4 pose=mat4(texelFetch(motion,ivec2(0,k),0),texelFetch(motion,ivec2(1,k),0),texelFetch(motion,ivec2(2,k),0),texelFetch(motion,ivec2(3,k),0));
    vec3 modelPos=position;
@@ -118,8 +118,8 @@ export function wreckage(port,scene){
     mat4.compose(p,q,a).premultiply(bases[i]);planks.setMatrixAt(np++,mat4)
    }
    // V64 burning timber carries the blast from one magazine to the next.
-   if(i>0&&age<0){
-    const duration=fleet[i][3]-fleet[i-1][3]
+   if(i>0&&age<0&&age>-.55){
+    const duration=Math.min(.55,fleet[i][3]-fleet[i-1][3])
     for(let j=0;j<5;j++){
      const v=1+(age-j*.012)/duration
      if(v<0||v>=1)continue

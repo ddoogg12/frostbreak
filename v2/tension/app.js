@@ -1,3 +1,4 @@
+import {plunge} from './plunge'
 import {deckRide} from './rider'
 import {wreckage} from './wreck'
 import * as T from 'three'
@@ -25,6 +26,7 @@ const fleet=harbour(port);port.children.at(-2).scale.set(1.55,1,1.35)
 // The three ships behind the ring would intersect the collapsing shelf.
 for(const ship of port.children.slice(4,7))ship.visible=false
 const wreck=wreckage(port,scene),rider=deckRide(scene,cam,$("#rumble"))
+const dive=plunge(scene,cam)
 let collapse
 async function init(){
  const raw=atob('MOTIONDATA'),u=new Uint8Array(raw.length)
@@ -38,11 +40,25 @@ function resize(){
  cam.aspect=innerWidth/innerHeight;r.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(1650000/(innerWidth*innerHeight))))
  r.setSize(innerWidth,innerHeight,false);if(act)draw(seconds)
 }
+let late=false
 function draw(t){
- seconds=t;fly(cam,t,soft);clock.value=5.62+t*.52
- if(solo)clock.value=t<10?6.2:5.6+(t-10)*.94
- fleet(solo?5.3:5.32+t*.46);collapse(solo?0:t,cam.position.z);sparks(solo?0:t,cam.position.z);debris(solo?0:t);act(t,solo,soft)
- wreck(solo===2&&t>=10,t-10);rider.draw(solo===2&&t>=10,t-13.46,soft);r.render(scene,cam);seek.value=t;$('#stamp').textContent=t.toFixed(1)+' / 15'
+ seconds=t
+ const red=solo===2,meteor=red&&t>=10,worldTime=Math.min(t,14.99)
+ const view=red?t:0
+ if(!red||t<14.8){
+  fly(cam,worldTime,soft)
+  fleet(solo?5.3:5.32+t*.46);collapse(solo?0:t,cam.position.z);sparks(solo?0:t,cam.position.z);debris(solo?0:t)
+  act(worldTime,solo,soft)
+ }else if(!late){
+  // A direct seek into the finale must also reset the previous skill.
+  fleet(5.3);collapse(0,0);sparks(0,0);debris(0);act(14.99,2,soft)
+ }
+ late=red&&t>=14.8
+ clock.value=meteor?5.6+(t-10)*.182:solo?6.2:5.62+t*.52
+ if(!(red&&t>=15.12&&t<16.72))wreck(meteor,t-10)
+ rider.draw(meteor&&t<15.12,t-13.46,soft)
+ r.render(dive(view,soft),cam)
+ seek.value=t;$('#stamp').textContent=t.toFixed(1)+' / '+(red?19:15)
 }
 function wake(){document.body.classList.remove('quiet');clearTimeout(hide);if(!audio.paused)hide=setTimeout(()=>document.body.classList.add('quiet'),1350)}
 function tick(){if(audio.paused)return;draw(audio.currentTime);raf=requestAnimationFrame(tick)}
@@ -50,7 +66,7 @@ function stop(){audio.pause();cancelAnimationFrame(raf);btn.textContent='재생'
 async function run(){cancelAnimationFrame(raf);try{await audio.play();btn.textContent='정지';wake();tick()}catch{stop()}}
 function enter(tech=false){
  if(tech===2)rider.unlock()
- solo=tech;audio=tech===2?$('#rumble'):tech?$('#voice'):ride
+ seek.max=tech===2?19:15;solo=tech;audio=tech===2?$('#rumble'):tech?$('#voice'):ride
  audio.muted=$('#sound').textContent==='소리 끔'
  $('nav').hidden=!tech;document.querySelectorAll('nav button').forEach((v,i)=>v.textContent=(tech===2?['대분화','견신홍련','유성화산']:['페잔트백','파르티잔','아이스 에이지'])[i]);document.body.classList.add('ride');$('#intro').hidden=true;go.blur();audio.currentTime=0;run()}
 $('#red').onclick=()=>enter(2);go.onclick=()=>enter();$('#solo').onclick=()=>enter(true)
@@ -68,4 +84,4 @@ addEventListener('pointermove',wake);addEventListener('pointerdown',wake);addEve
 document.onvisibilitychange=()=>{if(document.hidden&&!audio.paused)stop()}
 addEventListener('keydown',e=>{if(e.code==='Space'&&act&&e.target.tagName!=='BUTTON'){e.preventDefault();$('#intro').hidden?btn.click():enter()}})
 resize()
-init().then(fn=>{act=fn;solo=2;draw(2.28);draw(7.9);draw(13.79);solo=true;draw(2.57);draw(6.86);draw(12.15);solo=false;draw(5.37);draw(8.67);draw(4.66);$('#red').disabled=$('#solo').disabled=go.disabled=false;go.textContent='▶　비행 시작'}).catch(e=>{console.error(e);go.textContent='불러오기 실패'})
+init().then(fn=>{act=fn;solo=2;draw(2.28);draw(7.9);draw(13.79);draw(15.17);solo=true;draw(2.57);draw(6.86);draw(12.15);solo=false;draw(5.37);draw(8.67);draw(4.66);$('#red').disabled=$('#solo').disabled=go.disabled=false;go.textContent='▶　비행 시작'}).catch(e=>{console.error(e);go.textContent='불러오기 실패'})
