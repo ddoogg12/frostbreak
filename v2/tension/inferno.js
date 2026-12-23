@@ -162,6 +162,8 @@ export function inferno(layer,red,cam,film){
    local.set(18.31,6.22,18.45);aim.lerp(local,watch*.92)
    const look=s(3.45,3.64)*(1-s(3.66,3.81))
    local.set(19.07,8.57,13.5);aim.lerp(local,look*(soft?.53:.84))
+   const slam=s(3.84,4.04)*(1-s(4.12,4.46))
+   local.set(15.22,3.65+s(4,4.23)*5,12.9+s(4.02,4.24)*2.8);aim.lerp(local,slam*(soft?.42:.97))
    fov+=up*23+18*rush-22*rise;roll=.19*up-.38*dive+.45*rush-.36*rise
   }
   const intensity=Math.max(0,1-Math.abs(dt)*1.1)
@@ -175,10 +177,10 @@ export function inferno(layer,red,cam,film){
     const x=Math.cos(a*6.28)*(1+5*c),z=Math.sin(a*6.28)*(1+5*c)
     put(sparks,ns++,hit.x+x*age*scale,hit.y+age*(b*7-6*age)*scale,hit.z+z*age*scale,r,r*(1+2*b),r,a*6,c,b*6)
    }
-   for(let j=0;j<84;j++){
+   for(let j=0;j<(id===2?27:84);j++){
     const [a,b,c,d]=seeds[j],age=dt-.42*d
     if(age<0||age>1.7)continue
-    put(smoke,nd++,hit.x+(a-.5)*(1+age)*scale*2,hit.y+age*b*scale*3,hit.z+(c-.5)*scale*2,scale*(.45+age*1.39),age+.05,1)
+    put(smoke,nd++,hit.x+(a-.5)*(1+age)*scale*2,hit.y+age*b*scale*3,hit.z+(c-.5)*scale*2+(id===2?5*s(3.71,4):0),scale*(.45+age*1.39)*(id===2?.56:1),age+.05,1)
    }
   }
   finish(wood,nw);finish(trail,nr);finish(rain,nr);finish(sparks,ns);finish(smoke,nd)

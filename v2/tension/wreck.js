@@ -133,7 +133,7 @@ export function wreckage(port,scene){
     if(life<=0||life>1.26)continue
     const r=(1-Math.exp(-life*5))*(1.1+4.28*Math.cos(j*2.7)**2)
     const x=origin.x+r*Math.cos(ang),y=origin.y+life*(5+9*Math.sin(j*4.32)**2-3*life),z=origin.z+r*Math.sin(ang)
-    puff(x,y,z,(1.1+(i===0?2.52:5.1)*S(life,0,.32))*(.72+.55*Math.sin(j)**2),life*(.71+.42*Math.cos(j)**2),j*3.7)
+    puff(x,y,z+(i===0?4*S(age,.27,.54):0),(i===0?1-.66*S(age,.29,.52):1)*(1.1+(i===0?2.52:5.1)*S(life,0,.32))*(.72+.55*Math.sin(j)**2),life*(.71+.42*Math.cos(j)**2),j*3.7)
     const w=.036+.081*Math.cos(j*3)**2
     if(i>0)shard(x+r*Math.cos(ang),y+life*(7-14*life),z+r*Math.sin(ang),w,w*(5+10*Math.cos(ang)**2),w,ang+life*9,ang)
    }
