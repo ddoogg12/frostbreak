@@ -1,3 +1,4 @@
+import {deckCrew,uniforms} from './crew.js'
 import * as T from 'three'
 import C from './cannon.cjs'
 const S=T.MathUtils.smoothstep,V=T.Vector3,dt=1/120,capacity=108
@@ -21,11 +22,12 @@ export function ridePhysics(onHit=()=>{},options={}){
  world.solver.iterations=7;world.allowSleep=false
  world.defaultContactMaterial.restitution=.41
  world.defaultContactMaterial.friction=.27
- const player=new C.Body({mass:74,shape:new C.Sphere(bodyR),fixedRotation:true,linearDamping:0,collisionFilterGroup:1,collisionFilterMask:6})
+ const player=new C.Body({mass:74,shape:new C.Sphere(bodyR),fixedRotation:true,linearDamping:0,collisionFilterGroup:1,collisionFilterMask:254})
  world.addBody(player)
- const mast=new C.Body({type:C.Body.KINEMATIC,collisionFilterGroup:4,collisionFilterMask:3})
+ const mast=new C.Body({type:C.Body.KINEMATIC,collisionFilterGroup:4,collisionFilterMask:251})
  mast.addShape(new C.Box(new C.Vec3(.26,height/2,.26)),new C.Vec3(0,height/2,0))
  mast.position.copy(pivot);world.addBody(mast)
+ const sailors=deckCrew(world)
  const planks=[]
  let seed=621
  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -33,7 +35,7 @@ export function ridePhysics(onHit=()=>{},options={}){
   const hero=i===0,lag=hero?.204:.015+rnd()*.36
   const w=hero?.209:.076+rnd()*.12,l=hero?1.32:.32+rnd()*1.05
   const size=new V(w,l,w*.7)
-  const body=new C.Body({mass:hero?23:Math.min(11,340*w*w*l),shape:new C.Box(new C.Vec3(w/2,l/2,w*.35)),collisionFilterGroup:2,collisionFilterMask:7,linearDamping:.13,angularDamping:.18})
+  const body=new C.Body({mass:hero?23:Math.min(11,340*w*w*l),shape:new C.Box(new C.Vec3(w/2,l/2,w*.35)),collisionFilterGroup:2,collisionFilterMask:255,linearDamping:.13,angularDamping:.18})
   const initial=hero?new V(18.08,5.26,18.68):new V(17.1+rnd()*3.5,3.24+rnd()*.72,10.6+rnd()*6.7)
   const launch=hero?new V(-1.63,2.94,-12.65):new V(-10+17*rnd(),6.6+15*rnd(),-7+17*rnd())
   const spin=hero?new V(3.2,2,6.3):new V(11*rnd(),7*rnd(),18*rnd())
@@ -47,7 +49,7 @@ export function ridePhysics(onHit=()=>{},options={}){
  }
  const sources=planks.length
  while(planks.length<capacity){
-  const body=new C.Body({mass:1,shape:new C.Box(new C.Vec3(.1,.1,.1)),collisionFilterGroup:2,collisionFilterMask:7,linearDamping:.18,angularDamping:.22})
+  const body=new C.Body({mass:1,shape:new C.Box(new C.Vec3(.1,.1,.1)),collisionFilterGroup:2,collisionFilterMask:255,linearDamping:.18,angularDamping:.22})
   planks.push({body,size:new V(),id:planks.length,lag:Infinity})
  }
  for(const p of planks)p.body.wood=p
@@ -61,6 +63,7 @@ export function ridePhysics(onHit=()=>{},options={}){
   if(deck){
    if(!result.boards){result.thud=age;options.thud?.(age)}
    result.boards++
+   sailors.release(p.id-33,speed)
   }else result.splits++
   along.set(0,1,0);b.quaternion.vmult(along,along)
   const length=p.size.y/count
@@ -78,7 +81,7 @@ export function ridePhysics(onHit=()=>{},options={}){
    const side=i===0?-1:1
    if(deck){
     // Stored bending energy releases the broken ends on either side of the spar.
-    const lift=Math.min(48,31+speed*2.1)
+    const lift=Math.min(48,31.25+speed*2.1)
     child.position.z+=i===0?-.28:.39
     child.velocity.set(17*rnd()-8.5,lift*(.6+.59*rnd()),side*(1+8*rnd()))
    }else{
@@ -93,11 +96,12 @@ export function ridePhysics(onHit=()=>{},options={}){
   }
  }
  const path=new V(),next=new V(),offset=new V(),velocity=new V(),pathV=new V(),safe=new V(),future=new V()
- const result={offset,velocity,contact:new V(),since:10,angle:0,roll:0,kick:0,minGap:100,rawGap:100,hits:0,peak:0,boards:0,splits:0,thud:-2,planks}
+ const result={crew:sailors.crew,woodContacts:0,crewHits:0,offset,velocity,contact:new V(),since:10,angle:0,roll:0,kick:0,minGap:100,rawGap:100,hits:0,peak:0,boards:0,splits:0,thud:-2,planks}
  let step=0,angle=0,omega=0,impulse=0,lean=0,last=-2,hitTime=-2,evade=0
  const splitSeed=seed
  let stop=-1
  function reset(){
+  sailors.reset();result.woodContacts=result.crewHits=0
   stop=-1
   for(const p of planks){
    if(p.live)world.removeBody(p.body)
@@ -146,11 +150,14 @@ export function ridePhysics(onHit=()=>{},options={}){
    b.torque.setZero();b.aabbNeedsUpdate=true
    world.addBody(b)
   }
+  if(age<.65)sailors.brace(age)
   world.step(dt);angle=end;step++
   offset.copy(player.position).sub(next);velocity.copy(player.velocity).sub(pathV)
   for(const c of world.contacts){
    const a=c.bi.wood,b=c.bj.wood
    if(c.multiplier>0){
+    if((a&&c.bj.sailor)||(b&&c.bi.sailor))result.woodContacts++
+    if((c.bi===player&&c.bj.sailor)||(c.bj===player&&c.bi.sailor))result.crewHits++
     const impulse=c.multiplier*dt
     if(a&&(b||a.deck))a.load=Math.max(a.load||0,impulse/c.bi.mass)
     if(b&&(a||b.deck))b.load=Math.max(b.load||0,impulse/c.bj.mass)
@@ -186,6 +193,7 @@ export function ridePhysics(onHit=()=>{},options={}){
   last=age
   const target=Math.max(0,Math.round(age/dt))
   while(step<target)advance()
+  if(!step)sailors.brace(age)
   const since=age-hitTime
   result.angle=angle;result.since=since
   result.kick=impulse*Math.exp(-8*since)
@@ -259,12 +267,14 @@ export function deckRide(scene,cam,audio){
  const tint=new T.Color()
  for(let i=0;i<144;i++)flecks.setColorAt(i,tint.setHex(i<24?0xffb565:[0xb97544,0x57270f,0xf9af5f,0x371e16,0xffde96][i%5]))
  flecks.frustumCulled=false;root.add(flecks)
+ const drawCrew=uniforms(root)
  const run=ridePhysics(strike,{thud:age=>strike(age,.92,-1,true)})
  function draw(active,age,soft){
   root.visible=active
   if(!active){if(last!==-10)run(-1);last=-10;return}
   sound=age>last&&age-last<.13;last=age
   const state=run(age)
+  drawCrew(state.crew)
   mast.rotation.z=state.angle
   let n=0
   for(const p of state.planks){

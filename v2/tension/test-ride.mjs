@@ -50,3 +50,32 @@ function shatter(sim,hz){
 const result=shatter(sim,120)
 console.log(result)
 for(const hz of [30,60,120])assert.deepEqual(shatter(sim,hz),result)
+
+// The crew must stay attached at the joints during board release and contact.
+function checkCrew(sim,hz){
+ const eye=new Vector3()
+ let gap=Infinity,error=0
+ for(let i=0;i<=hz;i++){
+  const t=i/hz,r=sim(t)
+  course(t,eye).add(r.offset)
+  assert.equal(r.crew.length,5)
+  for(const g of r.crew){
+   if(t<.5)assert.ok(!g.free)
+   if(t>.6)assert.ok(g.free)
+   if(!g.free)continue
+   assert.equal(g.parts.length,11)
+   assert.equal(g.joints.length,10)
+   for(const {body} of g.parts)gap=Math.min(gap,eye.distanceTo(body.position))
+   for(const j of g.joints){
+    const a=j.bodyA.pointToWorldFrame(j.pivotA),b=j.bodyB.pointToWorldFrame(j.pivotB)
+    error=Math.max(error,a.distanceTo(b))
+   }
+  }
+ }
+ const {woodContacts,crewHits}=sim(1)
+ assert.ok(error<.07&&gap<.8&&woodContacts>0&&crewHits>0)
+ return {woodContacts,crewHits}
+}
+const contacts=checkCrew(sim,120)
+console.log(contacts)
+for(const fps of [30,60,120])assert.deepEqual(checkCrew(sim,fps),contacts)
