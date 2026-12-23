@@ -24,10 +24,16 @@ function sample(t,out){
  const h=c[0]-b[0],u=(t-b[0])/h
  for(let k=1;k<b.length;k++)out[k]=b[k]+(c[k]-b[k])*u*u*(3-2*u)+h*u*(1-u)*((1-u)*(c[k]-a[k])/(c[0]-a[0])-u*(d[k]-b[k])/(d[0]-b[0]))
 }
+const probe=new Float64Array(9),prev=new Float64Array(9)
+export function airspeed(t){
+ if(t<16.72||t>=18.7)return 0
+ sample(t,probe);sample(t-.04,prev)
+ return Math.hypot(probe[1]-prev[1],probe[2]-prev[2],probe[3]-prev[3])/.04
+}
 export function plunge(scene,cam){
  const values=new Float64Array(9),eye=new T.Vector3(),aim=new T.Vector3(),guide=new T.Object3D()
- const sea=new T.Scene(),clock={value:0},burst={value:0},exit={value:0}
- const uniforms={t:clock,burst,exit}
+ const sea=new T.Scene(),clock={value:0},burst={value:0}
+ const uniforms={t:clock,burst}
  const noise=`
  float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
  float n(vec2 p){vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+1.),u.x),u.y);}
@@ -92,15 +98,11 @@ export function plunge(scene,cam){
  function spray(parent){
   const m=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms,transparent:true,depthTest:false,depthWrite:false,
    vertexShader:`varying vec2 p;void main(){p=position.xy;gl_Position=vec4(p,0.,1.);}`,
-   fragmentShader:`varying vec2 p;uniform float t,burst,exit;`+noise+`
+   fragmentShader:`varying vec2 p;uniform float t,burst;`+noise+`
    void main(){
     float radius=length(p);
     float foam=surf(p*5.-p*sin(t*3.)*1.6+vec2(0.,t*5.));
-    vec2 q=p*vec2(13.,7.)+vec2(.2,t*1.6);
-    vec2 cell=floor(q);float seed=hash(cell);q=fract(q)-.5+.32*(seed-.5);
-    float r=length(q*vec2(1.,.85))*(2.8+seed*4.);
-    float rim=(1.-smoothstep(.89,1.,r))*smoothstep(.28,.91,r)*smoothstep(.57,.82,seed);
-    float v=burst*(.36+.68*foam+.32*radius)+exit*rim*(.43+q.y);
+    float v=burst*(.36+.68*foam+.32*radius);
     gl_FragColor=vec4(mix(vec3(.18,.61,.75),vec3(.96,1.,1.),foam+.28*burst),min(.96,v));
    }`}))
   m.frustumCulled=false;m.renderOrder=12000;parent.add(m);return m
@@ -109,9 +111,8 @@ export function plunge(scene,cam){
  function update(t,soft){
   clock.value=t
   const hit=Math.abs(t-15.12),rise=Math.abs(t-16.72)
-  burst.value=1-S(Math.min(hit,rise),.026,.245)
-  exit.value=S(t,16.69,16.77)*(1-S(t,16.85,17.94))
-  airSpray.visible=deepSpray.visible=burst.value+exit.value>.001
+  burst.value=1-S(Math.min(hit,rise),.015,.145)
+  airSpray.visible=deepSpray.visible=burst.value>.001
   if(t<14.44)return scene
   sample(t,values)
   const [,x,y,z,ax,ay,az,fov,bank]=values

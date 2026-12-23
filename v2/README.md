@@ -1,4 +1,4 @@
-# Frostbreak II · 빙하의 균열 14
+# Frostbreak II · 빙하의 균열 15
 
 [브라우저에서 실행](https://ddoogg12.github.io/frostbreak/v2/)
 
@@ -73,3 +73,18 @@ npm run build
 - `tension/plunge.js`가 충돌 시점에서 비행 카메라를 이어받는다. 수중에서는 별도 장면에 수면 아래 빛, 기포와 침강하는 잔해를 그린다. 입수와 돌파 때 거품과 물방울로 경계를 가린다. 비행 궤적과 물의 움직임은 연출용으로 구성했다.
 - `tension/wreck.js`에서 후반 두 함선의 점화 시간을 수면 돌파에 맞췄다. `tension/sound.py`가 입수음, 수중 저역 통과 필터, 기포음과 좌우 폭발음을 스테레오 WAV로 미리 합성한다.
 - `node tension/test-plunge.mjs`로 입수와 돌파의 높이, 카메라 연속성, 움직임 완화 모드, 음원 길이를 검사한다. 13 버전의 마지막 상승 경로는 이제 수중 비행으로 이어진다.
+
+## 15 · Blender 수면 충돌과 물기둥
+
+아카이누 기술 3종 → 유성화산에서 14.92초부터 입수 때 튀는 물을 볼 수 있다. 16.72초에 수면을 돌파한 뒤 두 물기둥 사이로 날아가며 후속 폭발 때도 물이 솟는다.
+
+- Blender Mantaflow에서 입수용 액체와 상승용 분출을 각각 계산했다. 입수는 움직이는 충돌체와 둘레의 짧은 분출을 결합했다. 상승은 수면 아래에서 속도가 다른 유입구 네 곳을 사용했다.
+- `tension/water.gz`에는 입수 14프레임과 분출 52프레임이 있다. `water.js`는 같은 분출 데이터를 위치, 시작 시각, 크기를 달리해 재생한다. 전장 전체의 해수는 기존 셰이더를 쓴다. 포말과 작은 비말은 실시간 시각 효과다.
+- `lens.js`는 물방울이 보일 때만 프레임버퍼를 복사한다. 화면 굴절과 맺힌 물방울의 이동에는 카메라 경로에서 구한 속도를 사용한다.
+- 빌드에는 압축된 캐시만 필요하다. `node tension/test-water.mjs`로 캐시를 점검할 수 있다. 캐시를 다시 만들려면 쓰기 가능한 별도 디렉터리에 두 Python 스크립트를 복사하고 아래 명령을 실행한다. Blender와 Python NumPy가 필요하다. 생성한 water.gz를 tension 디렉터리에 넣고 V2 폴더에서 npm run build를 실행한다.
+
+```sh
+blender -b --python-exit-code 1 -P bake_water.py -- entry
+blender -b --python-exit-code 1 -P bake_water.py -- jet
+python3 pack_water.py
+```

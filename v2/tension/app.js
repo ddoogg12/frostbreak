@@ -1,4 +1,5 @@
-import {plunge} from './plunge'
+import {waterFX} from './water'
+import {plunge,airspeed} from './plunge'
 import {deckRide} from './rider'
 import {wreckage} from './wreck'
 import * as T from 'three'
@@ -27,12 +28,13 @@ const fleet=harbour(port);port.children.at(-2).scale.set(1.55,1,1.35)
 for(const ship of port.children.slice(4,7))ship.visible=false
 const wreck=wreckage(port,scene),rider=deckRide(scene,cam,$("#rumble"))
 const dive=plunge(scene,cam)
-let collapse
+let collapse,liquid
 async function init(){
  const raw=atob('MOTIONDATA'),u=new Uint8Array(raw.length)
  for(let i=0;i<raw.length;i++)u[i]=raw.charCodeAt(i)
  const stream=new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))
  collapse=glacier(scene,new Int16Array(await new Response(stream).arrayBuffer()))
+ liquid=await waterFX(scene)
  return fightersScene(scene,cam)
 }
 let soft=matchMedia('(prefers-reduced-motion:reduce)').matches,act,raf=0,seconds=0,hide
@@ -57,6 +59,7 @@ function draw(t){
  clock.value=meteor?5.6+(t-10)*.182:solo?6.2:5.62+t*.52
  if(!(red&&t>=15.12&&t<16.72))wreck(meteor,t-10)
  rider.draw(meteor&&t<15.12,t-13.46,soft)
+ liquid(view,airspeed(view))
  r.render(dive(view,soft),cam)
  seek.value=t;$('#stamp').textContent=t.toFixed(1)+' / '+(red?19:15)
 }
@@ -84,4 +87,4 @@ addEventListener('pointermove',wake);addEventListener('pointerdown',wake);addEve
 document.onvisibilitychange=()=>{if(document.hidden&&!audio.paused)stop()}
 addEventListener('keydown',e=>{if(e.code==='Space'&&act&&e.target.tagName!=='BUTTON'){e.preventDefault();$('#intro').hidden?btn.click():enter()}})
 resize()
-init().then(fn=>{act=fn;solo=2;draw(2.28);draw(7.9);draw(13.79);draw(15.17);solo=true;draw(2.57);draw(6.86);draw(12.15);solo=false;draw(5.37);draw(8.67);draw(4.66);$('#red').disabled=$('#solo').disabled=go.disabled=false;go.textContent='▶　비행 시작'}).catch(e=>{console.error(e);go.textContent='불러오기 실패'})
+init().then(fn=>{act=fn;solo=2;draw(2.28);draw(7.9);draw(13.79);draw(15.17);draw(16.91);solo=true;draw(2.57);draw(6.86);draw(12.15);solo=false;draw(5.37);draw(8.67);draw(4.66);$('#red').disabled=$('#solo').disabled=go.disabled=false;go.textContent='▶　비행 시작'}).catch(e=>{console.error(e);go.textContent='불러오기 실패'})
