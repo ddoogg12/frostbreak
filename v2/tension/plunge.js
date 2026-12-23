@@ -1,3 +1,4 @@
+import {barrel,evade,rollAngle} from './barrel.js'
 import * as T from 'three'
 const S=T.MathUtils.smoothstep
 // Absolute audio time, eye, gaze, lens and bank. Cubic interpolation preserves
@@ -107,8 +108,10 @@ export function plunge(scene,cam){
    }`}))
   m.frustumCulled=false;m.renderOrder=12000;parent.add(m);return m
  }
+ const flyby=barrel(scene)
  const airSpray=spray(scene),deepSpray=spray(sea)
  function update(t,soft){
+  flyby(t)
   clock.value=t
   const hit=Math.abs(t-15.12),rise=Math.abs(t-16.72)
   burst.value=1-S(Math.min(hit,rise),.015,.145)
@@ -117,15 +120,17 @@ export function plunge(scene,cam){
   sample(t,values)
   const [,x,y,z,ax,ay,az,fov,bank]=values
   eye.set(x,y,z);aim.set(ax,ay,az)
+  evade(t,eye,soft)
+  if(!soft)aim.y+=2.3*S(t,17.18,17.4)*(1-S(t,17.4,17.57))
   const mix=S(t,14.44,14.8)
   guide.position.copy(eye);guide.lookAt(aim);guide.rotateY(Math.PI)
   const pulse=k=>t<k?0:Math.sin(48*(t-k))*Math.exp(-9*(t-k))
   if(!soft){
-   guide.rotateZ(bank+.13*pulse(15.12)-.13*pulse(16.72)+.085*pulse(17.81))
+   guide.rotateZ(rollAngle(t,soft)+bank*(1-S(t,16.82,17.22))+.13*pulse(15.12)-.13*pulse(16.72)+.085*pulse(17.81))
    guide.rotateX(.12*pulse(15.12)+.09*pulse(16.72))
   }
   cam.position.lerp(eye,mix);cam.quaternion.slerp(guide.quaternion,mix)
-  cam.fov=T.MathUtils.lerp(cam.fov,soft?77:Math.min(108,fov+(cam.aspect<1?13:0)),mix)
+  cam.fov=T.MathUtils.lerp(cam.fov,soft?77:Math.min(108,fov+6*S(t,17.26,17.53)*(1-S(t,17.66,18.28))+(cam.aspect<1?13:0)),mix)
   cam.updateProjectionMatrix()
   if(t>=15.12&&t<16.72){drift(t);return sea}
   return scene

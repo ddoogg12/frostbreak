@@ -53,4 +53,16 @@ for sign in [-1,1]:
   a=np.maximum(t-at,0)
   muffled+=.032*np.sin(6.283*rng.uniform(250,910)*a*(1+a*3))*pulse(at,.024)
  channels.append(np.where(t<14.4,source,.94*np.tanh(air*(1-sea)+muffled*sea)*(1-s(18.67,19))))
-wavfile.write('rumble.wav',rate,np.round(np.array(channels).T*32767).astype('int16'))
+# The stereo field follows the bank and the three closest passes.
+roll=2*np.pi*s(17.06,18.87)
+wind=noise(1150)*(s(16.88,17.56)-s(18.33,18.96))
+stereo=np.array(channels).T
+for ch,sign in enumerate((-1,1)):
+ stereo[:,ch]+=.086*wind*(1.+sign*.54*np.sin(roll))
+for k,d,pan,gain in [(17.54,.106,1,.21),(18.014,.054,1,.12),(18.169,.065,-1,.15)]:
+ u=(t-k)/d
+ env=np.exp(-u*u)
+ fly=env*(.59*noise(270)+.4*noise(3700)+.38*np.sin(6.283*d*(175*u-56*np.log(np.cosh(np.clip(u,-20,20))))))
+ for ch,sign in enumerate((-1,1)):
+  stereo[:,ch]+=gain*fly*(1.+sign*pan*.8*np.tanh(u+.49))
+wavfile.write('rumble.wav',rate,np.round(np.clip(stereo,-.999,.999)*32767).astype('int16'))

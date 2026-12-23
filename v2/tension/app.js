@@ -87,4 +87,4 @@ addEventListener('pointermove',wake);addEventListener('pointerdown',wake);addEve
 document.onvisibilitychange=()=>{if(document.hidden&&!audio.paused)stop()}
 addEventListener('keydown',e=>{if(e.code==='Space'&&act&&e.target.tagName!=='BUTTON'){e.preventDefault();$('#intro').hidden?btn.click():enter()}})
 resize()
-init().then(fn=>{act=fn;solo=2;draw(2.28);draw(7.9);draw(13.79);draw(15.17);draw(16.91);solo=true;draw(2.57);draw(6.86);draw(12.15);solo=false;draw(5.37);draw(8.67);draw(4.66);$('#red').disabled=$('#solo').disabled=go.disabled=false;go.textContent='▶　비행 시작'}).catch(e=>{console.error(e);go.textContent='불러오기 실패'})
+init().then(fn=>{act=fn;solo=2;draw(2.28);draw(7.9);draw(13.79);draw(15.17);draw(17.23);solo=true;draw(2.57);draw(6.86);draw(12.15);solo=false;draw(5.37);draw(8.67);draw(4.66);$('#red').disabled=$('#solo').disabled=go.disabled=false;go.textContent='▶　비행 시작'}).catch(e=>{console.error(e);go.textContent='불러오기 실패'})

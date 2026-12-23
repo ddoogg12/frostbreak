@@ -1,4 +1,4 @@
-# Frostbreak II · 빙하의 균열 15
+# Frostbreak II · 빙하의 균열 16
 
 [브라우저에서 실행](https://ddoogg12.github.io/frostbreak/v2/)
 
@@ -88,3 +88,11 @@ blender -b --python-exit-code 1 -P bake_water.py -- entry
 blender -b --python-exit-code 1 -P bake_water.py -- jet
 python3 pack_water.py
 ```
+
+## 16 · 수면 돌파 후 360도 회전
+
+아카이누 기술 3종 → 유성화산에서 16.72초에 수면을 돌파하고 17.06~18.87초 사이에 시선 축을 중심으로 한 바퀴 돈다. 움직임 완화 모드에서는 회전 없이 돛대와 파편을 피한다.
+
+- `tension/barrel.js`는 돛대와 목재의 탄도와 회전을 시간에 따라 계산한다. 카메라는 돛대 아래로 낮아졌다가 옆으로 비켜 상승한다. 큰 파편 두 개와 작은 목재 50개를 한 번에 그린다.
+- `tension/plunge.js`가 수중 비행과 회피 경로를 연결한다. `tension/sound.py`는 회전 방향과 근접 통과 시점에 맞춘 바람과 파편 소리를 스테레오로 합성한다.
+- `node tension/test-barrel.mjs`는 1/240초 간격으로 돛대와 두 대형 목재의 근사 충돌체에서 시점까지의 거리를 검사한다. 일반 모드와 움직임 완화 모드에서 회전량과 되감기 재현성을 확인한다.
