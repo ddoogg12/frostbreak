@@ -5,8 +5,10 @@ const S=T.MathUtils.smoothstep,V=T.Vector3,dt=1/120,capacity=108
 // Relative time from first deck impact. One path is shared by the camera and solver.
 export function course(age,out){
  const t=age+3.46,k=S(t,3.24,3.96),rise=S(t,3.84,5.14)
- return out.set(12.93+5.21*k-6.4*rise,
- 10.21-4.27*k-.94*(S(t,3.21,3.46)-S(t,3.49,3.75))+26.7*rise,
+ // Cross between the second and third hulls before clearing their rigging.
+ const arc=S(age,.79,1.61),climb=S(age,1.04,1.59)
+ return out.set(12.93+5.21*k-6.4*rise-16.8*arc,
+ 10.21-4.27*k-.94*(S(t,3.21,3.46)-S(t,3.49,3.75))+26.7*rise-9.5*S(age,.73,1.18)+15*climb,
  6.69+8.11*k+8.3*rise)
 }
 const pivot=new V(20.58,3.12,12.62),height=14.5,radius=.325,bodyR=.385
@@ -96,11 +98,15 @@ export function ridePhysics(onHit=()=>{},options={}){
   }
  }
  const path=new V(),next=new V(),offset=new V(),velocity=new V(),pathV=new V(),safe=new V(),future=new V()
- const result={crew:sailors.crew,woodContacts:0,crewHits:0,offset,velocity,contact:new V(),since:10,angle:0,roll:0,kick:0,minGap:100,rawGap:100,hits:0,peak:0,boards:0,splits:0,thud:-2,planks}
+ const bounce=new C.Vec3(),blow=new C.Vec3()
+ const cooldown=new Float64Array(sailors.crew.length).fill(-2)
+ let recoil=0,side=0
+ const result={focus:null,reboundTime:-2,reboundCount:0,recoil:0,crew:sailors.crew,woodContacts:0,crewHits:0,offset,velocity,contact:new V(),since:10,angle:0,roll:0,kick:0,minGap:100,rawGap:100,hits:0,peak:0,boards:0,splits:0,thud:-2,planks}
  let step=0,angle=0,omega=0,impulse=0,lean=0,last=-2,hitTime=-2,evade=0
  const splitSeed=seed
  let stop=-1
  function reset(){
+  result.focus=null;cooldown.fill(-2);recoil=side=result.reboundCount=0;result.reboundTime=-2
   sailors.reset();result.woodContacts=result.crewHits=0
   stop=-1
   for(const p of planks){
@@ -150,7 +156,7 @@ export function ridePhysics(onHit=()=>{},options={}){
    b.torque.setZero();b.aabbNeedsUpdate=true
    world.addBody(b)
   }
-  if(age<.65)sailors.brace(age)
+  if(result.boards<12)sailors.brace(age)
   world.step(dt);angle=end;step++
   offset.copy(player.position).sub(next);velocity.copy(player.velocity).sub(pathV)
   for(const c of world.contacts){
@@ -164,6 +170,31 @@ export function ridePhysics(onHit=()=>{},options={}){
    }
    const other=c.bi===player?c.bj:c.bj===player?c.bi:null
    if(!other||other===mast||c.multiplier<=0)continue
+   if(other.sailor){
+    const id=other.sailor-1,load=c.multiplier*dt
+    if(load<5||age-cooldown[id]<.28)continue
+    cooldown[id]=age
+    // Cannon handles the local contact and spin. Spread the harness rebound
+    // across the linked bodies by mass, without stretching a single joint.
+    c.ni.scale(c.bi===player?1:-1,bounce)
+    const force=Math.min(1,load/48)
+    const g=sailors.crew[id]
+    for(const part of g.parts){
+     const b=part.body
+     bounce.scale(b.mass*force*7,blow)
+     b.applyImpulse(blow)
+     velocity.addScaledVector(blow,-1/player.mass)
+    }
+    side=bounce.x<0?-1:1
+    velocity.z-=force*33
+    velocity.x-=force*side*6
+    velocity.y-=force*9
+    result.reboundTime=age;result.reboundCount++
+    if(result.reboundCount===1)result.focus=g.parts[1].body
+    recoil=force
+    options.bodyHit?.(age,force,side,id)
+    continue
+   }
    const plank=other.wood
    if(!plank||plank.spent)continue
    plank.spent=true;result.hits++
@@ -195,9 +226,11 @@ export function ridePhysics(onHit=()=>{},options={}){
   while(step<target)advance()
   if(!step)sailors.brace(age)
   const since=age-hitTime
+  const elapsed=Math.max(0,age-result.reboundTime)
+  result.recoil=recoil*Math.exp(-elapsed*8)
   result.angle=angle;result.since=since
   result.kick=impulse*Math.exp(-8*since)
-  result.roll=.23*evade+lean*result.kick*(.22*Math.sin(39*since)+.13)
+  result.roll=-side*result.recoil*Math.sin(elapsed*23)*.37+.23*evade+lean*result.kick*(.22*Math.sin(39*since)+.13)
   return result
  }
 }
@@ -240,11 +273,14 @@ export function deckRide(scene,cam,audio){
   }
  }
  grain(timber);grain(pieces.material)
- let ctx,crack,last=-10,sound=false
+ let ctx,crack,bodyFilter,last=-10,sound=false
  function unlock(){
   if(!window.AudioContext)return
   if(!ctx){
    ctx=new AudioContext()
+   bodyFilter=ctx.createBiquadFilter()
+   bodyFilter.type='lowpass';bodyFilter.frequency.value=360
+   bodyFilter.connect(ctx.destination)
    crack=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.24),ctx.sampleRate)
    const arr=crack.getChannelData(0)
    for(let i=0;i<arr.length;i++){
@@ -257,18 +293,22 @@ export function deckRide(scene,cam,audio){
  function strike(age,strength,sign,heavy=false){
   if(!sound||audio.paused||audio.muted||!ctx||ctx.state!=='running')return
   const src=ctx.createBufferSource(),gain=ctx.createGain()
-  src.buffer=crack;src.playbackRate.value=heavy?.57:1;gain.gain.value=Math.min(.94,strength*1.35)
+  src.buffer=crack;src.playbackRate.value=heavy===2?.71:heavy?.57:1;
+  const output=heavy===2?bodyFilter:ctx.destination
+  src.connect(gain)
+  gain.gain.value=Math.min(.94,strength*1.35)
   if(ctx.createStereoPanner){
-   const pan=ctx.createStereoPanner();pan.pan.value=.45*sign;src.connect(gain).connect(pan).connect(ctx.destination)
-  }else src.connect(gain).connect(ctx.destination)
+   const pan=ctx.createStereoPanner();pan.pan.value=.45*sign;gain.connect(pan).connect(output)
+  }else gain.connect(output)
   src.start()
  }
  const flecks=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial({color:0xffffff}),144)
  const tint=new T.Color()
  for(let i=0;i<144;i++)flecks.setColorAt(i,tint.setHex(i<24?0xffb565:[0xb97544,0x57270f,0xf9af5f,0x371e16,0xffde96][i%5]))
  flecks.frustumCulled=false;root.add(flecks)
+ const gaze=new V(),target=new V(),swivel=new T.Quaternion()
  const drawCrew=uniforms(root)
- const run=ridePhysics(strike,{thud:age=>strike(age,.92,-1,true)})
+ const run=ridePhysics((age,power,sign)=>strike(age,power,sign),{bodyHit:(age,power,sign)=>strike(age,power,sign,2),thud:age=>strike(age,.92,-1,true)})
  function draw(active,age,soft){
   root.visible=active
   if(!active){if(last!==-10)run(-1);last=-10;return}
@@ -309,9 +349,18 @@ export function deckRide(scene,cam,audio){
   if(age<0)return
   cam.position.add(state.offset)
   if(!soft){
+   const elapsed=age-state.reboundTime
+   if(state.reboundCount===1&&elapsed>0&&elapsed<.225){
+    // Briefly track the actual chest position as it separates from the rider.
+    cam.getWorldDirection(gaze)
+    target.subVectors(state.focus.position,cam.position).normalize()
+    const follow=S(elapsed,0,.085)*(1-S(elapsed,.09,.225))
+    target.lerp(gaze,1-.66*follow).normalize()
+    cam.quaternion.premultiply(swivel.setFromUnitVectors(gaze,target))
+   }
    cam.rotateZ(state.roll)
-   cam.rotateX(state.kick*(.083*Math.sin(age*94)-.112))
-   cam.fov=Math.min(109,cam.fov+state.kick*10)
+   cam.rotateX(state.recoil*(.19*Math.cos(31*(age-state.reboundTime)))+state.kick*(.083*Math.sin(age*94)-.112))
+   cam.fov=Math.min(109,cam.fov+state.kick*10+state.recoil*14)
    cam.updateProjectionMatrix()
   }
  }

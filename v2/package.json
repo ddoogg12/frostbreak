@@ -1,1 +1,1 @@
-{"name":"frostbreak-ii","version":"2.0.0-alpha.12","type":"module","private":true,"scripts":{"build":"cd tension && node build.cjs"},"dependencies":{"three":"0.160.0"},"devDependencies":{"esbuild":"0.25.12"}}
+{"name":"frostbreak-ii","version":"2.0.0-alpha.13","type":"module","private":true,"scripts":{"build":"cd tension && node build.cjs"},"dependencies":{"three":"0.160.0"},"devDependencies":{"esbuild":"0.25.12"}}

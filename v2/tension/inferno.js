@@ -164,6 +164,8 @@ export function inferno(layer,red,cam,film){
    local.set(19.07,8.57,13.5);aim.lerp(local,look*(soft?.53:.84))
    const slam=s(3.84,4.04)*(1-s(4.12,4.46))
    local.set(15.22,3.65+s(4,4.23)*5,12.9+s(4.02,4.24)*2.8);aim.lerp(local,slam*(soft?.42:.97))
+   const pass=s(4.27,4.63)
+   local.set(-9,12-10*s(4.58,4.97),23+7*s(4.6,4.97));aim.lerp(local,pass)
    fov+=up*23+18*rush-22*rise;roll=.19*up-.38*dive+.45*rush-.36*rise
   }
   const intensity=Math.max(0,1-Math.abs(dt)*1.1)
