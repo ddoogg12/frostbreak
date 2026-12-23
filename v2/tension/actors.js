@@ -370,21 +370,43 @@ const castBatch=(()=>{
 const preview=await technique(scene,camera,model,mixer)
 preview(-1)
 let last=false
-return (seconds,solo,soft)=>{
+return (seconds,solo,soft,battle=false,at=0)=>{
  if(solo!==last){
+  light.color.setHex(0xd9faff);light.distance=4
   resetPose();model.position.set(0,0,0);model.rotation.set(0,0,0)
   mixer.stopAllAction();for(const clip of animations)mixer.clipAction(clip).reset().play()
   mixer.setTime(0);preview(-1);last=solo
  }
+ iceFloor.position.y=-.075
  const active=solo===2
  duelGroup.visible=solo!==true
  model.visible=!active;iceFloor.visible=!active;shells[0].visible=!active
  if(active){
   layer.visible=true;light.intensity=0;castBatch(0)
+  light.color.setHex(battle?0xff8932:0xd9faff);light.distance=battle?13:4
+  if(battle){light.position.set(.91,2.3,1.7);light.intensity=115*Math.exp(-Math.abs(seconds-2.04)*8)}
+  if(battle){
+   model.visible=true;model.position.set(1.8,0,-3.2);model.rotation.y=-.85
+   preview(14.96)
+  }
   redMixer.setTime(Math.min(19.999,5+seconds))
-  erupt(1.64,true);volcano(seconds,soft);castBatch(seconds,4);return
+  erupt(1.64,true);volcano(seconds,soft,battle);castBatch(seconds,4);return
  }
  volcano(-1)
+ if(solo&&battle){
+  layer.visible=duelGroup.visible=true;light.intensity=0
+  shells[0].visible=false;iceFloor.visible=false
+  redMixer.setTime(.39+.12*Math.sin(seconds*1.25));erupt(.39)
+  volcano.grow(at)
+  model.position.set(1.8,0,-3.2*smooth(8.6,11.4,at))
+  model.rotation.y=-1.16*(1-smooth(4.14,5.95,at))+.04*Math.sin(at*2.6)*(1-smooth(4,5,at))
+  model.rotation.y-=.85*smooth(8.6,11.4,at)
+  iceFloor.visible=at<9;iceFloor.position.y=-.024
+  iceFloor.material.uniforms.span.value=2.04
+  iceFloor.material.uniforms.elevation.value=0
+  iceFloor.material.uniforms.wave.value=Math.max(0,at-7.04)*7.6
+  preview(seconds);castBatch(seconds,2);return
+ }
  if(solo){layer.visible=true;light.intensity=0;preview(seconds);castBatch(seconds,Math.min(2,Math.floor(seconds/5)));return}
  layer.visible=seconds<7.14
  if(!layer.visible){light.intensity=0;return}

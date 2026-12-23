@@ -8,5 +8,5 @@ code=code.replace('MELTDATA',()=>Buffer.concat([0,1,2].map(i=>fs.readFileSync('v
 code=code.replace('SCULPTDATA',()=>fs.readFileSync('sculpt.bin').toString('base64'))
 code=code.replace('FACELIQUID',()=>zip.gzipSync(fs.readFileSync('film.bin'),{level:9}).toString('base64'))
 code=code.replace('BREAKERDATA',()=>fs.readFileSync('water.gz').toString('base64'))
-const html=fs.readFileSync('shell.html','utf8').replace('TRACKWAV',()=>fs.readFileSync('ride.wav').toString('base64')).replace('VOICEDATA',()=>fs.readFileSync(path+'Studio.wav').toString('base64')).replace('RUMBLE',()=>fs.readFileSync('rumble.wav').toString('base64')).replace('BUNDLE',()=>fs.readFileSync("CANNON-LICENSE","utf8")+"\n"+code.replaceAll('</script','<\\/script'))
+const html=fs.readFileSync('shell.html','utf8').replace('FRONTMIX',()=>fs.readFileSync('front.wav').toString('base64')).replace('TRACKWAV',()=>fs.readFileSync('ride.wav').toString('base64')).replace('VOICEDATA',()=>fs.readFileSync(path+'Studio.wav').toString('base64')).replace('RUMBLE',()=>fs.readFileSync('rumble.wav').toString('base64')).replace('BUNDLE',()=>fs.readFileSync("CANNON-LICENSE","utf8")+"\n"+code.replaceAll('</script','<\\/script'))
 fs.writeFileSync('../index.html',html)

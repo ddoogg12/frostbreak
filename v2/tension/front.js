@@ -1,0 +1,171 @@
+import * as T from 'three'
+const S=T.MathUtils.smoothstep
+export const freezeRadius=t=>Math.max(0,t-7.04)*7.6
+export const strike=18.04
+// Time, eye, focal point, vertical field of view, roll.
+const path=[
+ [0,4,12,88,2,4,42,61,0],
+ [1.35,5,2.7,59,-5,3,34,82,-.19],
+ [2.45,-4,.58,32,0,1,3,86,.26],
+ [3.65,.1,1.54,8,0,1.3,0,54,-.04],
+ [4.45,.1,1.55,5,0,1.41,0,59,0],
+ [5.05,.67,1.75,2.33,1.8,1.66,0,45,.04],
+ [5.86,2.8,2.36,2.26,1.85,2.01,.05,53,-.04],
+ [6.72,3.5,1.5,3.04,1.82,1.39,.12,56,-.11],
+ [7.06,3.15,.81,2.9,1.84,.95,.32,60,0],
+ [7.54,4.4,.45,4.96,1.85,.31,.23,84,.15],
+ [8.16,6.51,1.6,8.4,6,.2,2,83,.18],
+ [8.89,8.1,2.95,12.4,17.5,3.2,12.5,79,-.24],
+ [9.8,9.1,2.09,17.4,18,4,16,87,-.16],
+ [10.65,9.8,4.7,21.5,18,6.4,16,77,.16],
+ [11.48,8,10.5,23.8,17,6.3,13,75,.34],
+ [12.44,3,12.4,22,0,2,2,76,.12],
+ [13.77,-9,5.4,14,-17,3,2,80,-.3],
+ [14.83,-10.6,.54,5.5,-2,1.4,0,86,.2],
+ [15.65,-5,1.28,3.3,-1.34,1.58,0,56,.08],
+ [16.45,-.25,1.85,2.37,-1.25,1.61,.05,47,-.04],
+ [17.18,-2.94,2.24,3.5,-.88,1.7,.12,54,-.11],
+ [17.86,-1.64,2.13,4.85,.36,1.95,.24,59,-.16],
+ [18.04,-.72,2.21,4.55,.86,2.25,.22,61,-.055],
+ [18.34,-2.1,3.59,8.86,2.7,2.45,0,98,.23],
+ [18.7,-1.65,4.54,11.2,4,2.5,0,83,.37],
+ [19.36,2.94,3.6,5.4,8,2.7,1,86,-.27],
+ [19.92,7,2.14,1.8,13,2,-1,94,-.38],
+ [20.55,11.7,.82,-1,15,2.85,-5,98,.22],
+ [21.22,14,3.12,-4,15,6,-9,91,.42],
+ [21.95,14.4,10.25,-9,11,10,-18,88,-.32],
+ [22.81,10,24,-17,4,5,-10,81,-.43],
+ [23.65,6,35,-19,1,0,2,69,-.1],
+ [24,3,37,-17,1,0,3,64,0]
+]
+const values=new Float64Array(9)
+export function flight(t,cam,soft){
+ let i=0
+ while(i<path.length-2&&t>path[i+1][0])i++
+ const a=path[Math.max(0,i-1)],b=path[i],c=path[i+1],d=path[Math.min(path.length-1,i+2)]
+ const h=c[0]-b[0],u=(t-b[0])/h
+ for(let k=1;k<9;k++)values[k]=b[k]+(c[k]-b[k])*u*u*(3-2*u)+h*u*(1-u)*((1-u)*(c[k]-a[k])/(c[0]-a[0])-u*(d[k]-b[k])/(d[0]-b[0]))
+ const [,x,y,z,ax,ay,az,fov,bank]=values
+ const pulse=k=>t<k?0:Math.sin((t-k)*56)*Math.exp(-8*(t-k))
+ const kick=soft?0:.1*pulse(7.12)+.32*pulse(strike)+.12*pulse(19.87)+.15*pulse(21.15)
+ cam.position.set(x+kick*.45,y+kick,z)
+ cam.lookAt(ax,ay,az);cam.rotateZ(soft?bank*.14:bank+kick*.38)
+ cam.fov=Math.min(108,(soft?fov*.68+22:fov)+(cam.aspect<1?17:0));cam.updateProjectionMatrix()
+}
+export function front(scene,port,water){
+ const radius={value:-1},ships=port.children.slice(0,4)
+ const original=ships[0].material,ice=original.clone()
+ ice.onBeforeCompile=shader=>{
+  shader.uniforms.frontRadius=radius
+  shader.vertexShader='varying vec3 worldIce;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nworldIce=(modelMatrix*vec4(position,1.)).xyz;')
+  shader.fragmentShader='varying vec3 worldIce;uniform float frontRadius;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec3 p=worldIce;
+   float vein=sin(p.x*3.+p.z*2.+sin(p.y*5.))+cos(p.z*4.8+p.y*2.);
+   float frost=frontRadius-length(p.xz-vec2(1.8,0.))-.87*max(0.,p.y)+.4*vein;
+   float line=1.-smoothstep(.0,.14,abs(vein));
+   float lum=dot(diffuseColor.rgb,vec3(.23,.62,.15));
+   vec3 glaze=mix(vec3(.025,.27,.48),vec3(.66,.96,1.),.25+lum*.7+vein*.09+line*.21);
+   diffuseColor.rgb=mix(diffuseColor.rgb,glaze,smoothstep(-.52,.92,frost));
+   diffuseColor.rgb+=vec3(.36,.91,1.)*(1.-smoothstep(.0,.77,abs(frost)));
+  `)
+ }
+ const ocean=water.children[1].material
+ ocean.uniforms.frontRadius=radius
+ ocean.vertexShader='uniform float frontRadius;\n'+ocean.vertexShader.replace('float h=.27',`
+ if(frontRadius>=0.)ice=smoothstep(-.4,1.6,frontRadius-length(vec2(position.x-1.8,-position.y-38.)));
+ float h=.27`).replace('h*(1.-ice)-1.12','h*(1.-ice)-1.12+(frontRadius>=0.?ice*.98:0.)')
+ ocean.fragmentShader='uniform float frontRadius;\n'+ocean.fragmentShader.replace('vec2 q=p*vec2(.35',`
+ float delta=frontRadius-length(p-vec2(1.8,0.))+.42*(fb(p*2.)-.5);
+ if(frontRadius>=0.)freeze=smoothstep(-.42,1.38,delta);
+ vec2 q=p*vec2(.35`).replace('gl_FragColor=vec4(mix(c,',`
+ if(frontRadius>=0.)c+=vec3(.44,.96,1.)*(1.-smoothstep(.0,.64,abs(delta)));
+ gl_FragColor=vec4(mix(c,`)
+ const group=new T.Group();scene.add(group)
+ const shelf=new T.Mesh(new T.CylinderGeometry(4.2,3.7,1.85,19),new T.MeshStandardMaterial({color:0x6fa6ba,flatShading:true,roughness:.39}))
+ shelf.position.y=-.962;shelf.scale.z=.76;group.add(shelf)
+ const avalanche=new T.InstancedMesh(port.children.at(-1).geometry,port.children.at(-1).material,40)
+ avalanche.frustumCulled=false;group.add(avalanche)
+ const o=new T.Object3D(),tint=new T.Color()
+ const rock=port.children.at(-1).geometry.clone()
+ const ridges=new T.InstancedMesh(rock,port.children.at(-1).material.clone(),360)
+ const spray=new T.InstancedMesh(rock,new T.MeshBasicMaterial({color:0xdafbff}),280)
+ for(const m of [ridges,spray]){m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(m)}
+ const data=[]
+ ridges.setColorAt(0,tint)
+ for(let i=0;i<360;i++){
+  const coast=i<216,side=i%2===0?1:-1
+  let x,z,h,w
+  if(coast){
+   const ship=ships[Math.floor(i/54)],u=(i%54)/53-.5
+   x=ship.position.x+Math.sin(ship.rotation.y)*u*23+side*(3.8-2.4*u*u)
+   z=ship.position.z+u*23;h=.86+1.69*Math.sin(i*31.5)**2;w=.55+Math.sin(13*i)**2
+  }else{
+   const u=(i-216)/144
+   x=13.8+side*(5.8+1.42*Math.sin(i*7))
+   z=-3.1-20*u;h=6+11*Math.sin(i*16)**2;w=.7+1.05*Math.cos(i*9)**2
+  }
+  data.push({x,z,h,w,side,coast,dist:Math.hypot(x-1.8,z)})
+
+ }
+ let active=false,lastRadius=-1
+ return t=>{
+  if(t<0){
+   if(active)for(const m of ships)m.material=original
+   lastRadius=-1;radius.value=-1;group.visible=active=false;return
+  }
+  if(!active)for(const m of ships)m.material=ice
+  group.visible=active=true
+  shelf.position.y=-.962-.21*S(t,8,9)
+  const r=radius.value=freezeRadius(t)
+  for(let i=0;i<ships.length;i++){
+   const m=ships[i],stop=7.04+(Math.hypot(m.position.x-1.8,m.position.z)-2)/7.6
+   const k=Math.min(t,stop)
+   m.position.y=.23*Math.sin(k*2+i)+.48*S(t,stop-.15,stop+.32)
+   m.rotation.z=.075*Math.sin(k*1.6+i)+(i%2?.12:-.12)*S(t,stop-.22,stop+.44)
+  }
+  if(r!==lastRadius){
+  let count=0
+  for(let i=0;i<data.length;i++){
+   const {x,z,h,w,side,coast,dist}=data[i]
+   const grow=S(r,dist-.45,dist+4.7)
+   if(!grow)continue
+   const age=t-strike-dist*.097,burst=coast?0:S(age,.15,1.65)
+   o.position.set(x+side*burst*2,-.45+burst*(7+4*Math.cos(i))-burst*burst*12,z-3*burst)
+   o.rotation.set(.18*Math.sin(i)+burst*1.2,i*3,.09*side-burst*side*.91)
+   o.scale.set(w,h,w*.85).multiplyScalar(grow*(1-.62*burst))
+   o.updateMatrix();ridges.setMatrixAt(count,o.matrix)
+   ridges.setColorAt(count,tint.setHex([0x399dc7,0x96e4f6,0x287caa,0x70c4e7][i%4]))
+   count++
+  }
+  ridges.count=count;ridges.instanceMatrix.needsUpdate=ridges.instanceColor.needsUpdate=count>0
+  }
+  lastRadius=r
+  avalanche.visible=t>18.3&&t<23.2
+  if(avalanche.visible){
+   let total=0
+   for(let i=0;i<40;i++){
+    const u=t-18.35-i*.065
+    if(u<=0||u>=2.18)continue
+    const side=i%2?1:-1,h=1.1+2.1*Math.sin(i*4)**2
+    const flight=S(u,0,.98),fall=S(u,.69,2.16)
+    o.position.set(13.7+side*(6.8-5.6*flight+3*fall),.2+flight*(7+7*Math.sin(i)**2)-fall*17,-.43*i+Math.sin(i*7)*2)
+    o.scale.set(h*.6,h,h*.78).multiplyScalar(S(u,0,.24)*(1-S(u,1.68,2.18)))
+    o.rotation.set(i+u*3,5*i+u*2,side*u*4)
+    o.updateMatrix();avalanche.setMatrixAt(total++,o.matrix)
+   }
+   avalanche.count=total;avalanche.instanceMatrix.needsUpdate=true
+  }
+  let n=0
+  for(let i=0;i<280&&((t>=7.04&&t<16)||t>=strike);i++){
+   const a=i*2.4,iceAge=t<16,age=iceAge?r/7.6-(i%17)*.04:t-strike-(i%57)*.042
+   if(age<0||(!iceAge&&age>1.52))continue
+   const d=iceAge?age*7.6:age*(3+9*Math.cos(i)**2)
+   if(iceAge)o.position.set(1.8+d*Math.sin(a),.11+1.57*Math.sin(i*4+t*7)**2,d*Math.cos(a))
+   else o.position.set(1.2+(i%57)*.29+age*7,2+age*(6+8*Math.sin(i))-8*age*age,1+d*Math.cos(a))
+   o.scale.setScalar(iceAge?.018+.105*Math.cos(i)**2:.045+.21*Math.sin(i)**2)
+   o.rotation.set(i+t*4,a,age*6);o.updateMatrix();spray.setMatrixAt(n++,o.matrix)
+  }
+  spray.count=n;spray.instanceMatrix.needsUpdate=n>0
+ }
+}

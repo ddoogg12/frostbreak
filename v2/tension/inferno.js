@@ -65,7 +65,7 @@ export function inferno(layer,red,cam,film){
  const time={value:0},mat=lava(time),fluid=flow(mat,g)
  const {fist,h,jaw,drip,farHand}=forms(mat);g.add(fist,h);const molten=mantle(h,time,film,mat)
  const emberMat=new T.MeshStandardMaterial({color:0xdd3304,emissive:0xff4207,roughness:.24})
- const shatter=eruption(g)
+ const shatter=eruption(layer)
  const trail=new T.InstancedMesh(new T.ConeGeometry(1,2,12,10),mat,16)
  const wood=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0x633423}),90)
  const rain=new T.InstancedMesh(farHand,mat,16),sparks=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),emberMat,500)
@@ -89,16 +89,16 @@ export function inferno(layer,red,cam,film){
   o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.scale.set(a,b,c);o.updateMatrix();m.setMatrixAt(i,o.matrix)
  }
  function finish(m,n){m.count=n;m.visible=n>0;if(n){m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,n*16);m.instanceMatrix.needsUpdate=true}}
- const update=(seconds,soft)=>{
+ const update=(seconds,soft,battle=false)=>{
   g.visible=seconds>=0
-  if(!g.visible)return
+  if(!g.visible){shatter(false,-1);return}
   const id=Math.min(2,Math.floor(seconds/5)),t=seconds-5*id
   flash.visible=id===1&&t>3.56&&t<3.88;time.value=t;fist.visible=id===0;h.visible=id===1
   let nw=0,nr=0,ns=0,nd=0,roll=0,fov=48
   wrist.getWorldPosition(p)
   const s=(a,b)=>S(t,a,b)
   const dt=t-[2.04,3.48,impact][id]
-  shatter(id===0,dt)
+  shatter(id===0,dt,battle)
   if(id===0){
    const size=.18+1.31*s(.49,2.02)-.15*(s(2,2.15)-s(2.18,2.42))-1.24*s(2.44,3.76)
    wrist.getWorldQuaternion(fist.quaternion);fist.rotateX(1.45)
@@ -205,6 +205,7 @@ export function inferno(layer,red,cam,film){
   cam.position.copy(eye);cam.lookAt(aim);cam.rotateZ(soft?0:roll+.064*intensity*Math.sin(67*dt))
   cam.fov=Math.min(105,fov*(cam.aspect<1?1.29:1));cam.updateProjectionMatrix()
  }
+ update.grow=t=>shatter(t>11.4,-2.04,true,S(t,11.4,13.2))
  update.fx={fist,h,rain}
  return update
 }

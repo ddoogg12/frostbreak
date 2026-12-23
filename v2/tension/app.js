@@ -1,3 +1,4 @@
+import {front,flight} from './front'
 import {waterFX} from './water'
 import {plunge,airspeed} from './plunge'
 import {deckRide} from './rider'
@@ -28,12 +29,13 @@ const fleet=harbour(port);port.children.at(-2).scale.set(1.55,1,1.35)
 for(const ship of port.children.slice(4,7))ship.visible=false
 const wreck=wreckage(port,scene),rider=deckRide(scene,cam,$("#rumble"))
 const dive=plunge(scene,cam)
+const oldIce=new T.Group();scene.add(oldIce)
 let collapse,liquid
 async function init(){
  const raw=atob('MOTIONDATA'),u=new Uint8Array(raw.length)
  for(let i=0;i<raw.length;i++)u[i]=raw.charCodeAt(i)
  const stream=new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))
- collapse=glacier(scene,new Int16Array(await new Response(stream).arrayBuffer()))
+ collapse=glacier(oldIce,new Int16Array(await new Response(stream).arrayBuffer()))
  liquid=await waterFX(scene)
  return fightersScene(scene,cam)
 }
@@ -42,9 +44,24 @@ function resize(){
  cam.aspect=innerWidth/innerHeight;r.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(1650000/(innerWidth*innerHeight))))
  r.setSize(innerWidth,innerHeight,false);if(act)draw(seconds)
 }
-let late=false
+const freeze=front(scene,port,water)
+let late=false,held=false
 function draw(t){
- seconds=t
+ seconds=t;oldIce.visible=solo!==3
+ if(solo===3){
+  late=false
+  rider.draw(false,-1,soft);wreck(false,0);liquid(0);dive(0,soft)
+  fleet(5.3);sparks(0,0);debris(0)
+  freeze(t)
+  clock.value=5.6+t*.1+Math.max(0,t-7.04)*.22
+  if(t<13.25)act(Math.min(14.96,10+Math.max(0,t-5)),true,soft,true,t)
+  else if(!held||t>=16)act(Math.min(4.96,Math.max(0,t-16)),2,soft,true)
+  held=t>=13.25&&t<16
+  flight(t,cam,soft)
+  r.render(scene,cam);seek.value=t;$('#stamp').textContent=t.toFixed(1)+' / 24'
+  return
+ }
+ held=false;freeze(-1)
  const red=solo===2,meteor=red&&t>=10,worldTime=Math.min(t,14.99)
  const view=red?t:0
  if(!red||t<14.8){
@@ -69,15 +86,15 @@ function stop(){audio.pause();cancelAnimationFrame(raf);btn.textContent='재생'
 async function run(){cancelAnimationFrame(raf);try{await audio.play();btn.textContent='정지';wake();tick()}catch{stop()}}
 function enter(tech=false){
  if(tech===2)rider.unlock()
- seek.max=tech===2?19:15;solo=tech;audio=tech===2?$('#rumble'):tech?$('#voice'):ride
+ seek.max=tech===3?24:tech===2?19:15;solo=tech;audio=tech===3?$('#score'):tech===2?$('#rumble'):tech?$('#voice'):ride
  audio.muted=$('#sound').textContent==='소리 끔'
- $('nav').hidden=!tech;document.querySelectorAll('nav button').forEach((v,i)=>v.textContent=(tech===2?['대분화','견신홍련','유성화산']:['페잔트백','파르티잔','아이스 에이지'])[i]);document.body.classList.add('ride');$('#intro').hidden=true;go.blur();audio.currentTime=0;run()}
-$('#red').onclick=()=>enter(2);go.onclick=()=>enter();$('#solo').onclick=()=>enter(true)
-document.querySelectorAll('nav button').forEach((button,i)=>button.onclick=()=>{audio.currentTime=i*5;draw(i*5);button.blur();if(audio.paused)run()})
+ $('nav').hidden=!tech;document.querySelectorAll('nav button').forEach((v,i)=>v.textContent=(tech===3?['두 대장','아이스 에이지','대분화']:tech===2?['대분화','견신홍련','유성화산']:['페잔트백','파르티잔','아이스 에이지'])[i]);document.body.classList.add('ride');$('#intro').hidden=true;go.blur();audio.currentTime=0;run()}
+$('#front').onclick=()=>enter(3);$('#red').onclick=()=>enter(2);go.onclick=()=>enter();$('#solo').onclick=()=>enter(true)
+document.querySelectorAll('nav button').forEach((button,i)=>button.onclick=()=>{const at=solo===3?[0,5,15.5][i]:i*5;audio.currentTime=at;draw(at);button.blur();if(audio.paused)run()})
 btn.onclick=()=>{btn.blur();audio.paused?run():stop()}
 seek.oninput=()=>{stop();audio.currentTime=+seek.value;draw(+seek.value)}
-function home(){stop();solo=false;$('nav').hidden=true;document.body.classList.remove('ride');$('#intro').hidden=false;go.textContent='↻　다시 비행';draw(4.66)}
-$('#rumble').onended=ride.onended=$('#voice').onended=home;$('#home').onclick=home
+function home(){stop();solo=false;$('nav').hidden=true;document.body.classList.remove('ride');$('#intro').hidden=false;go.textContent='기존 전장 비행 · 15초';draw(4.66)}
+$('#score').onended=$('#rumble').onended=ride.onended=$('#voice').onended=home;$('#home').onclick=home
 function mode(){$('#low').textContent=soft?'움직임 완화 중':'움직임 완화'}
 mode();$('#low').onclick=()=>{soft=!soft;mode();draw(seconds)}
 $('#sound').onclick=()=>{audio.muted=!audio.muted;$('#sound').textContent=audio.muted?'소리 끔':'소리 켬'}
@@ -87,4 +104,4 @@ addEventListener('pointermove',wake);addEventListener('pointerdown',wake);addEve
 document.onvisibilitychange=()=>{if(document.hidden&&!audio.paused)stop()}
 addEventListener('keydown',e=>{if(e.code==='Space'&&act&&e.target.tagName!=='BUTTON'){e.preventDefault();$('#intro').hidden?btn.click():enter()}})
 resize()
-init().then(fn=>{act=fn;solo=2;draw(2.28);draw(7.9);draw(13.79);draw(15.17);draw(17.23);solo=true;draw(2.57);draw(6.86);draw(12.15);solo=false;draw(5.37);draw(8.67);draw(4.66);$('#red').disabled=$('#solo').disabled=go.disabled=false;go.textContent='▶　비행 시작'}).catch(e=>{console.error(e);go.textContent='불러오기 실패'})
+init().then(fn=>{act=fn;solo=2;draw(2.28);draw(7.9);draw(13.79);draw(15.17);draw(17.23);solo=true;draw(2.57);draw(6.86);draw(12.15);solo=false;draw(5.37);draw(8.67);solo=3;draw(4.13);draw(10.24);draw(18.09);draw(20.6);solo=false;draw(4.66);$('#front').disabled=$('#red').disabled=$('#solo').disabled=go.disabled=false;go.textContent='기존 전장 비행 · 15초'}).catch(e=>{console.error(e);go.textContent='불러오기 실패'})

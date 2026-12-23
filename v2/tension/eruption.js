@@ -45,7 +45,10 @@ export function eruption(group){
  const m=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),v=new T.Vector3()
  const stride=cells.length*7
  let last=-1
- return (active,dt)=>{
+ return (active,dt,battle=false,grow=1)=>{
+  root.scale.setScalar(battle?.159:.121)
+  root.position.set(battle?9.23:6.294,battle?3.34:3.096,battle?-1.27:-.89)
+  root.position.y-=12*(1-grow)
   root.visible=active;if(!active)return
   age.value=dt
   const f=Math.min(91.999,Math.max(0,dt*31+2.2)),i=Math.floor(f),u=f-i
