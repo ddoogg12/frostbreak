@@ -369,6 +369,7 @@ const castBatch=(()=>{
 })()
 const preview=await technique(scene,camera,model,mixer)
 preview(-1)
+const sky=skyBattle(scene,camera,model,volcano.fx)
 let last=false
 return (seconds,solo,soft,battle=false,at=0)=>{
  if(solo!==last){
@@ -377,6 +378,8 @@ return (seconds,solo,soft,battle=false,at=0)=>{
   mixer.stopAllAction();for(const clip of animations)mixer.clipAction(clip).reset().play()
   mixer.setTime(0);preview(-1);last=solo
  }
+ sky(solo===4?at:-1,soft)
+ if(solo===4){layer.visible=false;return}
  iceFloor.position.y=-.075
  const active=solo===2
  duelGroup.visible=solo!==true
@@ -414,3 +417,5 @@ return (seconds,solo,soft,battle=false,at=0)=>{
  redMixer.setTime(t);erupt(t);duel(t);castBatch(t)
 }
 }
+
+import {skyBattle} from './sky'

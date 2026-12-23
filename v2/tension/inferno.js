@@ -206,6 +206,6 @@ export function inferno(layer,red,cam,film){
   cam.fov=Math.min(105,fov*(cam.aspect<1?1.29:1));cam.updateProjectionMatrix()
  }
  update.grow=t=>shatter(t>11.4,-2.04,true,S(t,11.4,13.2))
- update.fx={fist,h,rain}
+ update.fx={fist,h,rain,jaw,drip,molten,time}
  return update
 }

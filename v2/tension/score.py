@@ -4,7 +4,7 @@ import numpy as np
 from pathlib import Path
 root=Path(__file__).parent
 rate=24000
-t=np.arange(rate*24)/rate
+t=np.arange(rate*42)/rate
 rng=np.random.default_rng(190)
 def s(a,b):
  u=np.clip((t-a)/(b-a),0,1)
@@ -24,6 +24,12 @@ base+=noise(108)*(.04+.08*(s(6.8,7.3)-s(10.8,12))+.12*(s(17.74,18.13)-s(19.9,22)
 for k in [7.04,9.7,13.11,18.04,19.85,21.33]:
  a=np.maximum(t-k,0)
  base+=pulse(k,.48)*(.25*np.sin(6.283*(a*44+1.94*(1-np.exp(-a*28))))+.14*noise(450))
+base+=.69*sample(studio,5,5,23.9)+.56*sample('rumble.wav',10,5,24.8)
+base+=.73*sample(studio,0,5,29.9)+.62*sample('rumble.wav',5,5,31.72)
+base*=1-.81*(s(36.23,36.68)-s(36.8,36.85))
+for k in [26.85,28.17,29.7,36.8]:
+ a=np.maximum(t-k,0)
+ base+=pulse(k,.64 if k<36 else 1.28)*(.44*np.sin(6.283*(a*38+2.55*(1-np.exp(-a*36))))+.26*noise(250))
 channels=[]
 for sign in [-1,1]:
  air=noise(2500)*(.024+.06*(s(0,1)-s(2.6,4))+.076*(s(7.1,8.1)-s(12,15))+.108*(s(18.19,19.9)-s(22.44,24)))
@@ -32,5 +38,10 @@ for sign in [-1,1]:
  for k in np.r_[rng.uniform(7.04,13.7,65),rng.uniform(18.03,22.5,73)]:
   i=int(k*rate);u=t[:1800]
   air[i:i+len(u)]+=.102*np.exp(-u*51)*np.sin(6.283*rng.uniform(640,3400)*u*(1-u*2))
- channels.append(.95*np.tanh(air+base)*(1-s(23.3,24)))
+ air+=noise(1050)*(.1*(s(24,26)-s(30,31))+.19*(s(37.6,38.9)-s(39.6,41.7)))
+ for k,pan in [(26.85,-1),(28.17,1),(29.7,0),(36.8,0),(37.04,sign)]:
+  air+=pulse(k,.44 if k<36 else 1.06)*(.18+.079*pan*sign)*noise(7300)
+ for k,pan in [(32,-1),(33.82,1),(34.85,-1),(38.76,1)]:
+  air+=noise(1750)*(.16+.078*pan*sign)*(s(k-.78,k)-s(k,k+.61))
+ channels.append(.95*np.tanh(air+base)*(1-s(40.6,42)))
 wavfile.write(root/'front.wav',rate,np.round(np.array(channels).T*32767).astype('int16'))

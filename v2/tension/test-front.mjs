@@ -3,11 +3,11 @@ import {flight,freezeRadius,front} from './front.js'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 const wav=readFileSync(new URL('front.wav',import.meta.url))
-assert.equal(wav.readUInt32LE(40)/wav.readUInt32LE(28),24)
+assert.equal(wav.readUInt32LE(40)/wav.readUInt32LE(28),42)
 const cam=new T.PerspectiveCamera(),q=new T.Quaternion(),v=new T.Vector3()
 for(const soft of [false,true]){
  let speed=0,turn=0,when=0
- for(let i=0;i<=2880;i++){
+ for(let i=0;i<=5040;i++){
   const t=i/120
   flight(t,cam,soft)
   if(i){
@@ -35,3 +35,13 @@ assert.equal(ship.position.y,y);assert.equal(ship.rotation.z,r)
 play(8);assert.equal(ship.rotation.z,a)
 play(-1);assert.equal(ship.material,original)
 assert.equal(freezeRadius(6),0)
+
+import {hits} from './sky.js'
+for(const [t,x,y,z] of hits){
+ flight(t,cam,false);cam.updateMatrixWorld()
+ const hit=new T.Vector3(x,y,z).project(cam)
+ assert.ok(Math.abs(hit.x)<.13 && Math.abs(hit.y)<.13 && hit.z<1)
+}
+flight(36.8,cam,false);const start=cam.position.clone()
+flight(37.6,cam,false);assert.ok(start.z-cam.position.z>5)
+flight(40.5,cam,false);assert.ok(cam.position.y-start.y>37)
