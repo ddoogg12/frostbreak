@@ -51,7 +51,7 @@ function flow(mat,group){
  return (id,u,center,size)=>{
   surface.visible=u>=0&&u<1
   if(!surface.visible)return
-  const frame=[0,34,76][id]+Math.floor(u*[34,42,34][id])
+  const frame=(id===1?0:42)+Math.floor(u*(id===1?42:34))
   if(frame!==last){
    const {v,idx}=frames[frame]
    for(let i=0;i<v.length;i+=3)verts.setXYZ(i,v[i+1]/4000,v[i+2]/4000-2.4,v[i]/4000)
@@ -61,11 +61,13 @@ function flow(mat,group){
  }
 }
 import {boilingArm} from './boil'
-export function inferno(layer,red,cam,film,boil){
+import {castLiquid} from './cast'
+export function inferno(layer,red,cam,film,boil,cast){
  const inspect=location.search==='?inspect',skull=red.getObjectByName('Skull');const g=new T.Group();layer.add(g);g.visible=false
  const time={value:0},mat=lava(time),fluid=flow(mat,g)
  const {fist,h,jaw,drip,farHand}=forms(mat);g.add(fist,h);const molten=mantle(h,time,film,mat)
  const boilArm=boilingArm(g,red,fist,boil)
+ const liquid=castLiquid(g,red,fist,cast)
  const emberMat=new T.MeshStandardMaterial({color:0xdd3304,emissive:0xff4207,roughness:.24})
  const shatter=eruption(layer)
  const trail=new T.InstancedMesh(new T.ConeGeometry(1,2,12,10),mat,16)
@@ -134,7 +136,7 @@ export function inferno(layer,red,cam,film,boil){
     put(sparks,ns++,local.x,local.y,local.z,r*(1+f*4),r,.8*r,.4*angle,0,.42)
    }
    hit.set(2.45,2.82,.32)
-   fluid(0,(dt+.025)/1.21,hit,1.86)
+   fluid(0,-1,hit,0)
    const attack=s(.69,1.93),escape=s(2.27,4.65)
    aim.set(-1.22+attack*1.72+escape*7,1.65+.48*attack+1.81*escape,.1)
    eye.set(-.21+1.54*attack+escape*4.3,1.77+.33*attack+escape*5.75,1.52+2.58*attack-.24*escape)
@@ -197,6 +199,7 @@ export function inferno(layer,red,cam,film,boil){
    local.set(-9,12-10*s(4.58,4.97),23+7*s(4.6,4.97));aim.lerp(local,pass)
    fov+=up*23+18*rush-22*rise;roll=.19*up-.38*dive+.45*rush-.36*rise
   }
+  liquid(id===0,t,battle)
   const intensity=Math.max(0,1-Math.abs(dt)*1.1)
   shine.position.copy(hit);shine.position.z+=1;shine.intensity=(id===2?110:id===0?105:9)*intensity
   if(dt>=0){
