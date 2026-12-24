@@ -62,12 +62,12 @@ function flow(mat,group){
 }
 import {boilingArm} from './boil'
 import {castLiquid} from './cast'
-export function inferno(layer,red,cam,film,boil,cast,thaw,steamIce){
+export function inferno(layer,red,cam,film,boil,cast,thaw,steamIce,crust){
  const inspect=location.search==='?inspect',skull=red.getObjectByName('Skull');const g=new T.Group();layer.add(g);g.visible=false
  const time={value:0},mat=lava(time),fluid=flow(mat,g)
  const {fist,h,jaw,drip,farHand}=forms(mat);g.add(fist,h);const molten=mantle(h,time,film,mat)
  const boilArm=boilingArm(g,red,fist,boil)
- const liquid=castLiquid(g,red,fist,cast)
+ const liquid=castLiquid(g,red,fist,cast,crust)
  const emberMat=new T.MeshStandardMaterial({color:0xdd3304,emissive:0xff4207,roughness:.24})
  const shatter=eruption(layer,thaw,steamIce)
  const trail=new T.InstancedMesh(new T.ConeGeometry(1,2,12,10),mat,16)
@@ -126,6 +126,7 @@ export function inferno(layer,red,cam,film,boil,cast,thaw,steamIce){
    armDir.copy(X).applyQuaternion(fist.quaternion)
    const drive=s(1.54,2.01)-s(2.42,3.24),crush=s(1.995,2.095)-s(2.095,2.33)
    fist.quaternion.slerp(o.quaternion.setFromUnitVectors(X,armDir.set(.91,.41,.015).normalize()),drive)
+   if(battle)fist.quaternion.slerp(o.quaternion.setFromUnitVectors(X,armDir.set(1,-.04,.02).normalize()),s(1.52,1.74)*(1-s(1.8,2.02)))
    fist.rotateX(-1.48*drive)
    fist.position.copy(p);fist.scale.set(size*(1-.22*crush),size*(1+.17*crush),size*(1+.12*crush))
    for(let j=0;j<88&&t>.51&&t<3.3;j++){

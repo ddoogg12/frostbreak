@@ -18,7 +18,7 @@ function peak(i,axis){
 assert.ok(peak(0,0)<-.4&&peak(40,0)>1&&peak(52+15,2)>3.5)
 const root=new T.Group(),elbow=new T.Object3D(),fist=new T.Object3D()
 elbow.name='ElbowR';elbow.position.x=-.5
-const play=castLiquid(root,elbow,fist,data)
+const play=castLiquid(root,elbow,fist,data,Uint8Array.from(gunzipSync(readFileSync(new URL("crust.gz",import.meta.url)))).buffer)
 const [arm,impact]=root.children
 for(const t of [0,1.2,2.05,2.6,3.5,1.2,2.05]){
  play(true,t,true)

@@ -13,7 +13,7 @@ async function unzipGLB(str){
  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
-const [coldBuffer,hotBuffer,film,steam,press,boil,cast,thaw,steamIce]=await Promise.all([unzipGLB('BODYGLB'),unzipGLB('REDGLB'),unzipGLB('FACELIQUID'),unzipGLB('STEAMCACHE'),unzipGLB('CONTACTCACHE'),unzipGLB('BOILCACHE'),unzipGLB('CASTLIQUID'),unzipGLB('THAWCACHE'),unzipGLB('BOILOFFCACHE')])
+const [coldBuffer,hotBuffer,film,steam,press,boil,cast,thaw,steamIce,crust]=await Promise.all([unzipGLB('BODYGLB'),unzipGLB('REDGLB'),unzipGLB('FACELIQUID'),unzipGLB('STEAMCACHE'),unzipGLB('CONTACTCACHE'),unzipGLB('BOILCACHE'),unzipGLB('CASTLIQUID'),unzipGLB('THAWCACHE'),unzipGLB('BOILOFFCACHE'),unzipGLB('CRUSTCACHE')])
 const {scene:model,animations}=await new GLTFLoader().parseAsync(coldBuffer,'')
 
 layer.add(model)
@@ -38,7 +38,7 @@ const {scene:red,animations:redClips}=await new GLTFLoader().parseAsync(hotBuffe
 duelGroup.add(red)
 const redMixer=new T.AnimationMixer(red)
 for(const clip of redClips)redMixer.clipAction(clip).setLoop(T.LoopOnce,1).play()
-const volcano=inferno(layer,red,camera,film,boil,cast,thaw,steamIce)
+const volcano=inferno(layer,red,camera,film,boil,cast,thaw,steamIce,crust)
 const erupt=magma(duelGroup,red)
 const rest=[],fighters=[model].map((o,i)=>{
  const bones={}
@@ -194,13 +194,13 @@ const castBatch=(()=>{
  vertexShader:`attribute vec3 along;attribute vec4 ink;varying vec3 tone;
  void main(){vec4 v=modelViewMatrix*vec4(position,1.);
  vec2 tangent=(mat3(modelViewMatrix)*along).xy;
- v.xy+=normalize(vec2(-tangent.y,tangent.x)+vec2(.000001))*ink.x*ink.y;
+ v.xy+=normalize(vec2(-tangent.y,tangent.x)+vec2(.000001))*ink.x*(ink.w>.5?min(ink.y,.044*abs(v.z)):ink.y);
  gl_Position=projectionMatrix*v;tone=vec3(ink.x,ink.zw);}`,
  fragmentShader:`varying vec3 tone;
  void main(){float a=abs(tone.x);
  if(tone.z>.5){
- vec3 rgb=mix(vec3(.1,.014,.028),vec3(1.,.045,.095),smoothstep(.13,.24,a));
- float alpha=(1.-smoothstep(.25,1.,a))*(1.-.58*smoothstep(.28,.49,a));
+ vec3 rgb=mix(vec3(.1,.014,.028),vec3(1.,.045,.095),smoothstep(.105,.22,a));
+ float alpha=(1.-smoothstep(.33,1.,a))*(1.-.52*smoothstep(.34,.54,a));
  gl_FragColor=vec4(rgb,alpha*tone.y);
  }else gl_FragColor=vec4(mix(vec3(1.),vec3(.45,.89,1.),smoothstep(.04,.72,a)),tone.y*(1.-smoothstep(.06,1.,a)));}`})
  const mesh=new T.Mesh(geo,mat);mesh.visible=false;mesh.frustumCulled=false;mesh.renderOrder=5;layer.add(mesh)
@@ -212,7 +212,7 @@ const castBatch=(()=>{
   for(let j=0;j<=n;j++){
    let u=j/n
    vec.subVectors(pts[Math.min(n,j+1)],pts[Math.max(0,j-1)])
-   const w=width*(red?(1-u)*(.58+.86*hash(seed+j)):1+.44*Math.sin(33*u+seed)+.42*Math.cos(61*u-seed)+.4*hash(j))
+   const w=width*(red?(n===5?1.23:1.85)*(1-u)*(.58+.86*hash(seed+j)):1+.44*Math.sin(33*u+seed)+.42*Math.cos(61*u-seed)+.4*hash(j))
    for(let s=-1;s<=1;s+=2){
     pts[j].toArray(p,count*3);vec.toArray(dir,count*3)
     style[count*4]=s;style[count*4+1]=j===0||j===n?0:w
@@ -373,11 +373,23 @@ preview(-1)
 const sky=skyBattle(scene,camera,model,volcano.fx,steam,press)
 const coldPalm=model.getObjectByName('HandR'),hotPalm=red.getObjectByName('WristR')
 const coldOrigin=new V(),hotOrigin=new V()
+const spires=[];model.traverse(o=>{if(o.name.startsWith("FX_IceAge"))spires.push(o)})
+const phase=reactions(layer,red)
+const resetAfterHit=['Chest','Head','UpperLegR','UpperLegL','LowerLegR','LowerLegL','UpperArmR','UpperArmL','ForearmL','ForearmR','HandR','HandL'].map(name=>{
+ const bone=fighters[0].b[name]
+ return [bone,bone.quaternion.clone()]
+})
+let struck=false
 let last=false
 return (seconds,solo,soft,battle=false,at=0)=>{
+ phase(solo===true&&battle?at:solo===2&&battle?16+seconds:-1)
+ if(struck){
+  for(const [bone,q] of resetAfterHit)bone.quaternion.copy(q)
+  struck=false
+ }
  if(solo!==last){
   light.color.setHex(0xd9faff);light.distance=4
-  red.position.set(0,0,0);resetPose();model.position.set(0,0,0);model.rotation.set(0,0,0)
+  red.position.set(0,0,0);red.rotation.z=0;resetPose();model.position.set(0,0,0);model.rotation.set(0,0,0)
   mixer.stopAllAction();for(const clip of animations)mixer.clipAction(clip).reset().play()
   mixer.setTime(0);preview(-1);last=solo
  }
@@ -410,8 +422,30 @@ return (seconds,solo,soft,battle=false,at=0)=>{
   light.color.setHex(battle?0xff8932:0xd9faff);light.distance=battle?13:4
   if(battle){light.position.set(.91,2.3,1.7);light.intensity=115*Math.exp(-Math.abs(seconds-2.04)*8)}
   if(battle){
-   model.visible=true;model.position.set(1.8,0,-3.2);model.rotation.y=-.85
+   const age=seconds+16-punchHit
+   const recoil=smooth(0,.195,age),air=Math.sin(Math.PI*smooth(0,.249,age)),fall=smooth(.11,.245,age)
+   const brace=smooth(1.18,1.76,seconds)*(1-recoil)
+   model.visible=true
+   model.position.set(1.22+2.63*recoil,.68*air+.19*fall,.42+3.53*recoil)
+   model.rotation.set(0,-1.31+.56*recoil,-1.48*fall-.34*air,'ZXY')
    preview(14.96)
+   const b=fighters[0].b
+   for(const [bone,q] of resetAfterHit)q.copy(bone.quaternion)
+   struck=true
+   b.Chest.rotateX(.17*brace-.33*air)
+   b.Head.rotateX(-.13*brace-.21*air)
+   b.UpperLegR.rotateX(-.56*air-.39*fall);b.LowerLegR.rotateX(.98*air+.71*fall)
+   b.UpperLegL.rotateX(.28*air);b.LowerLegL.rotateX(.3*air)
+   for(const side of [-1,1]){
+    const hand=new V(1.22-.4*brace,1.24+.37*brace,.42+side*.24)
+    hand.x+=2.63*recoil+.53*air;hand.z+=3.53*recoil+side*.39*air;hand.y+=.7*air-.85*fall
+    if(brace+air+fall>.001){
+     const key=side<0?'L':'R'
+     hand.lerp(wp(b['Hand'+key]),1-Math.min(1,brace+air+fall))
+     arm(b,key,hand,new V(.1,-.8,side*.55),new V(-1,.46,0))
+    }
+   }
+   light.position.set(.97,1.54,.64);light.intensity+=22*Math.exp(-Math.abs(age)*60)
   }
   redMixer.setTime(Math.min(19.999,5+seconds))
   erupt(1.64,true);volcano(seconds,soft,battle);castBatch(seconds,4);return
@@ -420,16 +454,25 @@ return (seconds,solo,soft,battle=false,at=0)=>{
  if(solo&&battle){
   layer.visible=duelGroup.visible=true;light.intensity=0
   shells[0].visible=false;iceFloor.visible=false
-  redMixer.setTime(.39+.12*Math.sin(seconds*1.25));erupt(.39)
+  const a=at-waveHit,stiff=smooth(0,.32,a)-smooth(1.02,1.64,a)
+  redMixer.setTime(5.16+.1*Math.sin(seconds*1.25)*(1-stiff)+.59*smooth(.98,1.6,a)*(1-smooth(2.1,3.4,a)))
+  red.rotation.z=.085*(smooth(0,.19,a)-smooth(1,1.78,a))
+  red.position.x=-.06*(smooth(0,.28,a)-smooth(1.29,2.07,a))
+  erupt(.39+1.25*(smooth(.95,1.66,a)-smooth(1.96,2.48,a)))
+  light.position.set(-.77,1.11,.75)
+  light.color.setHex(a<1?0x82ebff:0xff4a09)
+  light.intensity=6*Math.exp(-Math.abs(a-.23)*6)+13*Math.exp(-Math.abs(a-1.65)*5)
   volcano.grow(at)
-  model.position.set(1.8,0,-3.2*smooth(8.6,11.4,at))
-  model.rotation.y=-1.16*(1-smooth(4.14,5.95,at))+.04*Math.sin(at*2.6)*(1-smooth(4,5,at))
-  model.rotation.y-=.85*smooth(8.6,11.4,at)
+  model.position.set(1.8-.58*smooth(9,12,at),0,.42*smooth(9,12,at))
+  model.rotation.y=-1.16+.04*Math.sin(at*2.6)*(1-smooth(4,5,at))
+  model.rotation.y-=.15*smooth(8.6,11.4,at)
   iceFloor.visible=at<9;iceFloor.position.y=-.024
   iceFloor.material.uniforms.span.value=2.04
   iceFloor.material.uniforms.elevation.value=0
   iceFloor.material.uniforms.wave.value=Math.max(0,at-7.04)*7.6
-  preview(seconds);castBatch(seconds,2);return
+  preview(seconds)
+  if(at>7.48&&at<10)for(const spire of spires)spire.visible=false
+  castBatch(seconds,2);return
  }
  if(solo){layer.visible=true;light.intensity=0;preview(seconds);castBatch(seconds,Math.min(2,Math.floor(seconds/5)));return}
  layer.visible=seconds<7.14
@@ -439,4 +482,5 @@ return (seconds,solo,soft,battle=false,at=0)=>{
 }
 }
 
+import {reactions,waveHit,punchHit} from './phase.js'
 import {skyBattle} from './sky'

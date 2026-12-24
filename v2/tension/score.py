@@ -60,4 +60,10 @@ out[cut+3*rate:cut+3*rate+edge]*=np.linspace(0,1,edge)[:,None]
 overlay(46,37,3.45,.57)
 for at,start in [(46.35,31.75),(47.14,33.07),(47.96,34.6),(48.67,31.75)]:
  overlay(at-.1,start,.78,.62)
+# Stretch the approach to the strike and layer existing impacts, without shifting the later cues.
+a,b=round(17.5*rate),round(17.98*rate)
+part=np.stack([np.interp(np.linspace(a,b-1,b-a+2*rate),np.arange(a,b),c[a:b]) for c in out.T],axis=1)
+out=np.concatenate((out[:a],part,out[b:]))
+overlay(8.86,31.75,.84,.43)
+overlay(18.815,33.07,.92,.72)
 wavfile.write(root/'front.wav',rate,np.round(np.clip(out,-1,1)*32767).astype('int16'))

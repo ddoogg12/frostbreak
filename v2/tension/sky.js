@@ -140,7 +140,7 @@ export function skyBattle(scene,cam,model,fx,steam,press){
      const angle=j*2.4+.13*Math.sin(n*72+j+Math.floor(age*18))
      b.set(Math.cos(angle),Math.sin(angle),.64*Math.cos(j*7)).multiplyScalar(n*(r+.5)*.126).add(center)
      obj.position.lerpVectors(a,b,.5);obj.quaternion.setFromUnitVectors(Z,dir.subVectors(b,a).normalize())
-     const w=(big?.14:.071)*(1-n/14)*(1-age/.55)
+     const w=(big?.31:.148)*(1-n/14)*(1-age/.55)
      put(bolt,w,w,a.distanceTo(b)+w);a.copy(b)
     }
    }
@@ -202,7 +202,7 @@ export function skyBattle(scene,cam,model,fx,steam,press){
      const ang=j*2.4+.14*Math.sin(n*18+j+Math.floor(age*16))+.27*age
      b.set(.37*Math.cos(n*3+j)+.17*Math.sin(age*6),Math.sin(ang),Math.cos(ang)).multiplyScalar(n*.54*charge).add(center)
      obj.position.lerpVectors(a,b,.5);obj.quaternion.setFromUnitVectors(Z,dir.subVectors(b,a).normalize())
-     const w=.124*charge*(1-n/14)
+     const w=.275*charge*(1-n/14)
      put(bolt,w,w,a.distanceTo(b)+w);a.copy(b)
     }
    }

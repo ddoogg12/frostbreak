@@ -19,9 +19,15 @@ function surface(root,frames,arm){
  const dyn=(a,k)=>new T.BufferAttribute(a,k).setUsage(T.DynamicDrawUsage)
  const pos=dyn(new Int16Array(n),3),speed=dyn(new Int8Array(n),3),idx=dyn(new Uint16Array(m),1)
  geo.setAttribute('position',pos);geo.setAttribute('velocity',speed);geo.setIndex(idx)
+ const state=dyn(new Uint8Array(n/3*2),2),lag=dyn(new Uint8Array(n),3)
+ if(!arm){geo.setAttribute('thermal',state);geo.setAttribute('lag',lag)}
  const uniforms={sub:{value:0},age:{value:0},span:{value:new T.Vector3()},origin:{value:new T.Vector3()},glove:{value:new T.Matrix4()},strength:{value:1}}
  const mat=new T.ShaderMaterial({uniforms,defines:arm?{ARM:1}:{},side:T.FrontSide,
- vertexShader:`attribute vec3 velocity;uniform float sub,strength;uniform vec3 span,origin;uniform mat4 glove;
+ vertexShader:`
+ #ifndef ARM
+ attribute vec2 thermal;attribute vec3 lag;varying vec2 skin;
+ #endif
+ attribute vec3 velocity;uniform float sub,strength;uniform vec3 span,origin;uniform mat4 glove;
  varying vec3 localP,worldP;
  void main(){
  #ifdef ARM
@@ -34,13 +40,18 @@ function surface(root,frames,arm){
   worldP=mix(origin+span*min(p.x,0.),worldP,strength);
   localP=p*2.5;
  #else
-  vec3 p=position/4800.+velocity*(sub/450.);
+  skin=thermal/255.;
+  vec3 p=position/4800.+velocity*(sub/450.)+(lag-128.)/800.;
   worldP=(modelMatrix*vec4(p,1.)).xyz;
   localP=p*1.76;
  #endif
   gl_Position=projectionMatrix*viewMatrix*vec4(worldP,1.);
  }`,
- fragmentShader:`varying vec3 worldP,localP;uniform float age;
+ fragmentShader:`
+ #ifndef ARM
+ varying vec2 skin;
+ #endif
+ varying vec3 worldP,localP;uniform float age;
  float field(vec3 p){return dot(sin(p),cos(p.yzx));}
  void main(){
   vec3 v=normalize(cameraPosition-worldP);
@@ -62,6 +73,19 @@ function surface(root,frames,arm){
   c*=.87+.078*grit+.09*max(dot(n,vec3(.57,.79,.22)),0.);
   c+=vec3(.93,.53,.08)*smoothstep(.948,.998,heat)*(.5+.19*grit);
   c+=vec3(.62,.18,.008)*rim*rim+vec3(.93,.54,.32)*pow(max(dot(n,normalize(v+vec3(.41,.85,.34))),0.),16.);
+ #ifndef ARM
+  vec3 rock=localP*4.3;
+  vec3 axis=rock*1.93+.16*sin(rock.zxy*4.);
+  float split=abs(field(axis)+.17*field(axis*2.1));
+  split=min(split,abs(field(axis.zxy*1.73+1.6))*1.55);
+  float chill=smoothstep(.04,.41,skin.x)*smoothstep(2.06,2.27,age);
+  float open=smoothstep(2.32,2.66,age)*(.48+.72*skin.y);
+  float crack=1.-smoothstep(.013,.035+.55*open,split);
+  vec3 basalt=vec3(.057,.047,.053)*(.75+.24*grit+.4*n.y)+vec3(.18,.16,.16)*rim*rim;
+  c=mix(c,basalt,chill*.98);
+  c+=chill*crack*vec3(1.64,.17+.48*open,.014);
+  c+=chill*vec3(.43,.036,.003)*exp(-split*2.1)*open;
+ #endif
   gl_FragColor=vec4(c,1.);
  }`})
  const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;mesh.visible=false;root.add(mesh)
@@ -74,12 +98,26 @@ function surface(root,frames,arm){
   uniforms.age.value=t;uniforms.sub.value=T.MathUtils.clamp(frame-k,-.5,.5)
   if(last===k)return
   last=k
-  const f=frames[k];upload(pos,f.v);upload(speed,f.vel);upload(idx,f.index);geo.setDrawRange(0,f.index.length)
+  const f=frames[k];if(!arm){upload(state,f.skin);upload(lag,f.lag)}upload(pos,f.v);upload(speed,f.vel);upload(idx,f.index);geo.setDrawRange(0,f.index.length)
  }
  return {mesh,uniforms,draw}
 }
-export function castLiquid(group,red,fist,bytes){
- const frames=unpackCast(bytes),arm=surface(group,frames.slice(0,52),true),splash=surface(group,frames.slice(52),false)
+export function coat(frames,buffer){
+ const a=new Uint8Array(buffer)
+ let offset=0
+ for(const f of frames.slice(52)){
+  const n=f.v.length/3
+  f.skin=new Uint8Array(2*n);f.lag=new Uint8Array(n*3)
+  for(let j=0;j<n;j++,offset+=5){
+   f.skin[j*2]=a[offset];f.skin[j*2+1]=a[offset+1]
+   for(let i=0;i<3;i++)f.lag[3*j+i]=a[offset+2+i]??128
+  }
+ }
+ if(offset!==a.length)throw Error('Invalid basalt cache')
+ return frames
+}
+export function castLiquid(group,red,fist,bytes,crust){
+ const frames=coat(unpackCast(bytes),crust),arm=surface(group,frames.slice(0,52),true),splash=surface(group,frames.slice(52),false)
  const scatter=breakup(group,frames.slice(52))
  const elbow=red.getObjectByName('ElbowR'),u=arm.uniforms
  return (active,t,battle)=>{
@@ -112,12 +150,12 @@ function breakup(root,frames){
  let seed=35
  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
  for(let i=6;i<23;i++){
-  const {v:p}=frames[i]
+  const {v:p,skin}=frames[i]
   for(let j=0;j<7;j++){
    const a=random()*6.283,dx=Math.cos(a),dy=Math.sin(a)
    let k=0,best=-Infinity
    for(let m=3*j;m<p.length;m+=21){
-    const score=dx*p[m]+dy*p[m+1]+(1.2+random()*.42)*p[m+2]
+    const score=skin[m/3*2+1]*28+dx*p[m]+dy*p[m+1]+(1.2+random()*.42)*p[m+2]
     if(score>best){best=score;k=m}
    }
    drops.push({t:(i-3+random())/30,x:p[k]/4800,y:p[k+1]/4800,z:p[k+2]/4800,
