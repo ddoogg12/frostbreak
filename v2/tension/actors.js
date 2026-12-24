@@ -1,3 +1,4 @@
+import breakout from './breakout.json' with {type:'json'}
 import {tumble,joints} from './tumble.js'
 import {rebirth} from './rebirth.js'
 import {inferno} from './inferno.js'
@@ -376,6 +377,18 @@ const sky=skyBattle(scene,camera,model,volcano.fx,steam,press)
 const coldPalm=model.getObjectByName('HandR'),hotPalm=red.getObjectByName('WristR')
 const coldOrigin=new V(),hotOrigin=new V()
 const spires=[];model.traverse(o=>{if(o.name.startsWith("FX_IceAge"))spires.push(o)})
+const keys=breakout.names.map(n=>[red.getObjectByName(n),new Q()])
+const qa=new Q(),qb=new Q()
+let thawing=false
+function struggle(a){
+ if(a<0||a>=5.8)return
+ const f=a*60,i=Math.floor(f)
+ keys.forEach(([bone,rest],k)=>{
+  rest.copy(bone.quaternion)
+  bone.quaternion.multiply(qa.fromArray(breakout.frames[i],k*4).slerp(qb.fromArray(breakout.frames[i+1],k*4),f-i).normalize())
+ })
+ thawing=true
+}
 const phase=reactions(layer,red)
 let sim
 const rebuild=rebirth(layer,model)
@@ -386,10 +399,11 @@ const resetAfterHit=joints.map(name=>{
 let struck=false
 let last=false
 return (seconds,solo,soft,battle=false,at=0)=>{
+ if(thawing){for(const [bone,rest] of keys)bone.quaternion.copy(rest);thawing=false}
  const counter=solo===2&&battle&&at>=24.54
  if(!battle||solo!==2)rebuild(-1)
  if(solo===2){red.position.x=0;red.rotation.z=0}
- phase(counter?waveHit+at-24.54:solo===true&&battle?at:solo===2&&battle?16+seconds:-1)
+ phase(counter?waveHit+at-24.54:solo===true&&battle?at:solo===2&&battle?16+seconds:-1,solo===true&&battle)
  if(struck){
   for(const [bone,q] of resetAfterHit)bone.quaternion.copy(q)
   struck=false
@@ -467,14 +481,15 @@ return (seconds,solo,soft,battle=false,at=0)=>{
  if(solo&&battle){
   layer.visible=duelGroup.visible=true;light.intensity=0
   shells[0].visible=false;iceFloor.visible=false
-  const a=at-waveHit,stiff=smooth(0,.32,a)-smooth(1.02,1.64,a)
-  redMixer.setTime(5.16+.1*Math.sin(seconds*1.25)*(1-stiff)+.59*smooth(.98,1.6,a)*(1-smooth(2.1,3.4,a)))
-  red.rotation.z=.085*(smooth(0,.19,a)-smooth(1,1.78,a))
-  red.position.x=-.06*(smooth(0,.28,a)-smooth(1.29,2.07,a))
-  erupt(.39+1.25*(smooth(.95,1.66,a)-smooth(1.96,2.48,a)))
+  const a=at-waveHit,stiff=smooth(0,.32,a)-smooth(4.35,5.72,a)
+  redMixer.setTime(5.16+.1*Math.sin(seconds*1.25)*(1-stiff))
+  struggle(a)
+  red.rotation.z=.069*(smooth(0,.19,a)-smooth(3.84,4.2,a))
+  red.position.x=-.06*(smooth(0,.28,a)-smooth(4.09,4.51,a))
+  erupt(.39+1.25*(smooth(2.47,4.12,a)-smooth(4.68,5.7,a)))
   light.position.set(-.77,1.11,.75)
-  light.color.setHex(a<1?0x82ebff:0xff4a09)
-  light.intensity=6*Math.exp(-Math.abs(a-.23)*6)+13*Math.exp(-Math.abs(a-1.65)*5)
+  light.color.setHex(a<2.46?0x82ebff:0xff4a09)
+  light.intensity=6*Math.exp(-Math.abs(a-.23)*6)+4*Math.exp(-Math.abs(a-4.15)*5)
   volcano.grow(at)
   model.position.set(1.8-.58*smooth(9,12,at),0,.42*smooth(9,12,at))
   model.rotation.y=-1.16+.04*Math.sin(at*2.6)*(1-smooth(4,5,at))

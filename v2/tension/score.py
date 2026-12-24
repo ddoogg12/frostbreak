@@ -74,4 +74,17 @@ out[i+5*rate:i+5*rate+edge]*=np.linspace(0,1,edge)[:,None]
 overlay(21.1,37,5.25,.57)
 overlay(22.04,31.75,.94,.32)
 overlay(24.42,33.07,1.16,.64)
-wavfile.write(root/'front.wav',rate,np.round(np.clip(out,-1,1)*32767).astype('int16'))
+# Short vocal tail from the supplied IMG_1762.MOV. Reuse existing transients.
+x=np.round(np.clip(out,-1,1)*32767).astype('int16')
+y=x.astype(float)
+def mix(src,at,gain):
+ n=len(src);k=round(at*rate)
+ env=np.minimum(1,np.minimum(np.arange(n),np.arange(n)[::-1])/(.035*rate))
+ y[k:k+n]+=src.reshape(n,-1)*env[:,None]*gain
+def cut(src,a,d):return src[round(a*rate):round((a+d)*rate)]
+_,voice=wavfile.read(root/'break.wav')
+y[round(11.05*rate):round(12.62*rate)]*=np.interp(np.arange(round(12.62*rate)-round(11.05*rate))/rate,[0,.22,1.18,1.57],[1,.24,.24,1])[:,None]
+mix(voice,11.43,1.32)
+mix(cut(x,19.98,.66),11.665,.34)
+mix(cut(x,18.87,.32),20.746,.76)
+wavfile.write(root/'front.wav',rate,y.clip(-32767,32767).astype('int16'))

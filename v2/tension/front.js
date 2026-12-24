@@ -14,16 +14,17 @@ const path=[
  [6.72,3.5,1.5,3.04,1.82,1.39,.12,56,-.11],
  [7.06,3.15,.81,2.9,1.84,.95,.32,60,0],
  [7.42,1.08,.67,4.31,-.47,.59,.2,74,.12],
- [7.97,-1.5,1.18,2.96,-1.1,1.18,0,58,.04],
- [8.52,-1.73,1.64,2.23,-1.13,1.42,0,55,-.12],
- [9.11,-1.16,1.28,3.28,-.91,1.18,0,63,-.18],
- [9.53,.46,1.34,5.2,2.4,1.1,.24,84,.15],
- [10.01,5.24,2.78,11.84,14,3,11.9,88,.15],
- [10.65,9.8,4.7,21.5,18,6.4,16,77,.16],
- [11.48,8,10.5,23.8,17,6.3,13,75,.34],
- [12.44,3,12.4,22,0,2,2,76,.12],
- [13.77,-9,5.4,14,-17,3,2,80,-.3],
- [14.83,-10.6,.54,5.5,-2,1.4,0,86,.2],
+ [7.91,-.47,1.28,2.66,-1.15,1.16,0,56,.04],
+ [8.64,-.31,1.68,1.48,-1.21,1.58,0,50,-.035],
+ [9.58,-.18,1.69,.68,-1.17,1.76,0,44,-.052],
+ [10.47,-.2,1.62,.41,-1.11,1.73,0,39,.01],
+ [11.12,-.19,1.57,.57,-1.09,1.71,0,43,.04],
+ [11.48,.12,1.51,1.13,-1.13,1.48,0,53,-.04],
+ [11.76,.67,1.31,2.64,-1.14,1.26,0,74,.11],
+ [12.42,.33,1.55,3.34,-1.14,1.32,0,61,.02],
+ [13.23,-.63,1.48,3.49,-1.16,1.38,0,53,-.06],
+ [14.1,-2.71,1.28,4.96,-1.14,1.36,0,60,-.09],
+ [14.83,-4.57,1.08,4.4,-1.19,1.42,0,67,.06],
  [15.65,-5,1.28,3.3,-1.34,1.58,0,56,.08],
  [16.45,-.31,1.95,1.56,-1.18,1.75,.05,43,-.04],
  [17.18,-1.69,2.22,2.1,-1.2,1.57,.31,53,-.11],
@@ -113,29 +114,13 @@ export function flight(t,cam,soft){
  const [,x,y,z,ax,ay,az,fov,bank]=values
  t=sceneTime
  const pulse=k=>t<k?0:Math.sin((t-k)*56)*Math.exp(-8*(t-k))
- const kick=soft?0:.09*pulse(7.42)+.1*pulse(9.01)+.14*pulse(17.78)+.19*pulse(strike)+.097*pulse(18.69)+.12*pulse(19.87)+.15*pulse(21.15)+.11*pulse(31.85)+.13*pulse(33.17)+.16*pulse(34.7)+.16*pulse(46.37)+.095*pulse(47.17)+.12*pulse(47.96)+.11*pulse(48.67)+.34*pulse(49.85)
+ const kick=soft?0:.09*pulse(7.42)+.085*pulse(11.54)+.14*pulse(17.78)+.19*pulse(strike)+.097*pulse(18.69)+.12*pulse(19.87)+.15*pulse(21.15)+.11*pulse(31.85)+.13*pulse(33.17)+.16*pulse(34.7)+.16*pulse(46.37)+.095*pulse(47.17)+.12*pulse(47.96)+.11*pulse(48.67)+.34*pulse(49.85)
  cam.position.set(x+kick*.45,y+kick,z)
  cam.lookAt(ax,ay,az);cam.rotateZ(soft?bank*.14:bank+kick*.38)
  cam.fov=Math.min(108,(soft?fov*.68+22:fov)+(cam.aspect<1?17:0));cam.updateProjectionMatrix()
 }
 export function front(scene,port,water){
  const radius={value:-1},ships=port.children.slice(0,4)
- const original=ships[0].material,ice=original.clone()
- ice.onBeforeCompile=shader=>{
-  shader.uniforms.frontRadius=radius
-  shader.vertexShader='varying vec3 worldIce;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nworldIce=(modelMatrix*vec4(position,1.)).xyz;')
-  shader.fragmentShader='varying vec3 worldIce;uniform float frontRadius;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
-   #include <color_fragment>
-   vec3 p=worldIce;
-   float vein=sin(p.x*3.+p.z*2.+sin(p.y*5.))+cos(p.z*4.8+p.y*2.);
-   float frost=frontRadius-length(p.xz-vec2(1.8,0.))-.87*max(0.,p.y)+.4*vein;
-   float line=1.-smoothstep(.0,.14,abs(vein));
-   float lum=dot(diffuseColor.rgb,vec3(.23,.62,.15));
-   vec3 glaze=mix(vec3(.025,.27,.48),vec3(.66,.96,1.),.25+lum*.7+vein*.09+line*.21);
-   diffuseColor.rgb=mix(diffuseColor.rgb,glaze,smoothstep(-.52,.92,frost));
-   diffuseColor.rgb+=vec3(.36,.91,1.)*(1.-smoothstep(.0,.77,abs(frost)));
-  `)
- }
  const ocean=water.children[1].material
  ocean.uniforms.frontRadius=radius
  ocean.vertexShader='uniform float frontRadius;\n'+ocean.vertexShader.replace('float h=.27',`
@@ -159,36 +144,26 @@ export function front(scene,port,water){
  for(const m of [ridges,spray]){m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(m)}
  const data=[]
  ridges.setColorAt(0,tint)
- for(let i=0;i<360;i++){
-  const coast=i<216,side=i%2===0?1:-1
-  let x,z,h,w
-  if(coast){
-   const ship=ships[Math.floor(i/54)],u=(i%54)/53-.5
-   x=ship.position.x+Math.sin(ship.rotation.y)*u*23+side*(3.8-2.4*u*u)
-   z=ship.position.z+u*23;h=.86+1.69*Math.sin(i*31.5)**2;w=.55+Math.sin(13*i)**2
-  }else{
-   const u=(i-216)/144
-   x=13.8+side*(5.8+1.42*Math.sin(i*7))
-   z=-3.1-20*u;h=6+11*Math.sin(i*16)**2;w=.7+1.05*Math.cos(i*9)**2
-  }
-  data.push({x,z,h,w,side,coast,dist:Math.hypot(x-1.8,z)})
-
+ for(let i=216;i<360;i++){
+  const side=i%2===0?1:-1,u=(i-216)/144
+  const x=13.8+side*(5.8+1.42*Math.sin(i*7)),z=-3.1-20*u
+  const h=6+11*Math.sin(i*16)**2,w=.7+1.05*Math.cos(i*9)**2
+  data.push({x,z,h,w,side,coast:false,dist:Math.hypot(x-1.8,z)})
  }
  let active=false,lastRadius=-1
  return t=>{
   if(t<0){
-   if(active)for(const m of ships)m.material=original
+
    lastRadius=-1;radius.value=-1;group.visible=active=false;return
   }
-  if(!active)for(const m of ships)m.material=ice
+
   group.visible=active=true
   shelf.position.y=-.962-.21*S(t,8,9)
   const r=radius.value=freezeRadius(t)
   for(let i=0;i<ships.length;i++){
-   const m=ships[i],stop=7.04+(Math.hypot(m.position.x-1.8,m.position.z)-2)/7.6
-   const k=Math.min(t,stop)
-   m.position.y=.23*Math.sin(k*2+i)+.48*S(t,stop-.15,stop+.32)
-   m.rotation.z=.075*Math.sin(k*1.6+i)+(i%2?.12:-.12)*S(t,stop-.22,stop+.44)
+   const m=ships[i]
+   m.position.y=.23*Math.sin(t*2+i)
+   m.rotation.z=.075*Math.sin(t*1.6+i)
   }
   if(r!==lastRadius){
   let count=0

@@ -75,3 +75,28 @@ console.log(sim.impacts.size,close)
 assert.ok(close.some(hit=>hit.min<1.8))
 assert.ok(new Set([...sim.impacts.values()].map(hit=>hit.part)).size>=5)
 for(const {data} of sim.impacts.values())assert.ok(data.length>0&&data.every(Number.isFinite))
+
+import {solveRide} from './riderImpact.js'
+const excursion=[]
+for(const soft of [false,true]){
+ const ride=solveRide(soft)
+ assert.ok(ride.hits.length&&ride.avoid.length)
+ assert.ok(ride.hits.every(hit=>sim.impacts.has(hit.id)&&hit.impulse>0))
+ assert.ok(ride.frames.flat().every(Number.isFinite))
+ assert.deepEqual(ride.frames,solveRide(soft).frames)
+ const peak=Math.max(...ride.frames.map(f=>f[2]))
+ excursion.push(peak)
+ let min=Infinity
+ for(const [id,{start}] of sim.impacts){
+  for(let i=start*2;i<252;i++){
+   const t=i/240
+   flight(18.04+t,cam,soft)
+   deflect(id,t,p,q)
+   p.multiplyScalar(.159).add(new V(9.23,3.34,-1.27))
+   min=Math.min(min,cam.position.add(new V(...ride.frames[i])).distanceTo(p))
+  }
+ }
+ console.log({soft,peak,min,hits:ride.hits.length})
+ assert.ok(min>1.4)
+}
+assert.ok(excursion[0]>.35&&excursion[1]<excursion[0])

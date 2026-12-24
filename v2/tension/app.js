@@ -1,3 +1,4 @@
+import {riderImpact} from './riderImpact.js'
 import {rideTime} from './phase.js'
 import {front,flight} from './front'
 import {waterFX} from './water'
@@ -13,6 +14,7 @@ import {fightersScene} from './actors'
 const $=s=>document.querySelector(s),ride=$('audio'),go=$('#go'),seek=$('#seek'),btn=$('#play')
 let audio=ride,solo=false
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.033,640)
+const impact=riderImpact(scene)
 const r=new T.WebGLRenderer({canvas:$('canvas'),antialias:true,powerPreference:'high-performance'})
 r.setClearColor(0x99ccdd);scene.fog=new T.FogExp2(0xbcddee,.008)
 const sun=new T.DirectionalLight(0xfff5eb,2.35),rim=new T.DirectionalLight(0xc2efff,2.6)
@@ -48,6 +50,7 @@ function resize(){
 const freeze=front(scene,port,water)
 let skyActive=false,late=false,held=false
 function draw(t){
+ if(solo!==3)impact(-1)
  seconds=t;oldIce.visible=solo!==3
  if(solo===3){
   const elapsed=t;t=rideTime(t)
@@ -63,7 +66,7 @@ function draw(t){
   else if(t<13.25)act(Math.min(14.96,10+Math.max(0,t-5)),true,soft,true,t)
   else if(!held||t>=16)act(Math.min(4.96,Math.max(0,t-16)),2,soft,true,elapsed)
   held=t>=13.25&&t<16
-  flight(t,cam,soft)
+  flight(t,cam,soft);impact(t,cam,soft)
   r.render(scene,cam);seek.value=elapsed;$('#stamp').textContent=elapsed.toFixed(1)+' / 62'
   return
  }
