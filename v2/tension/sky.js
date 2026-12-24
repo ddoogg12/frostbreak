@@ -38,7 +38,9 @@ export function skyBattle(scene,cam,model,fx,steam,press){
  const bird=model.getObjectByName('FX_Pheasant').clone()
  bird.traverse(o=>{o.visible=true;if(o.isMesh){o.material=ice;o.morphTargetInfluences.fill(0)}})
  root.add(bird)
- const {h,jaw,drip,molten,time,rain}=fx,home=h.parent
+ const {time,rain}=fx
+ const eruption=fx.fist.clone()
+ root.add(eruption)
  const spear=batch(model.getObjectByName('FX_Partisan0').geometry,ice,12),meteor=batch(rain.geometry,rain.material.clone(),3)
  const chip=batch(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial(),600)
  const cloud=batch(new T.PlaneGeometry(),vapor(),48)
@@ -137,10 +139,10 @@ export function skyBattle(scene,cam,model,fx,steam,press){
  return (now,soft,cold,hot)=>{
   const t=now-10-Math.min(3,Math.max(0,now-46.35))
   if(now<24){
-   if(root.visible){home.add(h);h.rotation.set(0,0,0,'XYZ');h.visible=root.visible=false}
+   if(root.visible){root.visible=false}
    return
   }
-  if(!root.visible){root.add(h);root.visible=true}
+  root.visible=true
   fog(now-49.8)
   const age=now-46.35,pressure=contest(age),power=S(age,0,3.33)
   const surge=.5+.5*Math.cos(8*age)
@@ -189,8 +191,8 @@ export function skyBattle(scene,cam,model,fx,steam,press){
    }
   }else glow.color.setHex(0xffce99)
   veil.visible=veil.material.uniforms.alpha.value>0
-  bird.visible=now>38.32&&t<37.04;h.visible=now>39.26&&t<37.04
-  if(bird.visible){
+  bird.visible=now>38.32&&t<37.04;eruption.visible=now>38.04&&t<37.04
+  if(bird.visible||eruption.visible){
    const u=.15+.85*S(t,28.43,31.52),rush=S(t,34.72,36.35),shrink=1-S(t,36.81,37.04)
    const dx=11-7.67*rush,depth=63-3*S(t,30,34.14)+2*rush
    const beat=Math.sin((now-10)*4.5),lift=(1-rush)*Math.sin(t*3.2)
@@ -204,21 +206,24 @@ export function skyBattle(scene,cam,model,fx,steam,press){
     wing.morphTargetInfluences[4]=Math.max(0,beat)*.77
    }
    tail(bird.position,dir.copy(Z).applyQuaternion(bird.quaternion),1.57*u*shrink,22,false)
-   h.position.set(pressure-dx,11-lift,depth+.6*(1-rush));h.scale.setScalar(3.42*u*shrink*S(now,39.26,39.65))
-   if(now<41.54)h.position.lerp(hot,1-S(now,39.26,41.54))
-   h.rotation.set(.12*lift,1.35*(1-S(t,33.26,35.19)),.09*beat,'YXZ')
-   jaw.rotation.z=-.22-.58*S(t,32.6,33.76)+.34*S(t,34.48,35.1)-.34*rush
    if(age>0){
     const squeeze=charge*(.15+.054*Math.sin(age*14))
     bird.scale.z*=1-squeeze;bird.position.x-=3.33*squeeze
     bird.scale.y*=1+.26*charge
-    h.scale.x*=1-squeeze;h.position.x+=3.33*squeeze
-    h.scale.y*=1+.22*charge
-    jaw.rotation.z+=.25*charge+.08*Math.sin(age*13)
    }
-   const phase=1.8+1.84*S(t,30.1,36.92)
-   time.value=phase+Math.max(age,0);drip(time.value);molten(phase)
-   if(h.visible)tail(h.position,dir.copy(X).applyQuaternion(h.quaternion),2.28*u*shrink*S(now,39.26,39.65),20,true)
+   if(eruption.visible){
+    // Keep the knuckles on the moving contact plane as the fist compresses.
+    const form=S(now,38.04,39.55),launch=S(now,39.44,41.69)
+    const size=(.18+1.39*form+7.85*launch+1.22*rush)*shrink
+    const sx=size*(1-charge*(.18+.05*Math.sin(age*14)))
+    eruption.scale.set(sx,size*(1+.15*charge),size)
+    eruption.position.set(pressure-6*(1-rush)-1.335*sx,11-lift,depth)
+    if(launch<1)eruption.position.lerp(hot,1-launch)
+    eruption.rotation.set(-1.38+.07*beat,-1.25*(1-S(t,31.27,34.38)),.07*lift,'YXZ')
+    dir.copy(X).applyQuaternion(eruption.quaternion)
+    tail(eruption.position,dir,.43*size,2.65*size,true)
+    time.value=now
+   }
   }
   // World-space spray crossing the rising flight path, also stable when scrubbing.
   if(t>37.63&&t<40.86){

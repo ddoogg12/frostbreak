@@ -8,10 +8,16 @@ export function projectiles(chill){
   const origin=i===1?new V(.05,3.75,2.47):new V(-1.49-i*.43,5.24+i*.62,z*1.35)
   const v=new V(x,y,z).sub(origin).divideScalar(dt)
   v.y+=g*dt/2
-  return {start,end,origin,sample(time,p,dir,velocity){
+  // Extra altitude fades to zero with continuous velocity before the rider pass.
+  const height=[11,16,21][i],duration=[.48,.62,1.78][i]
+  const apex=origin.clone();apex.y+=height
+  return {start,end,origin:apex,sample(time,p,dir,velocity){
    const u=T.MathUtils.clamp(time-start,0,dt)
    p.copy(origin).addScaledVector(v,u).addScaledVector(up,-.5*g*u*u)
    dir.copy(v).addScaledVector(up,-g*u)
+   const a=Math.max(0,1-u/duration)
+   p.y+=height*a*a*(2.55-1.55*a)
+   dir.y-=height*a*(5.1-4.65*a)/duration
    if(velocity)velocity.copy(dir)
    dir.normalize()
   }}

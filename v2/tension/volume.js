@@ -34,6 +34,8 @@ export function volume(root,bytes,jet=false,ice=false,vent=false){
    if(end<=begin)discard;
    #ifdef VENT
    float stepLen=(end-begin)/26.;
+   #elif defined(JET)
+   float stepLen=(end-begin)/26.;
    #else
    float stepLen=min(.024,(end-begin)/30.);
    #endif
@@ -41,7 +43,7 @@ export function volume(root,bytes,jet=false,ice=false,vent=false){
    vec3 q=(origin+D*(begin+rand*stepLen)).xzy;
    vec4 acc=vec4(0.);
    for(int i=0;i<40;i++){
-     if(acc.a>.985||begin+float(i)*stepLen>end)break;
+     if(acc.a>.975||begin+float(i)*stepLen>end)break;
      float rho=density(q);
      if(rho>.0008){
        float shade=clamp(.64+2.6*(rho-density(q+vec3(.016,.014,.053)))+.31*q.z,.32,1.);

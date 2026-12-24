@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {tracks,deflect,drop} from './iceContact.js'
+import {tracks,deflect,drop,impacts} from './iceContact.js'
 import cache from './glacier55.json' with {type:'json'}
 
 // V1 Bullet cache. The original point (-44,-6,10) meets the fist in head-on flight.
@@ -49,9 +49,10 @@ export function eruption(group,cacheIce,steam){
  ice.frustumCulled=false;root.add(ice)
  const lines=new T.BufferGeometry()
  lines.setAttribute('position',new T.Float32BufferAttribute(edges,3));lines.setAttribute('delay',new T.Float32BufferAttribute(delays,1))
- root.add(new T.LineSegments(lines,new T.ShaderMaterial({uniforms:{age},transparent:true,depthWrite:false,
+ const seams=new T.LineSegments(lines,new T.ShaderMaterial({uniforms:{age},transparent:true,depthWrite:false,
  vertexShader:`attribute float delay;varying float d;void main(){d=delay;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying float d;uniform float age;void main(){gl_FragColor=vec4(.7,.99,1.,smoothstep(-.18,.01,age-d)*(1.-smoothstep(.04,.3,age)));}`})))
+ fragmentShader:`varying float d;uniform float age;void main(){gl_FragColor=vec4(.7,.99,1.,smoothstep(-.18,.01,age-d)*(1.-smoothstep(.04,.3,age)));}`}))
+ root.add(seams)
  const dust=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xdffaff}),hits.length*2)
  dust.frustumCulled=false;root.add(dust)
  const m=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),v=new T.Vector3()
@@ -72,6 +73,7 @@ export function eruption(group,cacheIce,steam){
   fog(active?dt+(battle?1.35*T.MathUtils.smoothstep(dt,.14,.63):0):-1);spray(active&&battle?dt:-1)
   root.visible=active;if(!active)return
   age.value=dt
+  seams.visible=dt>-.18&&dt<.30
   const f=Math.min(91.999,Math.max(0,dt*31+2.2)),i=Math.floor(f),u=f-i
   if(f===last&&battle===wasBattle)return
   wasBattle=battle
@@ -86,6 +88,7 @@ export function eruption(group,cacheIce,steam){
    q.set(read(a+3),read(a+4),read(a+5),read(a+6)).normalize()
    // Clear the foreground by letting the near fragments fall through the broken shelf.
    if(battle&&dt>.44)p.y-=drop(p.x,dt)
+   if(battle&&!impacts.has(n)&&dt>.32) p.y-=28*T.MathUtils.smoothstep(dt,.32,.78)*T.MathUtils.smoothstep(p.z,13,22)
    if(battle)deflect(n,dt,p,q)
    for(let j=offsets[n];j<offsets[n+1];j++){
     const d=dt<=0?0:(thermal[base+j]*(1-mix)+thermal[base+attr.count+j]*mix)/255
@@ -103,6 +106,11 @@ export function eruption(group,cacheIce,steam){
     dust.setMatrixAt(count++,m)
    }
   }
-  dust.count=count;dust.instanceMatrix.needsUpdate=count>0
+  dust.count=count;dust.visible=count>0
+  if(count){
+   dust.instanceMatrix.clearUpdateRanges()
+   dust.instanceMatrix.addUpdateRange(0,count*16)
+   dust.instanceMatrix.needsUpdate=true
+  }
  }
 }

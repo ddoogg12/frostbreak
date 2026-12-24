@@ -432,7 +432,7 @@ return (seconds,solo,soft,battle=false,at=0)=>{
    const cold=(second?0:5)+Math.min(4.89,Math.max(0,local-(second?.65:1.09)))
    const hot=(second?5:10)+Math.min(4.89,Math.max(0,local-(second?2:2.46)))
    if(second){
-    mixer.setTime(cold);redMixer.setTime(hot+5)
+    mixer.setTime(cold);redMixer.setTime(hot)
    }else{
     const block=guard(at)
     red.position.set(block.x,block.y,block.z)
@@ -462,7 +462,7 @@ return (seconds,solo,soft,battle=false,at=0)=>{
     }
    }
    coldPalm.getWorldPosition(coldOrigin);hotPalm.getWorldPosition(hotOrigin)
-   if(second){erupt(hot%5,true);castBatch(hot%5>.22?hot:0,4)}
+   if(second){erupt(hot%5,true);castBatch(0)}
    else{erupt(at<29?guard(at).clip-5:guard(at).clip-15,true);castBatch(0)}
   }else{layer.visible=false;light.intensity=0}
   sky(at,soft,coldOrigin,hotOrigin);return
@@ -478,7 +478,7 @@ return (seconds,solo,soft,battle=false,at=0)=>{
   if(battle){light.position.set(.91,2.3,1.7);light.intensity=115*Math.exp(-Math.abs(seconds-2.04)*8)}
   if(battle){
    const age=seconds+16-punchHit
-   const rise=smooth(21.91,23.36,at),cast=smooth(23.46,24.14,at)-smooth(24.89,25.83,at)
+   const rise=smooth(22.02,23.36,at),cast=smooth(23.46,24.14,at)-smooth(24.89,25.83,at)
    const brace=smooth(1.18,1.76,seconds)
    model.visible=true
    model.position.set(1.22+.16*rise,0,.42+.16*rise)

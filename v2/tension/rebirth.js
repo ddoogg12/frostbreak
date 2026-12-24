@@ -34,14 +34,14 @@ export function rebirth(layer,model){
  layer.add(shards,spears);shards.frustumCulled=spears.frustumCulled=false
  const v=new T.Vector3(),z=new T.Vector3(0,0,1),end=new T.Vector3()
  return (t,hand)=>{
-  const rise=S(t,21.81,23.45),ice=S(t,20.04,20.43)-S(t,23.42,24.1)
-  state.value.set(ice,3-2.85*(S(t,20.3,21.25)-rise))
+  const rise=S(t,21.81,23.45),ice=S(t,21.39,21.94)-S(t,23.42,24.1)
+  state.value.set(ice,3-2.85*(S(t,21.39,21.96)-rise))
   shards.visible=t>20.04&&t<25.9;spears.visible=t>23.56&&t<25.14
   if(!shards.visible)return
   for(let i=0;i<144;i++){
    const k=i*2.4,h=i/144,a=k+t*(2.3+h),f=Math.sin(i*53)**2
    const dt=Math.max(0,t-20.04),r=(.4+1.14*f)*(1-rise)*S(dt,0,.64)
-   let scale=(.044+.079*f)*S(dt,0,.15)*(1-S(t,22.34+h,22.91+h))
+   let scale=(.044+.079*f)*(.11+.89*S(t,21.36,22.13))*S(dt,0,.15)*(1-S(t,22.34+h,22.91+h))
    o.position.set(2.32-.94*S(dt,0,1.2)+r*Math.cos(a),.08+2*h*(1-.83*S(dt,.21,1.16)+.83*rise)+r*.3*Math.sin(a),.58+r*Math.sin(a))
    if(t>24.48){
     const d=Math.max(0,t-24.54-h*.32)

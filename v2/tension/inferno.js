@@ -121,13 +121,18 @@ export function inferno(layer,red,cam,film,boil,cast,thaw,steamIce,crust){
   if(shock.visible){shock.position.set(2.39,2.84,2.11);shock.scale.setScalar((2.6+dt*54)*(soft?.61:1))}
   shatter(id===0,dt,battle)
   if(id===0){
-   const size=.26+.53*s(.57,1.61)+2.87*(battle?.175*s(1.61,1.78)+.825*s(1.986,2.19):s(1.59,2.03))-3.46*s(2.26,3.34)
+   const baseSize=.26+.53*s(.57,1.61)+2.87*(battle?.175*s(1.61,1.78)+.825*s(1.986,2.19):s(1.59,2.03))-3.46*s(2.26,3.34)
+   const swell=s(1.15,1.78)*(1-s(2.18,2.84))
+   const size=baseSize*(1+(battle?1.75:1.55)*swell)
    wrist.getWorldQuaternion(fist.quaternion);fist.rotateX(1.45)
    armDir.copy(X).applyQuaternion(fist.quaternion)
    const drive=s(1.54,2.01)-s(2.42,3.24),crush=s(1.995,2.095)-s(2.095,2.33)
    fist.quaternion.slerp(o.quaternion.setFromUnitVectors(X,armDir.set(.91,.41,.015).normalize()),drive)
    if(battle)fist.quaternion.slerp(o.quaternion.setFromUnitVectors(X,armDir.set(1,-.04,.02).normalize()),s(1.52,1.74)*(1-s(1.8,2.02)))
    fist.rotateX(-1.48*drive)
+   // Enlarge behind the leading edge so impact does not occur early.
+   armDir.copy(X).applyQuaternion(fist.quaternion)
+   p.addScaledVector(armDir,-1.29*(size-baseSize)*(1-.22*crush))
    fist.position.copy(p);fist.scale.set(size*(1-.22*crush),size*(1+.17*crush),size*(1+.12*crush))
    for(let j=0;j<88&&t>.51&&t<3.3;j++){
     const angle=j*2.4+1.3*t,f=(t*(.8+.13*(j%5))+j*.618)%1
@@ -142,7 +147,7 @@ export function inferno(layer,red,cam,film,boil,cast,thaw,steamIce,crust){
    aim.set(-1.22+attack*1.72+escape*7,1.65+.48*attack+1.81*escape,.1)
    eye.set(-.21+1.54*attack+escape*4.3,1.77+.33*attack+escape*5.75,1.52+2.58*attack-.24*escape)
    const wide=s(1.54,2.27)*(1-s(2.59,3.85))
-   eye.z+=4.4*wide;eye.y+=1.64*wide;aim.x+=.97*wide
+   eye.z+=10.4*wide;eye.y+=1.64*wide;aim.x+=.97*wide
    aim.y+=.63*wide+2.95*escape;eye.x+=2.36*escape
    roll=-.15*attack+.32*escape;fov+=11*attack
   }else if(id===1){
@@ -173,7 +178,7 @@ export function inferno(layer,red,cam,film,boil,cast,thaw,steamIce,crust){
     if(rise&&age<0||!rise&&age>(i===5?.145:0))continue
     const size=rise?.28+Math.min(age,.8):i===5?3.68*(1-S(age,.01,.145)):1.82+1.55*c
     const x=rise?-.37+age*(5+5*a):18.98+(i===5?0:26*(a-.5))+age*4
-    const y=rise?2+age*18:(i===5?5.74:5.34)-age*(age>0?12:30)
+    const y=rise?2+age*36:(i===5?5.74:5.34)-age*(age>0?12:30)+17*Math.min(age,0)**2
     const z=rise?.3+age*(b-.32)*12:11.4+(i===5?0:19*(b-.5))+age*7
     put(rain,nr++,x,y,z,size,size,size,0,.1,rise?1.19:-1.42+.14*S(age,-.18,0))
     const tilt=rise?-.37:.14,stretch=rise?Math.min(1,age*4):1-S(age,0,.1)
@@ -188,7 +193,7 @@ export function inferno(layer,red,cam,film,boil,cast,thaw,steamIce,crust){
    const rush=s(3.24,3.96),rise=s(3.84,5.14),turn=s(3.59,4.94)
    eye.set(.63+up*4+dive*8.3+5.21*rush-6.4*rise,
     1.41+up*8.35+dive*.45-4.27*rush-.94*(s(3.21,3.46)-s(3.49,3.75))+26.7*rise,1.77+up*2.61+dive*2.31+8.11*rush+8.3*rise)
-   aim.set(-.74+up*7.3+dive*12.42-2*rush-22.4*turn,1.65+up*18.3-15.97*dive+2.8*rush+2.1*rise,.2+up*2.51+dive*8.69+11.45*rush+4*turn)
+   aim.set(-.74+up*7.3+dive*12.42-2*rush-22.4*turn,1.65+up*32.3-29.97*dive+2.8*rush+2.1*rise,.2+up*2.51+dive*8.69+11.45*rush+4*turn)
    if(dt>=-.15)course(dt,eye)
    const watch=s(3.43,3.71)*(1-s(3.96,4.28))
    local.set(18.31,6.22,18.45);aim.lerp(local,watch*.92)
