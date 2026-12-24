@@ -66,4 +66,12 @@ part=np.stack([np.interp(np.linspace(a,b-1,b-a+2*rate),np.arange(a,b),c[a:b]) fo
 out=np.concatenate((out[:a],part,out[b:]))
 overlay(8.86,31.75,.84,.43)
 overlay(18.815,33.07,.92,.72)
+# Crossfade the extra recovery beat using the same battle recordings.
+i=round(21.22*rate)
+out=np.concatenate((out[:i],np.zeros((rate*5,2)),out[i:]))
+out[i-edge:i]*=np.linspace(1,0,edge)[:,None]
+out[i+5*rate:i+5*rate+edge]*=np.linspace(0,1,edge)[:,None]
+overlay(21.1,37,5.25,.57)
+overlay(22.04,31.75,.94,.32)
+overlay(24.42,33.07,1.16,.64)
 wavfile.write(root/'front.wav',rate,np.round(np.clip(out,-1,1)*32767).astype('int16'))

@@ -121,7 +121,7 @@ export function inferno(layer,red,cam,film,boil,cast,thaw,steamIce,crust){
   if(shock.visible){shock.position.set(2.39,2.84,2.11);shock.scale.setScalar((2.6+dt*54)*(soft?.61:1))}
   shatter(id===0,dt,battle)
   if(id===0){
-   const size=.26+.53*s(.57,1.61)+2.87*s(1.59,2.03)-3.46*s(2.26,3.34)
+   const size=.26+.53*s(.57,1.61)+2.87*(battle?.175*s(1.61,1.78)+.825*s(1.986,2.19):s(1.59,2.03))-3.46*s(2.26,3.34)
    wrist.getWorldQuaternion(fist.quaternion);fist.rotateX(1.45)
    armDir.copy(X).applyQuaternion(fist.quaternion)
    const drive=s(1.54,2.01)-s(2.42,3.24),crush=s(1.995,2.095)-s(2.095,2.33)

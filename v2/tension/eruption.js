@@ -63,16 +63,17 @@ export function eruption(group,cacheIce,steam){
   p.set(tracks[a],tracks[a+1],tracks[a+2]).multiplyScalar(1/64)
   return v.fromArray(local,j*3).applyQuaternion(q).add(p).multiplyScalar(.159).add(new T.Vector3(9.23,3.34,-1.27))
  })
- let last=-1
+ let last=-1,wasBattle=false
  return (active,dt,battle=false,grow=1)=>{
   root.scale.setScalar(battle?.159:.121)
   root.position.set(battle?9.23:6.294,battle?3.34:3.096,battle?-1.27:-.89)
   root.position.y-=12*(1-grow)
-  fog(active?dt:-1);spray(active&&battle?dt:-1)
+  fog(active?dt+(battle?1.35*T.MathUtils.smoothstep(dt,.55,1.21):0):-1);spray(active&&battle?dt:-1)
   root.visible=active;if(!active)return
   age.value=dt
   const f=Math.min(91.999,Math.max(0,dt*31+2.2)),i=Math.floor(f),u=f-i
-  if(f===last)return
+  if(f===last&&battle===wasBattle)return
+  wasBattle=battle
   last=f
   const phase=T.MathUtils.clamp(dt*30,0,31.9999),sample=Math.floor(phase),mix=phase-sample
   const base=sample*attr.count
@@ -81,6 +82,8 @@ export function eruption(group,cacheIce,steam){
   for(let n=0;n<cells.length;n++){
    const a=i*stride+n*7
    p.set(read(a),read(a+1),read(a+2)).multiplyScalar(1/64)
+   // Clear the foreground by letting the near fragments fall through the broken shelf.
+   if(battle&&dt>.44)p.y-=85*T.MathUtils.smoothstep(dt,.44,1.21)*(1-T.MathUtils.smoothstep(p.x,-35,-18))
    q.set(read(a+3),read(a+4),read(a+5),read(a+6)).normalize()
    for(let j=offsets[n];j<offsets[n+1];j++){
     const d=dt<=0?0:(thermal[base+j]*(1-mix)+thermal[base+attr.count+j]*mix)/255

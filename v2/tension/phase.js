@@ -2,7 +2,7 @@ import * as T from 'three'
 const S=T.MathUtils.smoothstep
 export const waveHit=7.04+2.78/7.6
 export const punchHit=17.774
-export const rideTime=t=>t<17.5?t:t<19.98?17.5+(t-17.5)*.48/2.48:t-2
+export const rideTime=t=>t<17.5?t:t<19.98?17.5+(t-17.5)*.48/2.48:t<21.22?t-2:t<26.6?19.22+(t-21.22)*.38/5.38:t-7
 // Keep the moving skin, shadow and garment surfaces intact during both phase changes.
 export function reactions(layer,red){
  const state={value:new T.Vector3()},seen=new Set()

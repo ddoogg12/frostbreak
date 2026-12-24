@@ -1,3 +1,5 @@
+import {tumble,joints} from './tumble.js'
+import {rebirth} from './rebirth.js'
 import {inferno} from './inferno.js'
 import {magma} from './magma.js'
 import * as T from 'three'
@@ -375,14 +377,19 @@ const coldPalm=model.getObjectByName('HandR'),hotPalm=red.getObjectByName('Wrist
 const coldOrigin=new V(),hotOrigin=new V()
 const spires=[];model.traverse(o=>{if(o.name.startsWith("FX_IceAge"))spires.push(o)})
 const phase=reactions(layer,red)
-const resetAfterHit=['Chest','Head','UpperLegR','UpperLegL','LowerLegR','LowerLegL','UpperArmR','UpperArmL','ForearmL','ForearmR','HandR','HandL'].map(name=>{
+let sim
+const rebuild=rebirth(layer,model)
+const resetAfterHit=joints.map(name=>{
  const bone=fighters[0].b[name]
  return [bone,bone.quaternion.clone()]
 })
 let struck=false
 let last=false
 return (seconds,solo,soft,battle=false,at=0)=>{
- phase(solo===true&&battle?at:solo===2&&battle?16+seconds:-1)
+ const counter=solo===2&&battle&&at>=24.54
+ if(!battle||solo!==2)rebuild(-1)
+ if(solo===2){red.position.x=0;red.rotation.z=0}
+ phase(counter?waveHit+at-24.54:solo===true&&battle?at:solo===2&&battle?16+seconds:-1)
  if(struck){
   for(const [bone,q] of resetAfterHit)bone.quaternion.copy(q)
   struck=false
@@ -423,29 +430,35 @@ return (seconds,solo,soft,battle=false,at=0)=>{
   if(battle){light.position.set(.91,2.3,1.7);light.intensity=115*Math.exp(-Math.abs(seconds-2.04)*8)}
   if(battle){
    const age=seconds+16-punchHit
-   const recoil=smooth(0,.195,age),air=Math.sin(Math.PI*smooth(0,.249,age)),fall=smooth(.11,.245,age)
-   const brace=smooth(1.18,1.76,seconds)*(1-recoil)
+   const rise=smooth(21.91,23.36,at),cast=smooth(23.46,24.14,at)-smooth(24.89,25.83,at)
+   const brace=smooth(1.18,1.76,seconds)
    model.visible=true
-   model.position.set(1.22+2.63*recoil,.68*air+.19*fall,.42+3.53*recoil)
-   model.rotation.set(0,-1.31+.56*recoil,-1.48*fall-.34*air,'ZXY')
+   model.position.set(1.22+.16*rise,0,.42+.16*rise)
+   model.rotation.set(0,-1.31-.14*rise,0,'XYZ')
    preview(14.96)
    const b=fighters[0].b
    for(const [bone,q] of resetAfterHit)q.copy(bone.quaternion)
    struck=true
-   b.Chest.rotateX(.17*brace-.33*air)
-   b.Head.rotateX(-.13*brace-.21*air)
-   b.UpperLegR.rotateX(-.56*air-.39*fall);b.LowerLegR.rotateX(.98*air+.71*fall)
-   b.UpperLegL.rotateX(.28*air);b.LowerLegL.rotateX(.3*air)
+   b.Chest.rotateX(.17*brace+.21*cast);b.Chest.rotateY(-.35*cast)
+   b.Head.rotateX(-.13*brace-.11*cast)
    for(const side of [-1,1]){
-    const hand=new V(1.22-.4*brace,1.24+.37*brace,.42+side*.24)
-    hand.x+=2.63*recoil+.53*air;hand.z+=3.53*recoil+side*.39*air;hand.y+=.7*air-.85*fall
-    if(brace+air+fall>.001){
-     const key=side<0?'L':'R'
-     hand.lerp(wp(b['Hand'+key]),1-Math.min(1,brace+air+fall))
-     arm(b,key,hand,new V(.1,-.8,side*.55),new V(-1,.46,0))
-    }
+    const key=side<0?'R':'L'
+    const hand=new V(1.22-.4*brace+.16*rise,1.24+.37*brace,.42+side*.24+.16*rise)
+    hand.x+=cast*(side<0?-.35:.36);hand.y-=cast*(side<0?.11:.45)
+    if(brace>.001)arm(b,key,hand.lerp(wp(b['Hand'+key]),1-brace),new V(.1,-.8,side*.55),new V(-1,.46-.49*cast,0))
    }
+   if(age>=0&&rise<1){
+    sim??=tumble(b)
+    sim.pose(model,age,1-rise)
+   }
+   rebuild(at,coldPalm.getWorldPosition(coldOrigin))
+   const hit=smooth(24.54,24.81,at)-smooth(25.4,26.57,at)
+   red.position.x=-.73*hit;red.rotation.z=.28*hit
    light.position.set(.97,1.54,.64);light.intensity+=22*Math.exp(-Math.abs(age)*60)
+   if(at>21.2){
+    light.color.setHex(0x6fdcff);light.position.set(1.45-2.36*smooth(24,24.54,at),1.54,1.44)
+    light.intensity=3*cast+7*Math.exp(-Math.abs(at-24.54)*6)
+   }
   }
   redMixer.setTime(Math.min(19.999,5+seconds))
   erupt(1.64,true);volcano(seconds,soft,battle);castBatch(seconds,4);return
