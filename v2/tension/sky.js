@@ -76,6 +76,8 @@ export function skyBattle(scene,cam,model,fx,steam,press){
   obj.position.copy(at);obj.quaternion.setFromUnitVectors(Z,d)
   put(trace,r,r,l,hot?0xff4910:0x4deaff)
  }
+ const shards=batch(...shardSurface(),90),ride=airstrike()
+ batches.push(shards);scene.userData.airImpact=ride.react
  const defend=crosswind({obj,put,spear,meteor,trace,chip,ring,cloud,glow,bolt})
  const radiance=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
   depthWrite:false,depthTest:false,transparent:true,blending:T.AdditiveBlending,
@@ -147,6 +149,7 @@ export function skyBattle(scene,cam,model,fx,steam,press){
   for(const m of batches)m.count=0
   glow.intensity=0;veil.material.uniforms.alpha.value=0;time.value=t
   defend(now,cold,hot,soft)
+  ride.update(now,soft);ride.render(now,obj,put,shards,chip)
   burst(now-49.8,0,11,62,true,soft)
   radiance.visible=age>0&&age<3.92
   if(radiance.visible){
@@ -245,3 +248,4 @@ export function skyBattle(scene,cam,model,fx,steam,press){
 export function contest(a){
  return -2.35*S(a,0,.79)+4.43*S(a,.79,1.61)-3.37*S(a,1.61,2.32)+1.84*S(a,2.32,2.9)-.55*S(a,2.9,3.38)
 }
+import {airstrike,shardSurface} from './airstrike.js'

@@ -68,7 +68,7 @@ function draw(t){
   else if(t<13.25)act(Math.min(14.96,10+Math.max(0,t-5)),true,soft,true,t)
   else if(!held||t>=16)act(Math.min(4.96,Math.max(0,t-16)),2,soft,true,elapsed)
   held=t>=13.25&&t<16
-  flight(t,cam,soft);impact(t,cam,soft)
+  flight(t,cam,soft);impact(t,cam,soft);scene.userData.airImpact(t,cam)
   lens(scene,cam,t-waveHit,t>=waveHit+5.82&&t<waveHit+7.3?scene.userData.rideForFilm(soft):scene.userData.breakoutRide,soft);seek.value=elapsed;$('#stamp').textContent=elapsed.toFixed(1)+' / 62'
   return
  }
@@ -115,4 +115,4 @@ addEventListener('pointermove',wake);addEventListener('pointerdown',wake);addEve
 document.onvisibilitychange=()=>{if(document.hidden&&!audio.paused)stop()}
 addEventListener('keydown',e=>{if(e.code==='Space'&&act&&e.target.tagName!=='BUTTON'){e.preventDefault();$('#intro').hidden?btn.click():enter()}})
 resize()
-init().then(fn=>{act=fn;solo=2;draw(2.28);draw(7.9);draw(13.79);draw(15.17);draw(17.23);solo=true;draw(2.57);draw(6.86);draw(12.15);solo=false;draw(5.37);draw(8.67);solo=3;draw(4.13);draw(10.24);draw(12.08);draw(13.39);draw(8.2);draw(18.89);draw(20.09);draw(20.6);draw(24.65);draw(32.8);draw(36.95);draw(48);draw(54.1);draw(57.1);solo=false;draw(4.66);$('#front').disabled=$('#red').disabled=$('#solo').disabled=go.disabled=false;go.textContent='기존 전장 비행 · 15초'}).catch(e=>{console.error(e);go.textContent='불러오기 실패'})
+init().then(fn=>{act=fn;solo=2;draw(2.28);draw(7.9);draw(13.79);draw(15.17);draw(17.23);solo=true;draw(2.57);draw(6.86);draw(12.15);solo=false;draw(5.37);draw(8.67);solo=3;draw(4.13);draw(10.24);draw(12.08);draw(13.39);draw(8.2);draw(18.89);draw(20.09);draw(20.6);draw(24.65);draw(32.8);draw(34.23);draw(36.95);draw(48);draw(54.1);draw(57.1);solo=false;draw(4.66);$('#front').disabled=$('#red').disabled=$('#solo').disabled=go.disabled=false;go.textContent='기존 전장 비행 · 15초'}).catch(e=>{console.error(e);go.textContent='불러오기 실패'})
