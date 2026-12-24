@@ -1,3 +1,4 @@
+import {guard} from './guard.js'
 import breakout from './breakout.json' with {type:'json'}
 import {tumble,joints} from './tumble.js'
 import {rebirth} from './rebirth.js'
@@ -377,6 +378,8 @@ const sky=skyBattle(scene,camera,model,volcano.fx,steam,press)
 const coldPalm=model.getObjectByName('HandR'),hotPalm=red.getObjectByName('WristR')
 const coldOrigin=new V(),hotOrigin=new V()
 const spires=[];model.traverse(o=>{if(o.name.startsWith("FX_IceAge"))spires.push(o)})
+const dodgeJoints=['ThighR','ShinR','ThighL','ShinL','Torso','Skull'].map(n=>[red.getObjectByName(n),new Q()])
+let dodging=false
 const keys=breakout.names.map(n=>[red.getObjectByName(n),new Q()])
 const qa=new Q(),qb=new Q()
 let thawing=false
@@ -399,6 +402,7 @@ const resetAfterHit=joints.map(name=>{
 let struck=false
 let last=false
 return (seconds,solo,soft,battle=false,at=0)=>{
+ if(dodging){for(const [bone,q] of dodgeJoints)bone.quaternion.copy(q);dodging=false}
  if(thawing){for(const [bone,rest] of keys)bone.quaternion.copy(rest);thawing=false}
  const counter=solo===2&&battle&&at>=24.54
  if(!battle||solo!==2)rebuild(-1)
@@ -417,7 +421,7 @@ return (seconds,solo,soft,battle=false,at=0)=>{
  if(solo===4){
   const second=at>=35.5
   const local=at-(second?35.5:24)
-  const playing=local<(second?7:6.6)
+  const playing=local<(second?7:10.42)
   if(playing){
    layer.visible=duelGroup.visible=model.visible=true
    shells[0].visible=iceFloor.visible=false;light.intensity=0
@@ -427,9 +431,39 @@ return (seconds,solo,soft,battle=false,at=0)=>{
    red.position.set(second?-2.1:0,0,z)
    const cold=(second?0:5)+Math.min(4.89,Math.max(0,local-(second?.65:1.09)))
    const hot=(second?5:10)+Math.min(4.89,Math.max(0,local-(second?2:2.46)))
-   mixer.setTime(cold);redMixer.setTime(hot+5)
+   if(second){
+    mixer.setTime(cold);redMixer.setTime(hot+5)
+   }else{
+    const block=guard(at)
+    red.position.set(block.x,block.y,block.z)
+    red.rotation.z=-.29*block.slip
+    redMixer.setTime(block.clip)
+    if(block.slip>0){
+     const s=block.slip
+     dodging=true
+     for(const [bone,q] of dodgeJoints)q.copy(bone.quaternion)
+     const [thigh,knee,other,shin,chest,head]=dodgeJoints
+     thigh[0].rotateY(-.78*s);knee[0].rotateY(1.13*s)
+     other[0].rotateY(.27*s);shin[0].rotateY(.39*s)
+     chest[0].rotateX(.37*s);head[0].rotateX(-.24*s)
+    }
+    mixer.setTime(at<29.5?cold:9.41-2.48*smooth(29.6,30.33,at)+1.83*smooth(33.22,34.2,at))
+    const cast=smooth(29.77,30.53,at)-smooth(33.19,34.13,at)
+    if(cast>0){
+     for(const [bone,q] of resetAfterHit)q.copy(bone.quaternion)
+     struck=true
+     const bones=fighters[0].b
+     bones.Chest.rotateX(-.13*cast);bones.Head.rotateX(-.31*cast)
+     for(const side of [-1,1]){
+      const key=side<0?'R':'L'
+      const hand=wp(bones['Hand'+key]).lerp(new V(1.26,2.05+.07*Math.sin(8*at),side*.29),cast)
+      arm(bones,key,hand,new V(.2,-1,.6*side),new V(-.62,1,0))
+     }
+    }
+   }
    coldPalm.getWorldPosition(coldOrigin);hotPalm.getWorldPosition(hotOrigin)
-   erupt(hot%5,true);castBatch(hot%5>.22?hot:0,4)
+   if(second){erupt(hot%5,true);castBatch(hot%5>.22?hot:0,4)}
+   else{erupt(at<29?guard(at).clip-5:guard(at).clip-15,true);castBatch(0)}
   }else{layer.visible=false;light.intensity=0}
   sky(at,soft,coldOrigin,hotOrigin);return
  }

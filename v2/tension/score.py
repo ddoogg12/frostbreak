@@ -87,4 +87,7 @@ y[round(11.05*rate):round(12.62*rate)]*=np.interp(np.arange(round(12.62*rate)-ro
 mix(voice,11.43,1.32)
 mix(cut(x,19.98,.66),11.665,.34)
 mix(cut(x,18.87,.32),20.746,.76)
+# Use the existing ice fracture and thump cues at the two blocks and the first freeze.
+for at,source,d,gain in [(33.93,19.98,.51,.61),(35.36,19.98,.53,.58),(37.99,18.87,.39,.42)]:
+ mix(cut(x,source,d),at,gain)
 wavfile.write(root/'front.wav',rate,y.clip(-32767,32767).astype('int16'))

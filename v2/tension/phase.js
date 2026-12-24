@@ -7,6 +7,7 @@ export const rideTime=t=>t<17.5?t:t<19.98?17.5+(t-17.5)*.48/2.48:t<21.22?t-2:t<2
 // Keep the moving skin, shadow and garment surfaces intact during both phase changes.
 export function reactions(layer,red,bytes){
  const plume=vent(layer,bytes,waveHit)
+ if(layer.parent)layer.parent.userData.rideForFilm=plume.getRide
  const state={value:new T.Vector3()},seen=new Set()
  red.traverse(o=>{
   if(!o.isMesh||seen.has(o.material))return

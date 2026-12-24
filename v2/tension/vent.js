@@ -55,8 +55,9 @@ export function vent(layer,bytes,hit){
  const lava=fissure(layer,new Uint8Array(bytes,offset+121*plane),hit)
  const o=new T.Object3D()
  const rides=[]
+ const getRide=soft=>rides[+soft]??=solveBlast(cells,lava.drops,hit,soft)
  function draw(age,soft=false){
-  const ride=age>=4&&age<5.82?(rides[+soft]??=solveBlast(cells,lava.drops,hit,soft)):null
+  const ride=age>=4&&age<5.82?getRide(soft):null
   lava.draw(age,ride?.contacts)
   clock.value=age
   gas(age-2.62-16/18-.145)
@@ -95,5 +96,5 @@ export function vent(layer,bytes,hit){
   mesh.count=count;mesh.visible=count>0;mesh.instanceMatrix.needsUpdate=count>0
   return ride
  }
- return {clock,basalt:lava.map,map:{value:map},draw}
+ return {clock,getRide,basalt:lava.map,map:{value:map},draw}
 }

@@ -1,15 +1,18 @@
+import {filmSurface} from './film.js'
+import {waveHit} from './phase.js'
 import * as T from 'three'
 import {applyRide} from './blastRide.js'
 // A single transient colour pass. No extra scene render or readback.
 export function heatLens(renderer){
+ const film=filmSurface()
  const size=new T.Vector2(),post=new T.Scene(),eye=new T.Camera()
  const target=new T.WebGLRenderTarget(1,1,{colorSpace:T.SRGBColorSpace,depthBuffer:true})
  const spots=Array.from({length:6},()=>new T.Vector4())
  const params=new T.Vector4()
  const mat=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{
-  frame:{value:target.texture},params:{value:params},spots:{value:spots}
+  film:{value:film.map},frame:{value:target.texture},params:{value:params},spots:{value:spots}
  },vertexShader:`varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
- fragmentShader:`uniform sampler2D frame;uniform vec4 params,spots[6];varying vec2 st;
+ fragmentShader:`uniform sampler2D frame,film;uniform vec4 params,spots[6];varying vec2 st;
  void main(){
   float t=params.x,heat=params.y,aspect=params.z,gain=params.w;
   vec2 ratio=vec2(aspect,1.),p=(st-.5)*ratio;
@@ -32,20 +35,24 @@ export function heatLens(renderer){
    float life=(1.-smoothstep(.12,.69,a))*power;
    float ring=exp(-72.*abs(rad-.74*a))*exp(-10.*a);
    bend+=d*(.38*ring+.09*life*exp(-10.*rad));
-   float rough=sin(78.*d.x+sin(91.*d.y)+seed)+cos(92.*d.y+17.*d.x-seed);
-   vec2 smear=d*vec2(1.,.81+.19*cos(seed));
-   float stretch=1.+.53*sin(34.*a)*exp(-6.*a);
-   float radius=(.036+.034*power)*stretch*(.84+.14*sin(seed));
-   float edge=length(smear)*(1.+rough*.16+.063*sin(d.x*240.+seed));
-   edge=min(edge,3.8*length(d-vec2(.064*sin(seed),.071*cos(seed))));
-   float drop=1.-smoothstep(radius*.82,radius,edge);
-   float fill=drop*hot*(1.-smoothstep(.29,.64,a));
-   float core=1.-smoothstep(.08,.82,edge/radius+.51*a+.14*rough);
-   molten+=fill*mix(vec3(.037,.005,.001),vec3(1.24,.102,.002)+vec3(.43,.52,.035)*core,core);
-   ash=max(ash,fill*.97);
-   glow+=mix(vec3(.21,.48,.82),vec3(1.,.139,.006),hot)*life*(.23*ring+.2*exp(-19.*rad)+(1.-hot)*drop*.9);
+   glow+=mix(vec3(.21,.48,.82),vec3(1.,.139,.006),hot)*life*(.33*ring+.18*exp(-19.*rad));
    bend+=hot*life*.013*sin(vec2(62.,44.)*d.yx+t*21.)*exp(-9.*rad);
-
+  }
+  vec3 layer=texture2D(film,st).rgb;
+  if(layer.x>.054){
+   float temp=layer.y/max(.01,layer.x);
+   float ripple=sin(st.x*121.+cos(st.y*133.))*sin(st.y*81.+st.x*47.);
+   float body=smoothstep(.065,.22,layer.x+.044*ripple);
+   float edge=smoothstep(.12,.61,layer.x);
+   float veins=sin(st.y*174.+sin(st.x*142.))*cos(st.x*101.+st.y*114.);
+   float energy=temp*(.52+.42*edge)+.14*ripple+.103*veins;
+   float core=smoothstep(.21,1.09,energy);
+   vec3 rock=vec3(.007,.005,.006)+vec3(.065,.045,.043)*(.52+.33*ripple+.16*sin(444.*st.x));
+   vec3 lava=mix(vec3(.37,.009,.001),vec3(1.52,.39,.023),core);
+   float light=smoothstep(.24,.63,energy);
+   molten=body*(mix(rock,lava,light)+.058*abs(veins)*edge*temp);
+   ash=body;
+   bend+=.016*temp*vec2(ripple,sin(st.y*50.+t*18.));
   }
   vec2 flow=vec2(p.x,p.y-t*.53);
   vec2 ripple=sin(flow.yx*42.+sin(flow*22.+t*6.)*2.6)+.48*sin(flow*93.+t*9.);
@@ -59,7 +66,8 @@ export function heatLens(renderer){
  }`})
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),mat);quad.frustumCulled=false;post.add(quad)
  return (scene,cam,age,ride,soft)=>{
-  if(!ride||age<4||age>=5.82){renderer.render(scene,cam);return}
+  if(!ride||age<4||age>=7.3){renderer.render(scene,cam);return}
+  film.update(ride,age,cam.aspect,waveHit,soft)
   const heat=applyRide(ride,age,cam)
   const scale=soft?.32:1
   params.set(age,heat,cam.aspect,scale)

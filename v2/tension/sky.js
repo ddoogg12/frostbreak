@@ -1,7 +1,8 @@
+import {crosswind,chill} from './guard.js'
 import {volume} from './volume.js'
 import * as T from 'three'
 const V=T.Vector3,S=T.MathUtils.smoothstep, X=new V(1,0,0),Z=new V(0,0,1)
-export const hits=[[31.85,3,15,17],[33.17,-4,11,26],[34.7,1,8,36],[49.8,0,11,62]]
+export const hits=[...chill,[49.8,0,11,62]]
 // Bake an irregular, lit cloud once. Project it onto view-facing slices at different depths.
 function vapor(){
  const c=document.createElement('canvas');c.width=c.height=256
@@ -38,7 +39,7 @@ export function skyBattle(scene,cam,model,fx,steam,press){
  bird.traverse(o=>{o.visible=true;if(o.isMesh){o.material=ice;o.morphTargetInfluences.fill(0)}})
  root.add(bird)
  const {h,jaw,drip,molten,time,rain}=fx,home=h.parent
- const spear=batch(model.getObjectByName('FX_Partisan0').geometry,ice,12),meteor=batch(rain.geometry,rain.material,3)
+ const spear=batch(model.getObjectByName('FX_Partisan0').geometry,ice,12),meteor=batch(rain.geometry,rain.material.clone(),3)
  const chip=batch(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial(),600)
  const cloud=batch(new T.PlaneGeometry(),vapor(),48)
  const ring=batch(new T.TorusGeometry(1,.016,5,96),new T.MeshBasicMaterial({transparent:true,depthWrite:false}),9)
@@ -51,6 +52,15 @@ export function skyBattle(scene,cam,model,fx,steam,press){
  void main(){float k=.5+.5*sin(60.*q.x+sin(q.y*14.+time*2.)+4.*q.y+time*3.);
  gl_FragColor=vec4(col+.33*k,(.38+.53*k*k)*pow(1.-q.y,1.6));}`}),18)
  const bolt=batch(new T.BoxGeometry(),new T.MeshBasicMaterial({color:0xff1433}),144)
+ meteor.material.uniforms.time=time
+ meteor.material.vertexShader='varying float glaze;\n'+meteor.material.vertexShader.replace('p=position;', 'glaze=instanceColor.r;p=position;')
+ meteor.material.fragmentShader='varying float glaze;\n'+meteor.material.fragmentShader.replace('gl_FragColor=vec4(c,1.);', `
+  float wave=glaze*1.7-.45+p.x*.72+.068*field(p*17.)+.034*field(35.*p);
+  vec3 frost=mix(vec3(.055,.27,.49),vec3(.65,.95,1.),.47+.3*n.y+.36*rim+.09*field(p*23.));
+  frost+=vec3(.21,.53,.61)*(1.-smoothstep(.01,.064,fissure));
+  c=mix(c,frost,smoothstep(.0,.17,wave));
+  gl_FragColor=vec4(c,1.);`)
+ meteor.setColorAt(0,color.setRGB(0,0,0))
  const batches=[spear,meteor,trace,chip,cloud,ring,bolt]
  const glow=new T.PointLight(0xffce99,0,42);root.add(glow)
  const veil=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,
@@ -66,45 +76,7 @@ export function skyBattle(scene,cam,model,fx,steam,press){
   obj.position.copy(at);obj.quaternion.setFromUnitVectors(Z,d)
   put(trace,r,r,l,hot?0xff4910:0x4deaff)
  }
- function salvo(t,k,x,y,z,cold,hot){
-  const dt=k-t
-  if(dt<=0)return
-  const n=k===hits[0][0]?0:k===hits[1][0]?1:2
-  const rise=t-27.74-.14*n
-  if(t<25.9)return
-  if(dt>2.7){
-   const aspect=S(rise,0,.33),arc=S(rise,0,k-2.7-27.74-.14*n)
-   dir.set(.81,-.57,-.18).normalize()
-   p.set(x,y,z).addScaledVector(dir,-40.5)
-   p.lerp(hot,1-arc)
-   if(rise>0){
-    obj.position.copy(p);obj.rotation.set(0,0,1.52-.3*arc)
-    put(meteor,.55*aspect,.55*aspect,.55*aspect)
-   }
-   for(let j=-1;j<=1;j++){
-    dir.set(-.82,.39+j*.22,.42+j*.16).normalize()
-    p.set(x,y,z).addScaledVector(dir,-35.1).lerp(cold,1-arc)
-    const form=S(t,25.93+.11*n,26.43+.11*n)
-    p.y+=(.36+j*.62)*(1-arc)
-    p.x+=(n-1)*.79*(1-arc)
-    p.z-=.36*(1-arc)
-    obj.position.copy(p);obj.quaternion.setFromUnitVectors(Z,dir)
-    put(spear,.84*form,.84*form,1.11*form)
-   }
-   return
-  }
-  const u=(.26+.74*S(2.7-dt,0,.45))*(1-S(.12-dt,0,.12))
-  dir.set(.81,-.57,-.18).normalize()
-  p.set(x,y,z).addScaledVector(dir,-dt*15-1.26*u)
-  obj.position.copy(p);obj.quaternion.setFromUnitVectors(X,dir);put(meteor,2.7*u,2.7*u,2.7*u)
-  tail(p,dir,2.22*u,14,true)
-  for(let j=-1;j<=1;j++){
-   dir.set(-.82,.39+j*.22,.42+j*.16).normalize()
-   p.set(x,y,z).addScaledVector(dir,-dt*13-3*u)
-   obj.position.copy(p);obj.quaternion.setFromUnitVectors(Z,dir);put(spear,2.7*u,3*u,3*u)
-   tail(p,dir,.42*u,11,false)
-  }
- }
+ const defend=crosswind({obj,put,spear,meteor,trace,chip,ring,cloud,glow,bolt})
  const radiance=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
   depthWrite:false,depthTest:false,transparent:true,blending:T.AdditiveBlending,
   uniforms:{age:{value:0},strength:{value:0}},
@@ -174,10 +146,8 @@ export function skyBattle(scene,cam,model,fx,steam,press){
   jet(age,pressure,charge)
   for(const m of batches)m.count=0
   glow.intensity=0;veil.material.uniforms.alpha.value=0;time.value=t
-  for(const [k,x,y,z] of hits){
-   if(k<36)salvo(now,k,x,y,z,cold,hot)
-   burst(now-k,x,y,z,k>36,soft)
-  }
+  defend(now,cold,hot,soft)
+  burst(now-49.8,0,11,62,true,soft)
   radiance.visible=age>0&&age<3.92
   if(radiance.visible){
    const flash=S(age,3.4,3.49)*(1-S(age,3.49,3.92))

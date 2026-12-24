@@ -69,7 +69,7 @@ function draw(t){
   else if(!held||t>=16)act(Math.min(4.96,Math.max(0,t-16)),2,soft,true,elapsed)
   held=t>=13.25&&t<16
   flight(t,cam,soft);impact(t,cam,soft)
-  lens(scene,cam,t-waveHit,scene.userData.breakoutRide,soft);seek.value=elapsed;$('#stamp').textContent=elapsed.toFixed(1)+' / 62'
+  lens(scene,cam,t-waveHit,t>=waveHit+5.82&&t<waveHit+7.3?scene.userData.rideForFilm(soft):scene.userData.breakoutRide,soft);seek.value=elapsed;$('#stamp').textContent=elapsed.toFixed(1)+' / 62'
   return
  }
  skyActive=held=false;freeze(-1)
