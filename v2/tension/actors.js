@@ -1,3 +1,5 @@
+import {flight as trackFlight} from './front.js'
+import {elevation,exchange} from './rise40.js'
 import {guard} from './guard.js'
 import breakout from './breakout.json' with {type:'json'}
 import {tumble,joints} from './tumble.js'
@@ -374,6 +376,7 @@ const castBatch=(()=>{
 })()
 const preview=await technique(scene,camera,model,mixer)
 preview(-1)
+const tracking=new T.PerspectiveCamera()
 const sky=skyBattle(scene,camera,model,volcano.fx,steam,press)
 const coldPalm=model.getObjectByName('HandR'),hotPalm=red.getObjectByName('WristR')
 const coldOrigin=new V(),hotOrigin=new V()
@@ -402,6 +405,7 @@ const resetAfterHit=joints.map(name=>{
 let struck=false
 let last=false
 return (seconds,solo,soft,battle=false,at=0)=>{
+ shells[0].position.set(0,0,0);iceFloor.position.set(0,-.075,0);iceFloor.scale.setScalar(1)
  if(dodging){for(const [bone,q] of dodgeJoints)bone.quaternion.copy(q);dodging=false}
  if(thawing){for(const [bone,rest] of keys)bone.quaternion.copy(rest);thawing=false}
  const counter=solo===2&&battle&&at>=24.54
@@ -421,18 +425,39 @@ return (seconds,solo,soft,battle=false,at=0)=>{
  if(solo===4){
   const second=at>=35.5
   const local=at-(second?35.5:24)
-  const playing=local<(second?7:10.42)
-  if(playing){
+  {
    layer.visible=duelGroup.visible=model.visible=true
    shells[0].visible=iceFloor.visible=false;light.intensity=0
    volcano(-1)
    const z=second?58:0
-   model.position.set(second?3.2:1.8,0,z);model.rotation.y=-1.16
+   model.position.set(second?3.2:1.8,0,z);model.rotation.set(0,-1.16,0);red.rotation.z=0
    red.position.set(second?-2.1:0,0,z)
    const cold=(second?0:5)+Math.min(4.89,Math.max(0,local-(second?.65:1.09)))
    const hot=(second?5:10)+Math.min(4.89,Math.max(0,local-(second?2:2.46)))
-   if(second){
-    mixer.setTime(cold);redMixer.setTime(hot)
+   const final=second&&at>=51.05
+   if(final){
+    const t=exchange(at),alt=elevation(at)
+    const lift=smooth(51.05,51.66,at)
+    model.rotation.z=0
+    duel(t)
+    const dx=.5+1.14*(1-lift)
+    model.position.add(new V(dx,alt,58))
+    shells[0].position.set(dx,alt,58);shells[0].visible=true
+    redMixer.setTime(5+t)
+    red.position.set(1-model.position.x,alt,58)
+    const aim=smooth(1.16,1.8,t)-smooth(2.22,2.73,t)
+    const correction=new V(.29,alt+1.54,58.28).sub(wp(hotPalm))
+    red.position.addScaledVector(correction,aim)
+    light.position.set(.5,alt+1.52,58.28)
+    erupt(t,true)
+   }else if(second){
+    const push=smooth(49.86,50.68,at),recover=smooth(51.2,54.9,at)
+    const lean=push-recover
+    model.position.x+=1.19*push-.73*recover
+    red.position.x-=1.17*push-.7*recover
+    model.rotation.z=-.24*lean;red.rotation.z=.21*lean
+    mixer.setTime(cold*(1-recover)+.34*recover)
+    redMixer.setTime(hot*(1-recover)+5.28*recover)
    }else{
     const block=guard(at)
     red.position.set(block.x,block.y,block.z)
@@ -461,10 +486,24 @@ return (seconds,solo,soft,battle=false,at=0)=>{
      }
     }
    }
+   if(at>=33.64&&at<36.64){
+    trackFlight(at,tracking,soft)
+    const rush=smooth(33.64,36.64,at),arc=Math.sin(Math.PI*rush)
+    const chase=(tracking.position.z+6.1)*(1-rush**5)+58*rush**5
+    model.position.set(1.8+1.4*rush,3.6*arc,chase)
+    red.position.set(-2.1*rush,2.3*arc,chase)
+    red.rotation.z=-.39*arc;model.rotation.z=.35*arc
+   }
+   if(second&&(!final||at>54.53)){
+    iceFloor.visible=true;iceFloor.position.set(.5,-.02,58);iceFloor.scale.setScalar(1.52)
+    const u=iceFloor.material.uniforms
+    u.span.value=(model.position.x-.5)/1.52;u.elevation.value=Math.min(.86,Math.abs(model.position.y))
+    u.wave.value=final?5*smooth(54.74,55.32,at):6*smooth(49.83,50.89,at)
+   }
    coldPalm.getWorldPosition(coldOrigin);hotPalm.getWorldPosition(hotOrigin)
-   if(second){erupt(hot%5,true);castBatch(0)}
+   if(second){if(!final)erupt(hot%5,true);castBatch(0)}
    else{erupt(at<29?guard(at).clip-5:guard(at).clip-15,true);castBatch(0)}
-  }else{layer.visible=false;light.intensity=0}
+  }
   sky(at,soft,coldOrigin,hotOrigin);return
  }
  sky(-1,soft)

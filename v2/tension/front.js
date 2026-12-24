@@ -1,3 +1,4 @@
+import {elevation} from './rise40.js'
 import * as T from 'three'
 const S=T.MathUtils.smoothstep
 export const freezeRadius=t=>Math.max(0,t-7.04)*7.6
@@ -44,15 +45,15 @@ const path=[
  [19.44,.38,1.62,2.78,.32,1.43,.38,62,.02],
  [19.49,.29,1.36,3.48,-.91,1.43,.16,66,-.12],
  [19.54,.63,2.22,5.36,-.53,1.35,.36,76,.17],
- [19.6,2.94,3.6,5.4,8,2.7,1,86,-.27],
- [19.92,7,2.14,1.8,13,2,-1,94,-.38],
- [20.55,11.7,.82,-1,15,2.85,-5,98,.22],
- [21.22,14,3.12,-4,15,6,-9,91,.42],
- [21.95,14.4,10.25,-9,11,10,-18,88,-.32],
- [22.81,10,24,-17,4,5,-10,81,-.43],
- [23.65,6,35,-19,1,0,2,69,-.1],
- [24,3,37,-17,1,0,3,64,0],
- [25,-1,17,-8,1,2,0,86,.23],
+ [19.6,.79,1.71,4.82,.61,1.44,.26,63,.03],
+ [20.23,1.25,1.16,3.51,1.4,1.6,.15,55,-.09],
+ [20.86,-.52,1.72,3.72,-.33,1.42,.31,54,.09],
+ [21.4,-.35,1.49,2.86,0,1.54,.24,51,-.04],
+ [21.86,.23,1.68,2.91,0,1.55,.26,52,.035],
+ [22.39,.75,1.11,5.44,0,1.38,.12,67,-.16],
+ [23.18,.96,1.37,6.88,0,1.21,.21,65,.08],
+ [24,.54,2.25,4.5,.8,1.51,.18,59,0],
+ [25,.07,1.44,3.24,1.16,1.57,.21,55,.06],
  [25.83,.62,3.5,2.69,1.8,1.32,0,72,.16],
  [26.34,.36,1.71,3.75,1.35,2.04,0,63,-.06],
  [26.72,.66,1.86,3.81,.41,1.87,0,64,-.085],
@@ -72,9 +73,9 @@ const path=[
  [32.44,2.31,2.16,-.78,1.14,2.34,.1,81,-.26],
  [33.17,2.68,2.09,-3.72,.01,3.17,-.9,72,-.13],
  [33.64,1.82,2.51,-5.82,.22,2.29,.26,82,.13],
- [34.22,.49,3.75,3.2,.16,3.21,12,91,.29],
- [34.7,.12,2.54,17,1,2.75,26,95,-.25],
- [35.24,3,4,32.8,0,5,46,99,.33],
+ [34.22,.49,3.75,3.2,.16,2.7,11,66,.29],
+ [34.7,.12,2.54,17,1,4.2,24,59,-.25],
+ [35.24,3,4,32.8,0,4.53,39,59,.33],
  [36.27,1,2.5,49,3,1.6,58,78,.16],
  [37.16,2,1.32,55.6,3.24,1.56,58,57,.07],
  [37.94,1.17,1.57,56.13,3.2,1.39,58,61,-.13],
@@ -101,13 +102,15 @@ const path=[
  [49.89,0,11.9,49.8,0,11,62,72,.01],
  [50.18,-1.5,10,42.6,0,11,62,101,.28],
  [50.47,-2.46,8.1,39.1,0,12,62,94,.21],
- [50.73,-2,7,40,0,12,62,86,.09],
- [51.35,0,11,53,1,18,67,96,-.2],
- [51.93,2,21,64,2,35,73,100,-.48],
- [52.63,-1,38,72,-7,46,81,88,-.69],
- [53.48,-12,51,76,-20,34,65,77,-.34],
- [54.38,-20,55,72,-5,10,40,68,-.12],
- [55.0,-21,55,68,-2,6,32,62,0]
+ [50.73,-2,7,40,0,10,62,86,.09],
+ [51.35,0,11,53,-.8,6,62,88,-.2],
+ [51.93,6,23,64,-.5,3,59,53,-.33],
+ [52.44,5,39,69,.4,2,58,29,-.14],
+ [52.93,0,49.3,70,.5,1,58,17,.03],
+ [53.48,-2,39.5,69,.48,1,58,16,.1],
+ [54.38,-.5,10,66,.45,1.1,58,46,.03],
+ [54.75,.25,3.1,65,.5,1.28,58,56,-.04],
+ [55.0,.64,1.67,64.62,.51,1.3,58,55,0]
 ]
 const values=new Float64Array(9)
 const pathTime=t=>t<19.22?t:t<19.6?19.22+(t-19.22)*5.38/.38:t+5
@@ -127,7 +130,13 @@ export function flight(t,cam,soft){
  const duel=S(t,45.17,46.32)-S(t,49.43,49.8)
  const pull=(S(t,49.87,50.47)-S(t,50.47,51.35))*(soft?4.6:0)
  cam.position.set(x+kick*.45,y+kick,z+pull-duel*(cam.aspect<1?10:3))
- cam.lookAt(ax,ay,az);cam.rotateZ(soft?bank*.14:bank+kick*.38)
+ if(cam.aspect<1){
+  const narrow=S(1-cam.aspect,0,.57)
+  cam.position.z+=narrow*(4.9*(S(t,19.54,19.88)-S(t,24,25.71))
+   -3.75*(S(t,33.7,34.22)-S(t,36.23,36.91))+8.36*S(t,53.47,54.49))
+ }
+ const lock=S(t,50.95,51.74)
+ cam.lookAt(ax+(.5-ax)*lock-.48*S(t,53.5,54.6)-2.1*(S(t,51.15,51.57)-S(t,51.61,52.11)),ay+(elevation(t)+1.4-ay)*lock,az+(58-az)*lock);cam.rotateZ(soft?bank*.14:bank+kick*.38)
  cam.fov=Math.min(108,(soft?fov*.68+22:fov)+(cam.aspect<1?17:0));cam.updateProjectionMatrix()
 }
 export function front(scene,port,water){
@@ -146,8 +155,6 @@ export function front(scene,port,water){
  const group=new T.Group();scene.add(group)
  const shelf=new T.Mesh(new T.CylinderGeometry(4.2,3.7,1.85,19),new T.MeshStandardMaterial({color:0x6fa6ba,flatShading:true,roughness:.39}))
  shelf.position.y=-.962;shelf.scale.z=.76;group.add(shelf)
- const avalanche=new T.InstancedMesh(port.children.at(-1).geometry,port.children.at(-1).material,40)
- avalanche.frustumCulled=false;group.add(avalanche)
  const o=new T.Object3D(),tint=new T.Color()
  const rock=port.children.at(-1).geometry.clone()
  const ridges=new T.InstancedMesh(rock,port.children.at(-1).material.clone(),360)
@@ -193,23 +200,8 @@ export function front(scene,port,water){
   ridges.count=count;ridges.instanceMatrix.needsUpdate=ridges.instanceColor.needsUpdate=count>0
   }
   lastRadius=r
-  avalanche.visible=t>18.3&&t<23.2
-  if(avalanche.visible){
-   let total=0
-   for(let i=0;i<40;i++){
-    const u=t-18.35-i*.065
-    if(u<=0||u>=2.18)continue
-    const side=i%2?1:-1,h=1.1+2.1*Math.sin(i*4)**2
-    const flight=S(u,0,.98),fall=S(u,.69,2.16)
-    o.position.set(13.7+side*(6.8-5.6*flight+3*fall),.2+flight*(7+7*Math.sin(i)**2)-fall*17,-.43*i+Math.sin(i*7)*2)
-    o.scale.set(h*.6,h,h*.78).multiplyScalar(S(u,0,.24)*(1-S(u,1.68,2.18)))
-    o.rotation.set(i+u*3,5*i+u*2,side*u*4)
-    o.updateMatrix();avalanche.setMatrixAt(total++,o.matrix)
-   }
-   avalanche.count=total;avalanche.instanceMatrix.needsUpdate=true
-  }
   let n=0
-  for(let i=0;i<280&&((t>=7.04&&t<16)||t>=strike);i++){
+  for(let i=0;i<280&&((t>=7.04&&t<16)||t>=strike&&t<19.6);i++){
    const a=i*2.4,iceAge=t<16,age=iceAge?r/7.6-(i%17)*.04:t-strike-(i%57)*.042
    if(age<0||(!iceAge&&age>1.52))continue
    const d=iceAge?age*7.6:age*(3+9*Math.cos(i)**2)

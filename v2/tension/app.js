@@ -1,3 +1,4 @@
+import {fracture} from './fracture.js'
 import {riderImpact} from './riderImpact.js'
 import {heatLens} from './heatLens.js'
 import {rideTime,waveHit} from './phase.js'
@@ -32,6 +33,7 @@ const debris=blast(scene)
 const fleet=harbour(port);port.children.at(-2).scale.set(1.55,1,1.35)
 // The three ships behind the ring would intersect the collapsing shelf.
 for(const ship of port.children.slice(4,7))ship.visible=false
+const rupture=fracture(scene,port)
 const wreck=wreckage(port,scene),rider=deckRide(scene,cam,$("#rumble"))
 const dive=plunge(scene,cam)
 const oldIce=new T.Group();scene.add(oldIce)
@@ -68,16 +70,18 @@ function draw(t){
   skyActive=t>=24
   clock.value=5.6+t*.1+Math.max(0,t-7.04)*.22
   if(skyActive)act(0,4,soft,true,t)
+  else if(t>=19.6)act(3+Math.min(4.08,t-19.6),false,soft)
   else if(t<13.25)act(Math.min(14.96,10+Math.max(0,t-5)),true,soft,true,t)
   else if(!held||t>=16)act(Math.min(4.96,Math.max(0,t-16)),2,soft,true,elapsed)
   held=t>=13.25&&t<16
   flight(t,cam,soft);impact(t,cam,soft);const hotPass=scene.userData.airImpact(t,cam)
+  rupture(t,cam,soft)
   lens(scene,cam,t-waveHit,t>=waveHit+5.82&&t<waveHit+7.3?scene.userData.rideForFilm(soft):scene.userData.breakoutRide,soft,hotPass)
   const tick=Math.round(elapsed*10)
   if(tick!==stampTick||audio.paused){stampTick=tick;seek.value=elapsed;$('#stamp').textContent=elapsed.toFixed(1)+' / 62'}
   return
  }
- port.children[0].position.x=12;port.children[1].position.x=-11;stampTick=-1
+ rupture(-1,cam,soft);port.children[0].position.x=12;port.children[1].position.x=-11;stampTick=-1
  skyActive=held=false;freeze(-1)
  const red=solo===2,meteor=red&&t>=10,worldTime=Math.min(t,14.99)
  const view=red?t:0

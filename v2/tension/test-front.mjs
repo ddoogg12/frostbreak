@@ -45,7 +45,7 @@ for(const [t,x,y,z] of hits){
 }
 flight(49.8,cam,false);const start=cam.position.clone()
 flight(50.6,cam,false);assert.ok(start.z-cam.position.z>5)
-flight(53.5,cam,false);assert.ok(cam.position.y-start.y>37)
+flight(52.93,cam,false);assert.ok(cam.position.y-start.y>37)
 
 import {gunzipSync} from 'node:zlib'
 import {volume} from './volume.js'
@@ -55,7 +55,7 @@ const root=new T.Group(),fog=volume(root,Uint8Array.from(cache).buffer)
 const box=root.children[0],uniform=box.material.uniforms
 for(const age of [0,.07,.35,1,2,3.2,4.5,1,0]){
  fog(age)
- assert.equal(box.visible,age>0&&age<4.35)
+ assert.equal(box.visible,age>0&&age<1.97)
  if(!box.visible)continue
  assert.equal(uniform.b.index,uniform.a.index+1)
  for(const slot of [uniform.a,uniform.b]){

@@ -25,7 +25,7 @@ export function lightning(root){
  geometry.setAttribute('position',data);geometry.setAttribute('uv',uv);geometry.setIndex(indices)
  const opacity={value:1}
  const material=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,uniforms:{opacity},
- vertexShader:`varying float side;void main(){side=uv.x;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+ vertexShader:`varying float side;void main(){side=uv.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`varying float side;uniform float opacity;
  void main(){
  float d=abs(side),core=1.-smoothstep(.015,.106,d);
@@ -42,7 +42,8 @@ export function lightning(root){
   data.setXYZ(j,a.x-side.x,a.y-side.y,a.z);data.setXYZ(j+1,a.x+side.x,a.y+side.y,a.z)
   data.setXYZ(j+2,b.x-side.x*.86,b.y-side.y*.86,b.z);data.setXYZ(j+3,b.x+side.x*.86,b.y+side.y*.86,b.z)
  }
- return (a,x,charge,soft)=>{
+ return (a,x,charge,soft,scale=1,y=11,z=62)=>{
+  mesh.scale.setScalar(scale);mesh.position.set(x*(1-scale),y-11*scale,z-62*scale)
   mesh.visible=a>=0&&a<3.93
   if(!mesh.visible)return
   const blast=Math.max(0,a-3.45),pulse=flash(a)

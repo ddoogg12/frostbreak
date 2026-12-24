@@ -1,3 +1,4 @@
+import {elevation,exchange} from './rise40.js'
 import {contest,flash,lightning} from './clash.js'
 export {contest} from './clash.js'
 import {crosswind,chill} from './guard.js'
@@ -155,12 +156,12 @@ export function skyBattle(scene,cam,model,fx,steam,press){
     put(chip,w,.56*w,w*2.2,i%3?0x9de7ff:0xff5022)
    }
   }
-  if(f<.05)return
+  if(f<.05||age>=1.3)return
   for(let i=0;i<(big?416:128);i++){
    const angle=i*2.4,v=(big?13:7)*(1+Math.cos(37*i)**2),d=v*age
    obj.position.set(x+Math.cos(angle)*d,y+Math.sin(angle)*d-4*age*age,z+d*Math.sin(31*i))
    obj.rotation.set(i,age*6,i+age*3)
-   const w=(.023+.14*Math.sin(32*i)**6)*f*(big?1.65:1)
+   const w=(.023+.14*Math.sin(32*i)**6)*(1-S(age,.78,1.30))*f*(big?1.65:1)
    put(chip,w,w*.65,w*2.6,i%2?0xff681c:i%4?0x56ceff:0xfaffff)
   }
   veil.material.uniforms.alpha.value=(soft?.34:.71)*(1-S(age,0,.28))
@@ -210,6 +211,17 @@ export function skyBattle(scene,cam,model,fx,steam,press){
     put(chip,w,w*3,w,sgn>0?0x9ffaff:0xff7024)
    }
   }else glow.color.setHex(0xffce99)
+  if(now>=51.05){
+   const t=exchange(now)-1.8,alt=elevation(now)
+   if(t>=0&&t<.94){
+    const heat=1-S(t,.38,.94)
+    arcs(t,.5,.22*heat,soft,.157,alt+1.53,58.28)
+    radiance.visible=true;radiance.position.set(.5,alt+1.54,58.28)
+    radiance.scale.setScalar(1.8+4*S(t,.417,.54))
+    radiance.material.uniforms.age.value=t
+    radiance.material.uniforms.strength.value=heat*(soft?.58:1.14)
+   }
+  }
   veil.visible=veil.material.uniforms.alpha.value>0
   bird.visible=now>38.32&&t<37.04;eruption.visible=now>38.04&&t<37.04
   if(bird.visible||eruption.visible){
@@ -243,19 +255,6 @@ export function skyBattle(scene,cam,model,fx,steam,press){
     dir.copy(X).applyQuaternion(eruption.quaternion)
     tail(eruption.position,dir,.43*size,2.65*size,true)
     time.value=now
-   }
-  }
-  // World-space spray crossing the rising flight path, also stable when scrubbing.
-  if(t>37.63&&t<40.86){
-   for(let i=0;i<136;i++){
-    const u=i/136,age=t-37.63-1.94*u
-    if(age<0||age>1.25)continue
-    const dx=1.4*Math.sin(u*5)+Math.sin(i*8.6)*(2.3+6.6*Math.sin(i*25)**2)
-    const y=9+31*u*u+age*(4+5*Math.sin(i))-7*age*age
-    obj.position.set(dx-6*u**7+age*Math.cos(i),y,54+21*u+3*Math.cos(21*i)-age*2)
-    const w=(i%11===0?.29:.02+.048*Math.cos(i)**2)*S(age,0,.14)*(1-S(age,.84,1.25))
-    obj.rotation.set(i%11===0?age*5:.78,i*.06%1-.5,i%11===0?age*3:.13)
-    put(chip,w,w*(i%11===0?1.8:7),w*.62,i%11===0?0x3793bc:0xd9fcff)
    }
   }
   for(const m of batches){

@@ -72,7 +72,7 @@ export function volume(root,bytes,jet=false,ice=false,vent=false){
      q+=D.xzy*stepLen;
    }
    #ifdef PLUME
-   gl_FragColor=vec4(acc.rgb/max(acc.a,.001),acc.a*smoothstep(.012,.64,fade));
+   gl_FragColor=vec4(acc.rgb/max(acc.a,.001),acc.a*.52*smoothstep(.012,.64,fade));
    #elif defined(BOILOFF)
    float opacity=mix(.54,.97,smoothstep(-.17,.31,D.y));
    gl_FragColor=vec4(acc.rgb/max(acc.a,.001),acc.a*opacity);
@@ -90,9 +90,10 @@ export function volume(root,bytes,jet=false,ice=false,vent=false){
   box.visible=t>0&&t<(vent?1.92:ice?1.9:jet?3.64:4.35)
   if(!box.visible)return
   if(!jet&&!ice&&!vent){
+   if(t>=1.97){box.visible=false;return}
    const spread=T.MathUtils.smoothstep(t,.23,1.14)
    box.scale.set(23+48*spread,26+44*spread,23+54*spread)
-   box.position.set(0,13+9*T.MathUtils.smoothstep(t,.08,2.1),62-13*spread)
+   box.position.set(0,13+9*T.MathUtils.smoothstep(t,.08,2.1),62-6*spread)
   }
   if(jet){
    box.position.set(x,11,62)
@@ -114,7 +115,7 @@ export function volume(root,bytes,jet=false,ice=false,vent=false){
    b.index=a.index;a.index=i
   }
   bind(a,i);bind(b,i+1);blend.value=u-i
-  fade.value=(jet||vent||ice?1:1.12)*T.MathUtils.smoothstep(t,.03,1.1)*(1-T.MathUtils.smoothstep(t,2.8,4.35))
+  fade.value=(jet||vent||ice?1:1.12)*T.MathUtils.smoothstep(t,.03,1.1)*(1-T.MathUtils.smoothstep(t,.91,1.97))
   heat.value=.84*Math.exp(-3*t)
   if(vent){
    fade.value=(.035+1.43*T.MathUtils.smoothstep(t,.59,.98))*(1-T.MathUtils.smoothstep(t,1.49,1.91))
