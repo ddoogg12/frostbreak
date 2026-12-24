@@ -1,4 +1,4 @@
-# Frostbreak II · 공중 난타전 41
+# Frostbreak II · 빙화 반격전 42
 
 [브라우저에서 실행](https://ddoogg12.github.io/frostbreak/v2/)
 
@@ -274,3 +274,10 @@ python3 tension/sync40.py /tmp/front-v39.wav
 git show bc50365:v2/tension/front.wav > /tmp/front-v40.wav
 (cd tension && python3 sync41.py /tmp/front-v40.wav)
 ```
+
+## 42 · 빙화 반격전
+
+- 60.63초의 얼음 주먹과 63.13초의 마그마 주먹은 관객의 시야를 가로지른다. 움직임 완화 모드에서는 전방에서 지켜본다.
+- 61.22초에는 쿠잔이 아카이누의 턱을 치고, 62.38초에는 아카이누가 다시 돌진해 쿠잔의 몸통을 가격한다. 첫 타격과 마지막 격돌은 맞주먹이다.
+- Blender 4.5에서 두 GLB의 골격에 60Hz로 1초씩 피격과 회복 동작을 제작했다. 재생 중에는 기존 공격 클립에 관절 회전을 더하고 손목 위치와 팔꿈치 자세를 보정한다. 날아가는 거리는 연출용 궤적으로 정한다.
+- 재생성 명령은 v2 디렉터리 기준 `(cd tension && blender -b -t 4 -P bake42.py)`이다. 생성된 `reaction42.json`과 두 가지 화면 비율을 `node tension/test-rally.mjs`로 검사하고 `npm run build`로 묶는다.

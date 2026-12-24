@@ -3,8 +3,10 @@ import {PerspectiveCamera,Vector3} from 'three'
 import {flight} from './front.js'
 import {rally,blows,exchange,elevation} from './rise40.js'
 for(const t of blows){
- assert.equal(exchange(t),1.8)
- assert.equal(exchange(t,true),1.8)
+ if(t!==55.38)assert.equal(exchange(t),1.8)
+ else assert.ok(exchange(t)<1)
+ if(t!==54.22)assert.equal(exchange(t,true),1.8)
+ else assert.ok(exchange(t,true)<1)
  assert.ok(elevation(t)>47.4)
 }
 for(const soft of [false,true])for(const aspect of [390/844,16/9]){
@@ -22,3 +24,15 @@ for(const soft of [false,true])for(const aspect of [390/844,16/9]){
  }
  assert.equal(passes,soft?0:2)
 }
+import clips from './reaction42.json' with {type:'json'}
+import {throwback} from './reaction42.js'
+for(const clip of Object.values(clips)){
+ assert.equal(clip.frames.length,61)
+ for(const frame of clip.frames){
+  assert.equal(frame.length,4*clip.names.length)
+  for(let i=0;i<frame.length;i+=4)assert.ok(Math.abs(Math.hypot(...frame.slice(i,i+4))/32767-1)<.0001)
+ }
+}
+assert.equal(throwback(-.02),0)
+assert.ok(throwback(.47)>.99)
+assert.equal(throwback(1),0)

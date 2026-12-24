@@ -1,3 +1,4 @@
+import {reaction,throwback,drive,point,passTimes} from './reaction42.js'
 import {flight as trackFlight} from './front.js'
 import {elevation,exchange,rally} from './rise40.js'
 import {guard} from './guard.js'
@@ -402,9 +403,16 @@ const resetAfterHit=joints.map(name=>{
  const bone=fighters[0].b[name]
  return [bone,bone.quaternion.clone()]
 })
+const reactHot=reaction(red,'red'),reactCold=reaction(model,'cold')
+const skull=red.getObjectByName('Skull'),lead=fighters[0].b.HandL
+const fireArm={UpperArmR:red.getObjectByName('ArmR'),ForearmR:red.getObjectByName('ElbowR'),HandR:hotPalm}
+const armReset=Object.values(fireArm).map(b=>[b,new Q()])
+let reaching=false
 let struck=false
 let last=false
 return (seconds,solo,soft,battle=false,at=0)=>{
+ if(reaching){for(const [b,q] of armReset)b.quaternion.copy(q);reaching=false}
+ reactHot(-1);reactCold(-1)
  shells[0].rotation.z=0;shells[0].position.set(0,0,0);iceFloor.position.set(0,-.075,0);iceFloor.scale.setScalar(1)
  if(dodging){for(const [bone,q] of dodgeJoints)bone.quaternion.copy(q);dodging=false}
  if(thawing){for(const [bone,rest] of keys)bone.quaternion.copy(rest);thawing=false}
@@ -440,23 +448,46 @@ return (seconds,solo,soft,battle=false,at=0)=>{
     const lift=smooth(51.05,51.66,at)
     model.rotation.z=0
     duel(t)
-    const {x,side,recoil,age}=rally(at),rt=exchange(at,true)
-    const dx=x+1.14*(1-lift)
-    const bounce=.17*recoil*side
-    model.position.y+=bounce
-    model.rotation.z=-.24*recoil*Math.max(0,side)
+    const {i}=rally(at),rt=exchange(at,true)
+    const dx=.5+1.14*(1-lift)
     model.position.add(new V(dx,alt,58))
-    shells[0].position.set(dx,alt+bounce,58);shells[0].rotation.z=model.rotation.z
-    const pivot=model.position.x-dx
-    shells[0].position.x+=pivot*(1-Math.cos(model.rotation.z))
-    shells[0].position.y-=pivot*Math.sin(model.rotation.z);shells[0].visible=true
+    shells[0].position.set(dx,alt,58);shells[0].visible=true
     redMixer.setTime(5+rt)
-    red.rotation.z=.24*recoil*Math.max(0,-side)
-    red.position.set(2*x-model.position.x,alt-bounce,58)
-    const aim=smooth(1.16,1.8,t)-smooth(2.22,2.73,t)
-    const correction=new V(x-.21,alt+1.54,58.28).sub(wp(hotPalm))
-    red.position.addScaledVector(correction,aim)
-    light.position.set(x,alt+1.52,58.28)
+    red.position.set(1-model.position.x,alt,58)
+    const aim=smooth(1.16,1.8,rt)-smooth(2.22,2.73,rt)
+    red.position.addScaledVector(new V(.29,alt+1.54,58.28).sub(wp(hotPalm)),aim)
+    if(at>53.24&&at<56.66){
+     const jaw=at-54.22,body=at-55.38
+     const punch=drive(jaw),cross=drive(body)
+     const hotBack=throwback(jaw),coldBack=throwback(body)
+     const hook=at-passTimes[1],slip=at-passTimes[0]
+     const near=u=>smooth(-.19,0,u)-smooth(.025,.23,u)
+     const stretch=Math.max(cross,near(hook))
+     if(stretch>0){
+      for(const [b,q] of armReset)q.copy(b.quaternion)
+      reaching=true
+      const hand=wp(hotPalm),orientation=hotPalm.getWorldQuaternion(new Q())
+      const target=wp(skull).add(new V(.87,-.2,.21))
+      arm(fireArm,'R',hand.lerp(target,stretch),new V(-.2,-1,.44),X)
+      hotPalm.quaternion.copy(hotPalm.parent.getWorldQuaternion(new Q()).invert().multiply(orientation))
+     }
+     // Anchor the incoming knuckles and the resting target before applying flinch.
+     const chin=point(1,alt),ribs=point(2,alt)
+     model.position.addScaledVector(chin.clone().add(new V(.23,0,0)).sub(wp(lead)),punch)
+     red.position.addScaledVector(chin.add(new V(-.115,-.045,0)).sub(wp(skull)),punch)
+     red.position.addScaledVector(ribs.clone().add(new V(-.21,0,0)).sub(wp(hotPalm)),cross)
+     model.position.addScaledVector(ribs.add(new V(.16,-.065,0)).sub(wp(fighters[0].b.Chest)),cross)
+     model.position.addScaledVector(new V(.65-1.7*slip,alt+1.43,58.04).sub(wp(lead)),near(slip))
+     red.position.addScaledVector(new V(.28+1.7*hook,alt+1.52,57.93).sub(wp(hotPalm)),near(hook))
+     model.position.x+=2.38*coldBack-.31*throwback(jaw)
+     red.position.x-=2.13*hotBack-.3*throwback(body)
+     model.position.y+=.52*coldBack;red.position.y+=.72*hotBack
+     model.rotation.z=-.34*coldBack;red.rotation.z=.39*hotBack
+     reactCold(body);reactHot(jaw)
+     shells[0].position.set(0,0,0)
+     clad(shells[0],wp(lead),wp(fighters[0].b.ForearmL),new V(-1,0,0),1)
+    }
+    light.position.copy(point(i,alt))
     erupt(rt,true)
    }else if(second){
     const push=smooth(49.86,50.68,at),recover=smooth(51.2,54.9,at)
