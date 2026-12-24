@@ -1,3 +1,5 @@
+import {contest,flash,lightning} from './clash.js'
+export {contest} from './clash.js'
 import {crosswind,chill} from './guard.js'
 import {volume} from './volume.js'
 import * as T from 'three'
@@ -29,14 +31,23 @@ function vapor(){
 }
 export function skyBattle(scene,cam,model,fx,steam,press){
  const root=new T.Group(),obj=new T.Object3D(),color=new T.Color(),p=new V(),dir=new V(),center=new V()
- root.visible=false;scene.add(root);const fog=volume(root,steam),jet=volume(root,press,true)
+ root.visible=false;scene.add(root);const arcs=lightning(root),fog=volume(root,steam),jet=volume(root,press,true)
  function batch(geo,mat,N){
   const m=new T.InstancedMesh(geo,mat,N);m.frustumCulled=false;root.add(m)
   m.instanceMatrix.setUsage(T.DynamicDrawUsage);return m
  }
  const ice=new T.MeshStandardMaterial({color:0x5edcff,emissive:0x075688,flatShading:true,roughness:.18,metalness:.17,side:T.DoubleSide})
+ const plumage=ice.clone()
+ plumage.color.setHex(0x369fd4);plumage.emissive.setHex(0x032e50)
+ plumage.onBeforeCompile=s=>{
+  s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+   float edge=1.-abs(dot(normalize(vViewPosition),normal));
+   outgoingLight+=vec3(.37,.86,1.)*edge*edge*.57;
+   #include <opaque_fragment>
+  `)
+ }
  const bird=model.getObjectByName('FX_Pheasant').clone()
- bird.traverse(o=>{o.visible=true;if(o.isMesh){o.material=ice;o.morphTargetInfluences.fill(0)}})
+ bird.traverse(o=>{o.visible=true;if(o.isMesh){o.material=plumage;o.morphTargetInfluences.fill(0)}})
  root.add(bird)
  const {time,rain}=fx
  const eruption=fx.fist.clone()
@@ -100,7 +111,7 @@ export function skyBattle(scene,cam,model,fx,steam,press){
  function burst(age,x,y,z,big,soft){
   if(age<0||age>(big?4.6:1.27))return
   center.set(x,y,z)
-  const r=(big?24:9)*(1-Math.exp(-age*2.5)),f=1-S(age,big?2.56:.6,big?4.6:1.27)
+  const r=(big?36:9)*(1-Math.exp(-age*2.5)),f=1-S(age,big?2.56:.6,big?4.6:1.27)
   glow.position.copy(center);glow.intensity=(big?3800:760)*Math.exp(-age*5)
   if(age<.84){
    for(let j=0;j<3;j++){
@@ -109,7 +120,7 @@ export function skyBattle(scene,cam,model,fx,steam,press){
    }
    ring.material.opacity=1-S(age,.3,.84)
   }
-  if(age<.55){
+  if(!big&&age<.55){
    for(let j=0;j<12;j++){
     a.copy(center)
     for(let n=1;n<=11;n++){
@@ -121,10 +132,28 @@ export function skyBattle(scene,cam,model,fx,steam,press){
     }
    }
   }
-  for(let i=0;i<(big?0:12);i++){
-   const angle=2.4*i,d=r*(.18+.6*Math.sin(i*22)**2),size=(big?2.8:1)+r*(.45+.51*Math.cos(i*25)**2)
-   obj.position.set(x+d*Math.cos(angle),y+d*Math.sin(angle)+age*(big?4:1),z+r*.54*Math.sin(i*51))
-   obj.rotation.set(0,0,0);put(cloud,size,angle+age*.38,f*.89,age<.21?0xfff6dd:Math.cos(angle)>0?0xe0f6ff:0xffeadd)
+  for(let i=0;i<(big?(age<1.58?18:0):12);i++){
+   const angle=2.4*i,d=r*(.12+.36*Math.sin(i*22)**2),size=(big?2.8:1)+r*(.29+.24*Math.cos(i*25)**2)
+   obj.position.set(x+d*Math.cos(angle),y+d*Math.sin(angle)+age*(big?4:1),z+r*(.37*Math.sin(i*51)-.09))
+   obj.rotation.set(0,0,0);put(cloud,size,angle+age*.38,f*.41*(1-S(age,.53,1.39)),age<.21?0xfff6dd:Math.cos(angle)>0?0xe0f6ff:0xffeadd)
+  }
+  if(big&&age<1.28){
+   ring.material.opacity=.74*(1-S(age,.14,.76))
+   // Two expanding pressure fronts peel off toward the retreating eye.
+   for(let j=0;j<2;j++){
+    const t=age-.09*j
+    if(t<=0)continue
+    const size=1+t*20
+    obj.position.set(x,y,z-t*39);obj.rotation.set(.06,.04,.7*t)
+    put(ring,size,size,size,j?0x97dcff:0xfff7d4)
+   }
+   for(let i=0;i<60;i++){
+    const a=i*2.4,d=age*(5+10*Math.sin(3*i)**2)
+    obj.position.set(x+d*Math.cos(a),y+d*Math.sin(a)-age*age*5,z-age*(26+16*Math.cos(12*i)**2))
+    obj.rotation.set(a,age*4,i)
+    const w=(.035+.23*Math.cos(7*i)**4)*S(age,0,.23)
+    put(chip,w,.56*w,w*2.2,i%3?0x9de7ff:0xff5022)
+   }
   }
   if(f<.05)return
   for(let i=0;i<(big?416:128);i++){
@@ -146,7 +175,8 @@ export function skyBattle(scene,cam,model,fx,steam,press){
   fog(now-49.8)
   const age=now-46.35,pressure=contest(age),power=S(age,0,3.33)
   const surge=.5+.5*Math.cos(8*age)
-  const charge=S(age,0,.22)*(.18+.74*power+.16*surge)*(1-S(age,3.1,3.42))
+  const charge=S(age,0,.09)*(.37+.45*power+.13*surge+.23*flash(age))*(1-S(age,3.22,3.44))
+  arcs(age,pressure,charge,soft)
   jet(age,pressure,charge)
   for(const m of batches)m.count=0
   glow.intensity=0;veil.material.uniforms.alpha.value=0;time.value=t
@@ -171,16 +201,6 @@ export function skyBattle(scene,cam,model,fx,steam,press){
     put(ring,r,r,r,j===1?0xff8841:0x9ffbff)
    }
    ring.material.opacity=.26*charge
-   for(let j=0;j<9;j++){
-    a.copy(center)
-    for(let n=1;n<=12;n++){
-     const ang=j*2.4+.14*Math.sin(n*18+j+Math.floor(age*16))+.27*age
-     b.set(.37*Math.cos(n*3+j)+.17*Math.sin(age*6),Math.sin(ang),Math.cos(ang)).multiplyScalar(n*.54*charge).add(center)
-     obj.position.lerpVectors(a,b,.5);obj.quaternion.setFromUnitVectors(Z,dir.subVectors(b,a).normalize())
-     const w=.275*charge*(1-n/14)
-     put(bolt,w,w,a.distanceTo(b)+w);a.copy(b)
-    }
-   }
    for(let j=0;j<260;j++){
     const u=(age*(.9+.14*(j%7))+j*.618)%1,sgn=j%2?1:-1,ang=2.4*j+age
     const d=.54+u*charge*8
@@ -194,21 +214,21 @@ export function skyBattle(scene,cam,model,fx,steam,press){
   bird.visible=now>38.32&&t<37.04;eruption.visible=now>38.04&&t<37.04
   if(bird.visible||eruption.visible){
    const u=.15+.85*S(t,28.43,31.52),rush=S(t,34.72,36.35),shrink=1-S(t,36.81,37.04)
-   const dx=11-7.67*rush,depth=63-3*S(t,30,34.14)+2*rush
+   const reach=2.15+3.95*S(t,30,33.84),dx=1.61*reach+7.6*(1-rush),depth=63-3*S(t,30,34.14)+2*rush
    const beat=Math.sin((now-10)*4.5),lift=(1-rush)*Math.sin(t*3.2)
-   bird.position.set(pressure+dx-3*(1-S(t,32,34)),11+lift,depth);bird.scale.setScalar(2.15*u*shrink)
+   bird.position.set(pressure+dx-3*(1-S(t,32,34)),11+lift,depth);bird.scale.setScalar(reach*u*shrink)
    if(now<41.54)bird.position.lerp(cold,1-S(now,38.32,41.54))
-   bird.rotation.set(0,-2.81+1.24*S(t,31.53,34.75),.19*lift,'YXZ')
+   bird.rotation.set(0,-2.81+1.24*S(t,31.53,34.75),.19*lift+.53*S(t,31.1,34.7)+.14*beat*rush,'YXZ')
    for(let i=1;i<3;i++){
     const wing=bird.children[i]
-    wing.rotation.z=(i===1?-1:1)*(.28+.38*beat)
+    wing.rotation.z=(i===1?-1:1)*(.33+.46*beat+.28*charge)
     wing.morphTargetInfluences[3]=Math.max(0,-beat)*.83
     wing.morphTargetInfluences[4]=Math.max(0,beat)*.77
    }
-   tail(bird.position,dir.copy(Z).applyQuaternion(bird.quaternion),1.57*u*shrink,22,false)
+   tail(bird.position,dir.copy(Z).applyQuaternion(bird.quaternion),.68*reach*u*shrink,22,false)
    if(age>0){
     const squeeze=charge*(.15+.054*Math.sin(age*14))
-    bird.scale.z*=1-squeeze;bird.position.x-=3.33*squeeze
+    bird.scale.z*=1-squeeze;bird.position.x-=1.61*reach*squeeze
     bird.scale.y*=1+.26*charge
    }
    if(eruption.visible){
@@ -249,8 +269,4 @@ export function skyBattle(scene,cam,model,fx,steam,press){
  }
 }
 
-// Positive X favours magma. Keep both tips on the same moving contact plane.
-export function contest(a){
- return -2.35*S(a,0,.79)+4.43*S(a,.79,1.61)-3.37*S(a,1.61,2.32)+1.84*S(a,2.32,2.9)-.55*S(a,2.9,3.38)
-}
 import {airstrike,shardSurface} from './airstrike.js'

@@ -10,7 +10,7 @@ export function volume(root,bytes,jet=false,ice=false,vent=false){
   return {value:map,index:-1}
  }
  const a=slot(),b=slot(),fade={value:0},blend={value:0},heat={value:0}
- const m=new T.ShaderMaterial({uniforms:{a,b,fade,blend,heat,center:{value:new T.Vector3()},span:{value:new T.Vector3()}},defines:vent?{VENT:1}:ice?{BOILOFF:1}:jet?{JET:1}:{},transparent:true,side:T.BackSide,depthWrite:false,depthTest:false,
+ const m=new T.ShaderMaterial({uniforms:{a,b,fade,blend,heat,center:{value:new T.Vector3()},span:{value:new T.Vector3()}},defines:vent?{VENT:1}:ice?{BOILOFF:1}:jet?{JET:1}:{PLUME:1},transparent:true,side:T.BackSide,depthWrite:false,depthTest:false,
  vertexShader:`varying vec3 pos;
  void main(){vec4 p=modelMatrix*vec4(position,1.);pos=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
  fragmentShader:`precision highp sampler3D;
@@ -36,6 +36,8 @@ export function volume(root,bytes,jet=false,ice=false,vent=false){
    float stepLen=(end-begin)/26.;
    #elif defined(JET)
    float stepLen=(end-begin)/26.;
+   #elif defined(PLUME)
+   float stepLen=(end-begin)/25.;
    #else
    float stepLen=min(.024,(end-begin)/30.);
    #endif
@@ -49,6 +51,10 @@ export function volume(root,bytes,jet=false,ice=false,vent=false){
        float shade=clamp(.64+2.6*(rho-density(q+vec3(.016,.014,.053)))+.31*q.z,.32,1.);
        vec3 tint=mix(vec3(1.,.84,.71),vec3(.64,.91,1.),smoothstep(.19,.81,q.x));
        vec3 light=mix(tint,vec3(1.),.54)*shade+heat*vec3(.95,.51,.18);
+       #ifdef PLUME
+       float backlit=clamp(.38+5.8*(rho-density(q+vec3(.023,-.019,.044)))+.56*q.z,.15,1.);
+       light=mix(vec3(.16,.28,.39),vec3(.85,.95,1.),backlit)+heat*vec3(.94,.39,.12);
+       #endif
        #ifdef JET
        float mixSide=smoothstep(.34,.66,q.x);
        vec3 glow=mix(vec3(1.55,.29,.014),vec3(.055,.62,1.47),mixSide);
@@ -65,7 +71,9 @@ export function volume(root,bytes,jet=false,ice=false,vent=false){
      }
      q+=D.xzy*stepLen;
    }
-   #ifdef BOILOFF
+   #ifdef PLUME
+   gl_FragColor=vec4(acc.rgb/max(acc.a,.001),acc.a*smoothstep(.012,.64,fade));
+   #elif defined(BOILOFF)
    float opacity=mix(.54,.97,smoothstep(-.17,.31,D.y));
    gl_FragColor=vec4(acc.rgb/max(acc.a,.001),acc.a*opacity);
    #else
@@ -81,6 +89,11 @@ export function volume(root,bytes,jet=false,ice=false,vent=false){
  return (t,x=0,energy=0)=>{
   box.visible=t>0&&t<(vent?1.92:ice?1.9:jet?3.64:4.35)
   if(!box.visible)return
+  if(!jet&&!ice&&!vent){
+   const spread=T.MathUtils.smoothstep(t,.23,1.14)
+   box.scale.set(23+48*spread,26+44*spread,23+54*spread)
+   box.position.set(0,13+9*T.MathUtils.smoothstep(t,.08,2.1),62-13*spread)
+  }
   if(jet){
    box.position.set(x,11,62)
    box.scale.set(4.1+energy,5.6+4*energy,4+3*energy)
@@ -101,7 +114,7 @@ export function volume(root,bytes,jet=false,ice=false,vent=false){
    b.index=a.index;a.index=i
   }
   bind(a,i);bind(b,i+1);blend.value=u-i
-  fade.value=T.MathUtils.smoothstep(t,0,.16)*(1-T.MathUtils.smoothstep(t,2.8,4.35))
+  fade.value=(jet||vent||ice?1:1.12)*T.MathUtils.smoothstep(t,.03,1.1)*(1-T.MathUtils.smoothstep(t,2.8,4.35))
   heat.value=.84*Math.exp(-3*t)
   if(vent){
    fade.value=(.035+1.43*T.MathUtils.smoothstep(t,.59,.98))*(1-T.MathUtils.smoothstep(t,1.49,1.91))
