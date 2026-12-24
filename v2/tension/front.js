@@ -156,6 +156,9 @@ export function flight(t,cam,soft){
   follow=side*.29*reach+pass*1.51
   const close=S(t,52.44,52.94)-S(t,57.41,57.83)
   const left=throwback(t-54.22),right=throwback(t-55.38)
+  const pursuit=S(t,54.68,55.03)-S(t,55.06,55.36)
+  follow-=.31*pursuit
+  cam.position.z-=(cam.aspect<1?3.3:1.35)*pursuit
   const chase=right-left,track=1-S(t,55.74,56.06)
   cam.position.x+=.49*chase*track+.65*(S(t,54.79,55.31)-S(t,55.42,55.94))
   cam.position.z-=(soft?1.8:cam.aspect<1?7.2:3.21)*(left+right)*track

@@ -1,0 +1,98 @@
+// Impact poses sampled from the active V42 armatures at 61.22 and 62.38 s.
+// Rigid bodies use world axes at rest. All joint pivots are the actual rig points.
+import C from './cannon.cjs'
+import fs from 'node:fs'
+const V=C.Vec3,hz=240,dt=1/hz
+const ease=(t,a,b)=>{let u=Math.min(1,Math.max(0,(t-a)/(b-a)));return u*u*(3-2*u)}
+export function simulate(hot){
+ const rig=JSON.parse(fs.readFileSync(new URL(hot?'jaw43.json':'ribs43.json',import.meta.url)))
+ const world=new C.World(),bones=[],links=[],frames=[]
+ world.gravity.set(0,-9.81,0);world.solver.iterations=32
+ const pos=n=>new V(...rig[n][0])
+ const [hip,chest,head,arm,elbow,hand,leg,knee,foot]=hot?
+ ['Pelvis','Torso','Skull','Arm','Elbow','Wrist','Thigh','Shin','Boot']:
+ ['Hips','Chest','Head','UpperArm','Forearm','Hand','UpperLeg','LowerLeg','Foot']
+ const sign=hot?-1:1
+ function add(n,end,m,r,parent,angle){
+  const anchor=pos(n),tip=typeof end==='string'?pos(end):anchor.vadd(end)
+  const center=anchor.vadd(tip).scale(.5),dir=tip.vsub(anchor)
+  const body=new C.Body({mass:m*(hot?1.36:1),position:center,linearDamping:.42,angularDamping:.96})
+  const align=new C.Quaternion().setFromVectors(new V(0,1,0),dir.unit())
+  body.addShape(new C.Box(new V(r,Math.max(.055,dir.length()*.45),r*.92)),new V(),align)
+  body.collisionFilterMask=0
+  // Effective inertia includes resistance to rapid spin from active bracing.
+  const inertia=m*(hot?1.36:1)*.125
+  body.inertia.set(inertia,inertia,inertia);body.invInertia.set(1/inertia,1/inertia,1/inertia);body.updateInertiaWorld(true)
+  world.addBody(body);bones.push({body,n,offset:anchor.vsub(center)})
+  if(parent){
+   const joint=new C.PointToPointConstraint(parent,anchor.vsub(parent.position),body,anchor.vsub(center))
+   joint.limit=angle
+   for(const eq of joint.equations)eq.setSpookParams(2e8,5,dt)
+   world.addConstraint(joint);links.push(joint)
+  }
+  return body
+ }
+ const root=add(hip,chest,19,.13)
+ const spine=add(chest,'Neck',27,.16,root,.52)
+ const neck=add('Neck',head,3,.057,spine,.32)
+ const face=add(head,new V(0,.18,0),7,.101,neck,.38)
+ for(const s of ['R','L']){
+  const up=add(arm+s,elbow+s,4,.062,spine,1.07)
+  const fore=add(elbow+s,hand+s,2.7,.051,up,.89)
+  add(hand+s,pos(hand+s).vsub(pos(elbow+s)).unit().scale(.14),1.4,.06,fore,.42)
+  const thigh=add(leg+s,knee+s,10,.081,root,.86)
+  const shin=add(knee+s,foot+s,5,.059,thigh,.83)
+  add(foot+s,new V(-sign*.15,-.067,0),2,.055,shin,.4)
+ }
+ const struck=hot?face:spine,hit=hot?new V(.01,49.37,58):new V(.99,48.87,58)
+ const lever=hit.vsub(struck.position)
+ const mass=bones.reduce((n,b)=>n+b.body.mass,0)
+ let maxGap=0
+ for(let i=0;i<=hz;i++){
+  const t=i*dt
+  if(i%4===0){
+   const origin=root.pointToWorldFrame(bones[0].offset)
+   const row=origin.toArray().map(v=>Math.round(v*10000))
+   for(const {n,body} of bones){
+    const q=body.quaternion.mult(new C.Quaternion(...rig[n][1]))
+    row.push(...q.toArray().map(x=>Math.round(x*32767)))
+   }
+   frames.push(row)
+  }
+  if(i===hz)break
+  // Finite-duration contact pulse applied only to the struck body.
+  const pulse=ease(t+dt,0,.125)-ease(t,0,.125)
+  if(pulse>0)struck.applyImpulse(new V(sign*6.55,hot?4.1:3.45,sign*.62).scale(mass*pulse),struck.vectorToWorldFrame(lever))
+  const brake=ease(t,.24,.51),brace=ease(t,.09,.34)
+  for(const {body:b} of bones){
+   // Active flight arrest. Delay stabilising torques until the inertial response has propagated.
+   b.force.x-=brake*b.mass*7*b.velocity.x
+   b.force.y+=brake*b.mass*(9.81-6*b.velocity.y)
+   b.force.z-=brake*b.mass*6*b.velocity.z
+   const q=b.quaternion,w=b.angularVelocity,stiff=brace*(q.w<0?-1:1)*440
+   for(const a of ['x','y','z']){
+    b.torque[a]-=b.inertia[a]*(stiff*q[a]+(23+brace*5)*w[a])
+   }
+  }
+  for(const j of links){
+   const a=j.bodyA,b=j.bodyB
+   const rel=b.quaternion.mult(a.quaternion.conjugate())
+   const w=b.angularVelocity.vsub(a.angularVelocity)
+   const magnitude=2*Math.acos(Math.min(1,Math.abs(rel.w)))
+   const stiff=(rel.w<0?-1:1)*(1800+34000*Math.max(0,magnitude-j.limit)/Math.max(.01,magnitude))
+   const I=1/(a.invInertia.x+b.invInertia.x)
+   for(const k of ['x','y','z']){
+    const tau=I*(rel[k]*stiff+95*w[k])
+    a.torque[k]+=tau;b.torque[k]-=tau
+   }
+  }
+  world.step(dt)
+  for(const j of links)maxGap=Math.max(maxGap,j.bodyA.pointToWorldFrame(j.pivotA).distanceTo(j.bodyB.pointToWorldFrame(j.pivotB)))
+ }
+ return {names:bones.map(b=>b.n),frames,maxGap:+maxGap.toFixed(5)}
+}
+if(process.argv[1]?.endsWith('bake43.mjs')){
+ const data={red:simulate(true),cold:simulate(false)}
+ fs.writeFileSync('flight43.json',JSON.stringify(data))
+ for(const clip of Object.values(data))console.log(clip.maxGap,clip.frames.filter((_,i)=>i%6===0).map(f=>f.slice(0,3).map(v=>v/1e4)))
+}

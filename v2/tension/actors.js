@@ -1,3 +1,4 @@
+import {ragdoll} from './rag43.js'
 import {reaction,throwback,drive,point,passTimes} from './reaction42.js'
 import {flight as trackFlight} from './front.js'
 import {elevation,exchange,rally} from './rise40.js'
@@ -403,6 +404,7 @@ const resetAfterHit=joints.map(name=>{
  const bone=fighters[0].b[name]
  return [bone,bone.quaternion.clone()]
 })
+const hitHot=ragdoll(red,'red'),hitCold=ragdoll(model,'cold')
 const reactHot=reaction(red,'red'),reactCold=reaction(model,'cold')
 const skull=red.getObjectByName('Skull'),lead=fighters[0].b.HandL
 const fireArm={UpperArmR:red.getObjectByName('ArmR'),ForearmR:red.getObjectByName('ElbowR'),HandR:hotPalm}
@@ -411,6 +413,7 @@ let reaching=false
 let struck=false
 let last=false
 return (seconds,solo,soft,battle=false,at=0)=>{
+ hitHot(-1);hitCold(-1)
  if(reaching){for(const [b,q] of armReset)b.quaternion.copy(q);reaching=false}
  reactHot(-1);reactCold(-1)
  shells[0].rotation.z=0;shells[0].position.set(0,0,0);iceFloor.position.set(0,-.075,0);iceFloor.scale.setScalar(1)
@@ -479,13 +482,14 @@ return (seconds,solo,soft,battle=false,at=0)=>{
      model.position.addScaledVector(ribs.add(new V(.16,-.065,0)).sub(wp(fighters[0].b.Chest)),cross)
      model.position.addScaledVector(new V(.65-1.7*slip,alt+1.43,58.04).sub(wp(lead)),near(slip))
      red.position.addScaledVector(new V(.28+1.7*hook,alt+1.52,57.93).sub(wp(hotPalm)),near(hook))
-     model.position.x+=2.38*coldBack-.31*throwback(jaw)
-     red.position.x-=2.13*hotBack-.3*throwback(body)
-     model.position.y+=.52*coldBack;red.position.y+=.72*hotBack
-     model.rotation.z=-.34*coldBack;red.rotation.z=.39*hotBack
+     model.position.x-=.31*hotBack
+     red.position.x+=.3*coldBack
      reactCold(body);reactHot(jaw)
+     hitCold(body);hitHot(jaw)
      shells[0].position.set(0,0,0)
-     clad(shells[0],wp(lead),wp(fighters[0].b.ForearmL),new V(-1,0,0),1)
+     const wrist=wp(lead),fore=wp(fighters[0].b.ForearmL)
+     const axis=new V(-1,0,0).lerp(wrist.clone().sub(fore).normalize(),coldBack).normalize()
+     clad(shells[0],wrist,fore,axis,1)
     }
     light.position.copy(point(i,alt))
     erupt(rt,true)
