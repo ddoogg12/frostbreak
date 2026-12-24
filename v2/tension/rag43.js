@@ -1,18 +1,32 @@
 import {Quaternion,Vector3,MathUtils} from 'three'
-import data from './flight43.json' with {type:'json'}
+import data from './flight44.json' with {type:'json'}
 // Clip rotations are absolute in world space. Resolve parents first and leave
 // skinned bone lengths untouched. The GLB pose takes back control during recovery.
 export function ragdoll(root,key){
  const {names,frames}=data[key]
+ const other=data[key==='red'?'cold':'red']
  const bones=names.map(n=>root.getObjectByName(n))
  const saved=bones.map(()=>new Quaternion())
  const q=new Quaternion(),r=new Quaternion(),parent=new Quaternion()
  const pelvis=new Vector3(),dest=new Vector3(),next=new Vector3()
  let applied=false
- return t=>{
+ return (t,attack=-1)=>{
   if(applied){
    for(let i=0;i<bones.length;i++)bones[i].quaternion.copy(saved[i])
    applied=false
+  }
+  if(attack>=0&&attack<.3){
+   const f=attack*60,k=Math.floor(f),u=f-k
+   const w=.68*(1-MathUtils.smoothstep(attack,.062,.30))
+   applied=true
+   for(let i=0;i<bones.length;i++){
+    const bone=bones[i]
+    saved[i].copy(bone.quaternion)
+    q.fromArray(other.counter[k],4*i).normalize().slerp(r.fromArray(other.counter[k+1],4*i).normalize(),u)
+    bone.parent.getWorldQuaternion(parent)
+    bone.quaternion.slerp(parent.invert().multiply(q),w)
+   }
+   return
   }
   if(!(t>=0&&t<1))return
   const f=t*60,k=Math.floor(f),a=frames[k],b=frames[k+1],u=f-k

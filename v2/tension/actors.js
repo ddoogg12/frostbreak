@@ -1,3 +1,4 @@
+import {punch44,dent44,shield44} from './contact44.js'
 import {ragdoll} from './rag43.js'
 import {reaction,throwback,drive,point,passTimes} from './reaction42.js'
 import {flight as trackFlight} from './front.js'
@@ -398,6 +399,7 @@ function struggle(a){
  thawing=true
 }
 const phase=reactions(layer,red,flashBoil)
+const compress=dent44(red),wall=shield44(scene)
 let sim
 const rebuild=rebirth(layer,model)
 const resetAfterHit=joints.map(name=>{
@@ -409,10 +411,15 @@ const reactHot=reaction(red,'red'),reactCold=reaction(model,'cold')
 const skull=red.getObjectByName('Skull'),lead=fighters[0].b.HandL
 const fireArm={UpperArmR:red.getObjectByName('ArmR'),ForearmR:red.getObjectByName('ElbowR'),HandR:hotPalm}
 const armReset=Object.values(fireArm).map(b=>[b,new Q()])
+let turned=false
+const savedHead=new Q()
 let reaching=false
 let struck=false
 let last=false
 return (seconds,solo,soft,battle=false,at=0)=>{
+ wall(battle&&solo===2?at:-1);compress(-1)
+ red.scale.setScalar(1)
+ if(turned){skull.quaternion.copy(savedHead);turned=false}
  hitHot(-1);hitCold(-1)
  if(reaching){for(const [b,q] of armReset)b.quaternion.copy(q);reaching=false}
  reactHot(-1);reactCold(-1)
@@ -476,7 +483,7 @@ return (seconds,solo,soft,battle=false,at=0)=>{
      }
      // Anchor the incoming knuckles and the resting target before applying flinch.
      const chin=point(1,alt),ribs=point(2,alt)
-     model.position.addScaledVector(chin.clone().add(new V(.23,0,0)).sub(wp(lead)),punch)
+     model.position.addScaledVector(chin.clone().add(new V(.213,-.052,.029)).sub(wp(lead)),punch)
      red.position.addScaledVector(chin.add(new V(-.115,-.045,0)).sub(wp(skull)),punch)
      red.position.addScaledVector(ribs.clone().add(new V(-.21,0,0)).sub(wp(hotPalm)),cross)
      model.position.addScaledVector(ribs.add(new V(.16,-.065,0)).sub(wp(fighters[0].b.Chest)),cross)
@@ -485,11 +492,18 @@ return (seconds,solo,soft,battle=false,at=0)=>{
      model.position.x-=.31*hotBack
      red.position.x+=.3*coldBack
      reactCold(body);reactHot(jaw)
-     hitCold(body);hitHot(jaw)
+     hitCold(body,jaw);hitHot(jaw,body)
+     const watch=smooth(-.44,-.12,jaw)-smooth(.02,.16,jaw)
+     if(watch>0){
+      savedHead.copy(skull.quaternion);turned=true
+      const parent=skull.parent.getWorldQuaternion(new Q())
+      skull.quaternion.premultiply(parent.clone().invert().multiply(new Q().setFromAxisAngle(Y,1.12*watch)).multiply(parent))
+     }
+     compress(at)
      shells[0].position.set(0,0,0)
      const wrist=wp(lead),fore=wp(fighters[0].b.ForearmL)
      const axis=new V(-1,0,0).lerp(wrist.clone().sub(fore).normalize(),coldBack).normalize()
-     clad(shells[0],wrist,fore,axis,1)
+     clad(shells[0],wrist,fore,axis,1-.21*watch)
     }
     light.position.copy(point(i,alt))
     erupt(rt,true)
@@ -501,6 +515,18 @@ return (seconds,solo,soft,battle=false,at=0)=>{
     model.rotation.z=-.24*lean;red.rotation.z=.21*lean
     mixer.setTime(cold*(1-recover)+.34*recover)
     redMixer.setTime(hot*(1-recover)+5.28*recover)
+    if(at>39.63&&at<50.94){
+     const {load,drive:push,x,y,z}=punch44(at)
+     redMixer.setTime(hot+(6.18+.64*push-hot)*load)
+     red.scale.setScalar(1+3.62*load)
+     red.rotation.z+=load*(.23-.38*push)
+     for(const [b,q] of armReset)q.copy(b.quaternion)
+     reaching=true
+     const start=wp(fireArm.UpperArmR),hand=wp(hotPalm)
+     const dest=start.add(new V(.35+.43*push,.26-.3*push,.4-.34*push).multiplyScalar(red.scale.x))
+     arm(fireArm,'R',hand.lerp(dest,load),new V(-.12,-.95,.4),X)
+     red.position.addScaledVector(new V(x,y,z).sub(wp(hotPalm)),load)
+    }
    }else{
     const block=guard(at)
     red.position.set(block.x,block.y,block.z)
@@ -561,7 +587,7 @@ return (seconds,solo,soft,battle=false,at=0)=>{
   if(battle){
    const age=seconds+16-punchHit
    const rise=smooth(22.02,23.36,at),cast=smooth(23.46,24.14,at)-smooth(24.89,25.83,at)
-   const brace=smooth(1.18,1.76,seconds)
+   const brace=smooth(1.08,1.52,seconds)
    model.visible=true
    model.position.set(1.22+.16*rise,0,.42+.16*rise)
    model.rotation.set(0,-1.31-.14*rise,0,'XYZ')

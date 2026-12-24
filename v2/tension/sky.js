@@ -1,3 +1,4 @@
+import {punch44} from './contact44.js'
 import {point} from './reaction42.js'
 import {elevation,rally,blows} from './rise40.js'
 import {contest,flash,lightning} from './clash.js'
@@ -217,20 +218,20 @@ export function skyBattle(scene,cam,model,fx,steam,press){
    const big=i===3,{x,y,z}=point(i,alt)
    if(dt>=0&&dt<(big?.86:.49)){
     const heat=1-S(dt,big?.39:.074,big?.86:.49)
-    arcs(dt*2.1,x,.46*heat,soft,(big?.234:side?.11:.18)*heat,y,z)
+    if(i!==1||dt>.085)arcs((dt-(i===1?.085:0))*2.1,x,.46*heat,soft,(big?.234:side?.11:.18)*heat,y,z)
     radiance.visible=true;radiance.position.set(x,y,z)
     radiance.scale.setScalar((big?3:1.7)+2*dt)
     radiance.material.uniforms.age.value=dt
-    radiance.material.uniforms.strength.value=heat*(soft?.42:side?.5:1.04)
+    radiance.material.uniforms.strength.value=heat*(i===1?.09:soft?.42:side?.22:1.04)
     const radius=.06+(big?6:3)*(1-Math.exp(-dt*6))
-    ring.material.opacity=.49*heat
+    ring.material.opacity=(i===1?.14:.49)*heat
     obj.position.set(x,y,z);obj.rotation.set(.5,1.03,.3*i)
     put(ring,radius,radius,radius,0xff634a)
    }
    // Analytic scatter. Reuse the meteor instance buffer, including on seeks.
    for(let k=0;k<4;k++){
     const u=now-blows[k]
-    if(u<0||u>.88)continue
+    if(u<0||u>.88||(k===1&&u<.078))continue
     const {y:baseY,x:origin,z:baseZ}=point(k,elevation(blows[k])),power=k===3?1.36:1
     for(let j=0;j<(k===3?170:102);j++){
      const a=j*2.4+k,hot=j%2,d=u*power*(2+6*Math.sin(17*j)**2)
@@ -263,16 +264,11 @@ export function skyBattle(scene,cam,model,fx,steam,press){
     bird.scale.y*=1+.26*charge
    }
    if(eruption.visible){
-    // Keep the knuckles on the moving contact plane as the fist compresses.
-    const form=S(now,38.04,39.55),launch=S(now,39.44,41.69)
-    const size=(.18+1.39*form+7.85*launch+1.22*rush)*shrink
-    const sx=size*(1-charge*(.18+.05*Math.sin(age*14)))
-    eruption.scale.set(sx,size*(1+.15*charge),size)
-    eruption.position.set(pressure-6*(1-rush)-1.335*sx,11-lift,depth)
-    if(launch<1)eruption.position.lerp(hot,1-launch)
-    eruption.rotation.set(-1.38+.07*beat,-1.25*(1-S(t,31.27,34.38)),.07*lift,'YXZ')
-    dir.copy(X).applyQuaternion(eruption.quaternion)
-    tail(eruption.position,dir,.43*size,2.65*size,true)
+    const {sx,radius,drive}=punch44(now)
+    eruption.scale.set(sx,radius*(1+.1*charge),radius)
+    eruption.rotation.set(-.69-.71*drive,0,0,'YXZ')
+    // The gauntlet follows the actual skinned wrist through charge, punch and recoil.
+    eruption.position.copy(hot);eruption.position.x-=.035*sx
     time.value=now
    }
   }
