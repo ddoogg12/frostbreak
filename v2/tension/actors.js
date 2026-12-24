@@ -403,7 +403,7 @@ return (seconds,solo,soft,battle=false,at=0)=>{
  const counter=solo===2&&battle&&at>=24.54
  if(!battle||solo!==2)rebuild(-1)
  if(solo===2){red.position.x=0;red.rotation.z=0}
- phase(counter?waveHit+at-24.54:solo===true&&battle?at:solo===2&&battle?16+seconds:-1,solo===true&&battle)
+ scene.userData.breakoutRide=phase(counter?waveHit+at-24.54:solo===true&&battle?at:solo===2&&battle?16+seconds:-1,solo===true&&battle,soft)
  if(struck){
   for(const [bone,q] of resetAfterHit)bone.quaternion.copy(q)
   struck=false

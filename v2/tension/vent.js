@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {fissure} from './fissure.js'
 import {volume} from './volume.js'
+import {solveBlast} from './blastRide.js'
 import {flight} from './front.js'
 const S=T.MathUtils.smoothstep,offset=17*48**3,plane=32*32*3
 export function shellGrid(data){
@@ -53,28 +54,38 @@ export function vent(layer,bytes,hit){
  mesh.frustumCulled=false;layer.add(mesh);mesh.visible=false
  const lava=fissure(layer,new Uint8Array(bytes,offset+121*plane),hit)
  const o=new T.Object3D()
- function draw(age){
-  lava.draw(age)
+ const rides=[]
+ function draw(age,soft=false){
+  const ride=age>=4&&age<5.82?(rides[+soft]??=solveBlast(cells,lava.drops,hit,soft)):null
+  lava.draw(age,ride?.contacts)
   clock.value=age
   gas(age-2.62-16/18-.145)
   cloud.value=S(age,4.24,4.55)-S(age,5.02,5.39)
   mesh.visible=age>0&&age<5.54
-  if(!mesh.visible)return
+  if(!mesh.visible)return ride
   const row=plane*Math.max(0,Math.min(81,Math.floor(age*20)))
   let count=0
-  for(const {start,speed,pixel,delay,i} of cells){
+  for(const cell of cells){
+   const {start,speed,pixel,delay,i}=cell
    const t=Math.max(0,age-delay),frozen=1-grid[row+pixel]/255
    const size=(.038+.098*Math.sin(i)**2)*Math.cbrt(frozen)*S(age-start.y*.18,0,.19)*(1-S(t,.86,1.31))*(1-.95*S(start.y,1.41,1.63)*(1-S(t,0,.21)))
    if(size<.002)continue
-   o.position.copy(start).addScaledVector(speed,t);o.position.y-=4.905*t*t
+   const impact=ride?.contacts.get(cell)
+   if(impact&&age>=impact.age){
+    const u=age-impact.age
+    o.position.copy(impact.x).addScaledVector(impact.v,u);o.position.y-=4.905*u*u
+   }else{
+    o.position.copy(start).addScaledVector(speed,t);o.position.y-=4.905*t*t
+   }
    o.rotation.set(.26+8*t,i*2.4+3*t,Math.cos(i)*.45+6*t)
    o.scale.set(size*.74,size*1.92,size);o.updateMatrix();mesh.setMatrixAt(count++,o.matrix)
    if(t>0&&size>.014){
+    const x=o.position.x,y=o.position.y,z=o.position.z
     for(const side of [-1,1]){
-     o.position.copy(start).addScaledVector(speed,t)
+     o.position.set(x,y,z)
      o.position.x+=side*.87*t*Math.sin(i)
      o.position.z+=side*1.5*t*Math.cos(3*i)
-     o.position.y+=side*.92*t*Math.cos(i)-4.905*t*t
+     o.position.y+=side*.92*t*Math.cos(i)
      o.rotation.set(i*3+t*15,side*11*t,i)
      o.scale.set(size*.33,size*.47,size*.2)
      o.updateMatrix();mesh.setMatrixAt(count++,o.matrix)
@@ -82,6 +93,7 @@ export function vent(layer,bytes,hit){
    }
   }
   mesh.count=count;mesh.visible=count>0;mesh.instanceMatrix.needsUpdate=count>0
+  return ride
  }
  return {clock,basalt:lava.map,map:{value:map},draw}
 }

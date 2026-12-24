@@ -67,7 +67,7 @@ export function reactions(layer,red,bytes){
  layer.add(shards);shards.frustumCulled=false
  const ring=new T.Mesh(new T.TorusGeometry(1,.026,6,64),new T.MeshBasicMaterial({color:0xffd18a,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
  ring.rotation.y=1.12;layer.add(ring)
- return (t,long=false)=>{
+ return (t,long=false,soft=false)=>{
   const hit=t-punchHit
   ring.visible=hit>=0&&hit<.126
   if(ring.visible){
@@ -77,9 +77,9 @@ export function reactions(layer,red,bytes){
   }
   const age=t-waveHit,a=!long?age:age<.65?age:age<2.45?.65+(age-.65)*.12:age<4.12?.866+(age-2.45)*.31:1.3837+(age-4.12)*.75,ice=S(a,0,.48)-S(a,1.08,1.92),magma=S(a,.9,1.74)-S(a,1.95,2.53)
   state.value.set(ice,magma,Math.max(0,a-.85)*5)
-  plume.draw(long?age:-1)
+  const ride=plume.draw(long?age:-1,soft)
   shards.visible=!long&&a>0&&a<2.53
-  if(!shards.visible)return
+  if(!shards.visible)return ride
   for(let i=0;i<130;i++){
    const y=.04+1.91*(i/130),b=i*2.4,r=(.25)+.15*Math.sin(i*17)**2
    const lift=S(a-.18*y,0,.16),u=Math.max(0,a-1.23-.37*Math.sin(i*32)**2)

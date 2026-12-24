@@ -59,14 +59,30 @@ export function fissure(layer,field,hit){
  const mesh=new T.InstancedMesh(geo,mat,drops.length*3)
  mesh.frustumCulled=false;mesh.renderOrder=7;mesh.visible=false;layer.add(mesh)
  const o=new T.Object3D(),up=new V(0,1,0),dir=new V()
- function draw(age){
+ function draw(age,contacts){
   mesh.visible=age>4&&age<5.53
   if(!mesh.visible)return
   mat.uniforms.age.value=age-4.1
   let n=0
-  for(const {start,speed,delay,size,i} of drops){
+  for(const drop of drops){
+   const {start,speed,delay,size,i}=drop
    const u=age-delay
    if(u<=0||u>1.2)continue
+   const hit=contacts?.get(drop)
+   if(hit&&age>=hit.age){
+    const t=age-hit.age
+    if(t>.36)continue
+    // The leading bead flattens on impact and sheds two tangential droplets.
+    for(let j=-1;j<=1;j++){
+     const r=size*(j===0?.79:.42)*(1-S(t,.04,.36))
+     o.position.copy(hit.x).addScaledVector(hit.v,t)
+     o.position.x+=j*3.1*t;o.position.y+=t*(j*1.3-4.905*t)
+     o.quaternion.setFromUnitVectors(up,hit.normal)
+     o.scale.set(r*1.58,r*(.35+1.82*t),r*1.3)
+     o.updateMatrix();mesh.setMatrixAt(n++,o.matrix)
+    }
+    continue
+   }
    const speedScale=1+Math.min(2.4,speed.length()*.13)
    for(let j=0;j<3;j++){
     const t=u-j*.015
@@ -84,5 +100,5 @@ export function fissure(layer,field,hit){
   }
   mesh.count=n;mesh.visible=n>0;mesh.instanceMatrix.needsUpdate=n>0
  }
- return {map:{value:map},draw}
+ return {map:{value:map},draw,drops}
 }
