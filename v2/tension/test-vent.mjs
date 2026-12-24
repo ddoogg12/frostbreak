@@ -14,7 +14,9 @@ const melt=t=>{
 }
 assert.ok(melt(0)===0&&melt(2)<.1&&melt(3)<melt(3.5)&&melt(3.5)<melt(4)&&melt(4)<.95)
 const counts=Array.from({length:17},(_,i)=>new Uint8Array(bytes,48**3*i,48**3).filter(x=>x>31).length)
-assert.ok(counts[6]>counts[0]&&counts[11]>counts[6]&&counts[16]<counts[11])
+// V32 vents earlier. Require growth, a strong peak at the shout, then dissipation.
+const peak=Math.max(...counts)
+assert.ok(counts[6]>counts[0]&&peak>25000&&counts.indexOf(peak)>=6&&counts.indexOf(peak)<=12&&counts[16]<.1*peak)
 const cam=new T.PerspectiveCamera(),p=new T.Vector3()
 const near=[]
 for(const {start,speed,delay,solid} of cells){

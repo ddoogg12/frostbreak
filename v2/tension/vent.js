@@ -1,10 +1,11 @@
 import * as T from 'three'
+import {fissure} from './fissure.js'
 import {volume} from './volume.js'
 import {flight} from './front.js'
 const S=T.MathUtils.smoothstep,offset=17*48**3,plane=32*32*3
 export function shellGrid(data){
- if(data.byteLength!==offset+121*plane)throw Error('Invalid breakout cache')
- return new Uint8Array(data,offset)
+ if(data.byteLength!==offset+121*(plane+4096))throw Error('Invalid breakout cache')
+ return new Uint8Array(data,offset,121*plane)
 }
 export function debris(grid,hit){
  const result=[],eye=new T.PerspectiveCamera(),p=new T.Vector3()
@@ -50,8 +51,10 @@ export function vent(layer,bytes,hit){
  }
  mesh.renderOrder=6
  mesh.frustumCulled=false;layer.add(mesh);mesh.visible=false
+ const lava=fissure(layer,new Uint8Array(bytes,offset+121*plane),hit)
  const o=new T.Object3D()
  function draw(age){
+  lava.draw(age)
   clock.value=age
   gas(age-2.62-16/18-.145)
   cloud.value=S(age,4.24,4.55)-S(age,5.02,5.39)
@@ -80,5 +83,5 @@ export function vent(layer,bytes,hit){
   }
   mesh.count=count;mesh.visible=count>0;mesh.instanceMatrix.needsUpdate=count>0
  }
- return {clock,map:{value:map},draw}
+ return {clock,basalt:lava.map,map:{value:map},draw}
 }

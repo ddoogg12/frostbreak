@@ -15,10 +15,10 @@ export function reactions(layer,red,bytes){
   m.customProgramCacheKey=()=>tag+'-freeze27'
   m.onBeforeCompile=function(s,r){
    compile.call(this,s,r)
-   s.uniforms.response=state;s.uniforms.shell=plume.map;s.uniforms.thermalAge=plume.clock
+   s.uniforms.response=state;s.uniforms.shell=plume.map;s.uniforms.basalt=plume.basalt;s.uniforms.thermalAge=plume.clock
    s.vertexShader='varying vec3 phasePoint;\n'+s.vertexShader.replace('#include <project_vertex>',`phasePoint=(modelMatrix*vec4(transformed,1.)).xyz;
     #include <project_vertex>`)
-   s.fragmentShader='varying vec3 phasePoint;uniform vec3 response;uniform sampler2D shell;uniform float thermalAge;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+   s.fragmentShader='varying vec3 phasePoint;uniform vec3 response;uniform sampler2D shell,basalt;uniform float thermalAge;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
     if(response.x+response.y>0.){
      vec3 u=phasePoint*vec3(10.,7.,9.);
      float f=sin(u.x+sin(u.y)*1.4+response.z)*cos(u.z+u.y)+.37*sin(3.1*u.z+u.x*2.3);
@@ -28,11 +28,12 @@ export function reactions(layer,red,bytes){
      float cover=smoothstep(phasePoint.y-.2,phasePoint.y+.15,2.8*response.x-.36+f*.13);
      float cell=abs(fract(dot(floor(phasePoint*9.),vec3(.373,.731,.591)))-.5);
      float heat=smoothstep(.0,.25,response.y)*smoothstep(.02,.75,response.y-.54*lines-.12*cell+.14*(1.-abs(phasePoint.y-1.35)));
-     float film=0.;
+     float film=0.;vec4 crust=vec4(0.);
      if(thermalAge>0.){
       float frame=clamp(20.*thermalAge,0.,119.99);
       vec2 uv=vec2(atan(phasePoint.z,phasePoint.x+1.16)/6.2831853,(floor(frame)+clamp(phasePoint.y/2.12,.016,.984))/121.);
       vec3 field=mix(texture2D(shell,uv).rgb,texture2D(shell,uv+vec2(0.,1./121.)).rgb,fract(frame));
+      crust=mix(texture2D(basalt,uv),texture2D(basalt,uv+vec2(0.,1./121.)),fract(frame));
       film=4.*field.x*(1.-field.x);
       cover*=1.-field.x;
       heat=smoothstep(.1,.87,field.y)*smoothstep(.02,.86,field.x+.24*field.y-.19*lines)*(1.-smoothstep(4.77,5.64,thermalAge));
@@ -43,6 +44,18 @@ export function reactions(layer,red,bytes){
      outgoingLight=mix(outgoingLight,frost,.73*cover);
      vec3 rock=mix(vec3(.036,.003,.001),vec3(1.52,.047,.002),1.-smoothstep(.04,.72,lines));
      rock+=vec3(1.6,.74,.08)*(1.-smoothstep(.015,.17,lines));
+     if(thermalAge>0.){
+      float damage=crust.g;
+      float seam=abs(lines+.042*sin(dot(u,vec3(7.,1.,4.))+response.z));
+      float opening=1.-smoothstep(.014+.13*damage,.04+.26*damage,seam);
+      float shellWeight=smoothstep(.06,.68,crust.r)*(1.-damage*.84);
+      vec3 charcoal=vec3(.008,.006,.008)+vec3(.038,.03,.024)*(.48+.29*f+.62*rim);
+      float press=crust.b;
+      vec3 hot=vec3(1.74,.075,.002)+vec3(.4,.57,.07)*(press+.47*damage)*opening;
+      rock=mix(rock,mix(charcoal,hot,opening*(.26+.74*press+.4*damage)),shellWeight);
+      rock+=opening*vec3(.77,.24,.016)*damage*(1.-smoothstep(4.26,4.82,thermalAge));
+      heat=max(heat,shellWeight*smoothstep(.13,.73,thermalAge-2.15));
+     }
      outgoingLight=mix(outgoingLight,rock,heat*(1.-.41*smoothstep(1.64,1.85,phasePoint.y)));
      outgoingLight+=film*vec3(.17,.51,.63)*(.28+rim);
     }

@@ -88,11 +88,12 @@ export function volume(root,bytes,jet=false,ice=false,vent=false){
    box.scale.setScalar(16)
   }
   if(vent){
-   box.position.set(-.62,1.63,.83)
-   box.scale.setScalar(6)
+   const expansion=1+.62*T.MathUtils.smoothstep(t,.62,1.12)
+   box.position.set(-1.16+.54*expansion,1.63,.83*expansion)
+   box.scale.set(6*expansion,6,6*expansion)
   }
   m.uniforms.center.value.copy(box.position);m.uniforms.span.value.copy(box.scale)
-  const u=vent?Math.min(15.999,t*9):ice?Math.min(12.999,7.1*t):jet?Math.min(16.999,t*4.9):Math.min(12.999,4.7*t+2.7*(1-Math.exp(-5*t))),i=Math.floor(u)
+  const u=vent?Math.min(15.999,t*7.65):ice?Math.min(12.999,7.1*t):jet?Math.min(16.999,t*4.9):Math.min(12.999,4.7*t+2.7*(1-Math.exp(-5*t))),i=Math.floor(u)
   if(b.index===i){
    const prev=a.value;a.value=b.value;b.value=prev
    b.index=a.index;a.index=i
@@ -101,7 +102,7 @@ export function volume(root,bytes,jet=false,ice=false,vent=false){
   fade.value=T.MathUtils.smoothstep(t,0,.16)*(1-T.MathUtils.smoothstep(t,2.8,4.35))
   heat.value=.84*Math.exp(-3*t)
   if(vent){
-   fade.value=(.044+.87*T.MathUtils.smoothstep(t,.59,.98))*(1-T.MathUtils.smoothstep(t,1.49,1.91))
+   fade.value=(.035+1.43*T.MathUtils.smoothstep(t,.59,.98))*(1-T.MathUtils.smoothstep(t,1.49,1.91))
    heat.value=.14*Math.exp(-Math.abs(t-.63)*4)
   }
   if(ice){
