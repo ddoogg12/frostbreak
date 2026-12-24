@@ -1,3 +1,4 @@
+import {finaleCamera} from './encore45.js'
 import {throwback} from './reaction42.js'
 import {elevation,rally} from './rise40.js'
 import * as T from 'three'
@@ -128,6 +129,7 @@ const values=new Float64Array(9)
 const pathTime=t=>t<19.22?t:t<19.6?19.22+(t-19.22)*5.38/.38:t+5
 for(const row of path)row[0]=pathTime(row[0])
 export function flight(t,cam,soft){
+ if(t>=59)return finaleCamera(t-59,cam,soft)
  const sceneTime=t
  t=pathTime(t)
  let i=0

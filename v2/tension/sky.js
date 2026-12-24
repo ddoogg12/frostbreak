@@ -1,3 +1,4 @@
+import {finaleFX} from './encore45.js'
 import {punch44} from './contact44.js'
 import {point} from './reaction42.js'
 import {elevation,rally,blows} from './rise40.js'
@@ -168,6 +169,9 @@ export function skyBattle(scene,cam,model,fx,steam,press){
   }
   veil.material.uniforms.alpha.value=(soft?.34:.71)*(1-S(age,0,.28))
  }
+ const cuff=batch(new T.IcosahedronGeometry(1,0),plumage,126)
+ batches.push(cuff)
+ const encore=finaleFX({cuff,obj,put,chip,ring,spear,cloud,glow,eruption,arcs,radiance})
  return (now,soft,cold,hot)=>{
   const t=now-10-Math.min(3,Math.max(0,now-46.35))
   if(now<24){
@@ -272,6 +276,7 @@ export function skyBattle(scene,cam,model,fx,steam,press){
     time.value=now
    }
   }
+  if(now>=59)encore(now-59,hot,cold,soft)
   for(const m of batches){
    m.visible=m.count>0
    if(m.visible){

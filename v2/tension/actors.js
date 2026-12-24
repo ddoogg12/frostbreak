@@ -1,3 +1,4 @@
+import {pose45} from './encore45.js'
 import {punch44,dent44,shield44} from './contact44.js'
 import {ragdoll} from './rag43.js'
 import {reaction,throwback,drive,point,passTimes} from './reaction42.js'
@@ -453,7 +454,44 @@ return (seconds,solo,soft,battle=false,at=0)=>{
    const cold=(second?0:5)+Math.min(4.89,Math.max(0,local-(second?.65:1.09)))
    const hot=(second?5:10)+Math.min(4.89,Math.max(0,local-(second?2:2.46)))
    const final=second&&at>=51.05
-   if(final){
+   if(at>=59){
+    const u=at-59,p=pose45(u)
+    model.rotation.z=0
+    duel(p.ice)
+    model.position.set(p.cx,p.cy-.065, p.cz)
+    model.rotation.z=p.dodge
+    const b=fighters[0].b
+    redMixer.setTime(5+p.fire)
+    red.rotation.z=p.lean
+    red.position.set(p.rx,p.ry,p.rz)
+    reactHot(u-6.23)
+    const w=wp(lead)
+    const strike=p.hook*(1-smooth(6.28,6.57,u))+p.lock*(1-p.end)
+    if(strike>0){
+     const goal=new V(.73+p.thrust,1.54,58.28)
+     if(p.hook)goal.copy(wp(skull)).add(new V(.34,-.15,.01))
+     model.position.addScaledVector(goal.sub(w),strike)
+    }
+    shells[0].visible=true
+    const axis=new V(-1,.57*p.hook,0).normalize()
+    clad(shells[0],wp(lead),wp(b.ForearmL),axis,1+.58*p.hook+.36*p.lock)
+    redMixer.setTime(5+p.fire)
+    red.rotation.z=p.lean
+    red.position.set(p.rx,p.ry,p.rz)
+    for(const [bone,q] of armReset)q.copy(bone.quaternion)
+    reaching=true
+    const start=wp(fireArm.UpperArmR),hand=wp(hotPalm)
+    const target=start.add(new V(.39+.38*(p.block+p.rush+p.lock),.09+p.tilt-.43*p.rush-.17*p.air,.21))
+    const orientation=hotPalm.getWorldQuaternion(new Q())
+    const bend=p.enter
+    arm(fireArm,'R',hand.lerp(target,bend),new V(-.1,-1,.43),X)
+    for(const [bone,q] of armReset)bone.quaternion.slerp(q,1-bend)
+    hotPalm.quaternion.copy(hotPalm.parent.getWorldQuaternion(new Q()).invert().multiply(orientation))
+    const exert=p.lock*(1-p.end)
+    if(exert)red.position.addScaledVector(new V(.14+p.thrust,1.54,58.28).sub(wp(hotPalm)),exert)
+    erupt(p.fire,true)
+    light.intensity=0
+   }else if(final){
     const t=exchange(at),alt=elevation(at)
     const lift=smooth(51.05,51.66,at)
     model.rotation.z=0
@@ -563,13 +601,13 @@ return (seconds,solo,soft,battle=false,at=0)=>{
     red.position.set(-2.1*rush,2.3*arc,chase)
     red.rotation.z=-.39*arc;model.rotation.z=.35*arc
    }
-   if(second&&(!final||at>58.53)){
+   if(second&&(!final||at>58.53)&&!(at>65.23&&at<67.99)){
     iceFloor.visible=true;iceFloor.position.set(.5,-.02,58);iceFloor.scale.setScalar(1.52)
     const u=iceFloor.material.uniforms
     u.span.value=(model.position.x-.5)/1.52;u.elevation.value=Math.min(.86,Math.abs(model.position.y))
     u.wave.value=final?5*smooth(58.74,59.32,at):6*smooth(49.83,50.89,at)
    }
-   coldPalm.getWorldPosition(coldOrigin);hotPalm.getWorldPosition(hotOrigin)
+   ;(at>=59?lead:coldPalm).getWorldPosition(coldOrigin);hotPalm.getWorldPosition(hotOrigin)
    if(second){if(!final)erupt(hot%5,true);castBatch(0)}
    else{erupt(at<29?guard(at).clip-5:guard(at).clip-15,true);castBatch(0)}
   }

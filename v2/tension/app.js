@@ -78,7 +78,7 @@ function draw(t){
   rupture(t,cam,soft)
   lens(scene,cam,t-waveHit,t>=waveHit+5.82&&t<waveHit+7.3?scene.userData.rideForFilm(soft):scene.userData.breakoutRide,soft,hotPass)
   const tick=Math.round(elapsed*10)
-  if(tick!==stampTick||audio.paused){stampTick=tick;seek.value=elapsed;$('#stamp').textContent=elapsed.toFixed(1)+' / 66'}
+  if(tick!==stampTick||audio.paused){stampTick=tick;seek.value=elapsed;$('#stamp').textContent=elapsed.toFixed(1)+' / 76'}
   return
  }
  rupture(-1,cam,soft);port.children[0].position.x=12;port.children[1].position.x=-11;stampTick=-1
@@ -107,11 +107,11 @@ function stop(){audio.pause();cancelAnimationFrame(raf);btn.textContent='재생'
 async function run(){cancelAnimationFrame(raf);try{await audio.play();btn.textContent='정지';wake();tick()}catch{stop()}}
 function enter(tech=false){
  if(tech===2)rider.unlock()
- seek.max=tech===3?66:tech===2?19:15;solo=tech;audio=tech===3?$('#score'):tech===2?$('#rumble'):tech?$('#voice'):ride
+ seek.max=tech===3?76:tech===2?19:15;solo=tech;audio=tech===3?$('#score'):tech===2?$('#rumble'):tech?$('#voice'):ride
  audio.muted=$('#sound').textContent==='소리 끔'
- $('nav').hidden=!tech;document.querySelectorAll('nav button').forEach((v,i)=>{v.textContent=(tech===3?['두 대장','아이스 에이지','대분화','공중 격돌','페잔트백 × 대분화','수증기 폭발']:tech===2?['대분화','견신홍련','유성화산']:['페잔트백','파르티잔','아이스 에이지'])[i]||"";v.hidden=!v.textContent});document.body.classList.add('ride');$('#intro').hidden=true;go.blur();audio.currentTime=0;run()}
+ $('nav').hidden=!tech;document.querySelectorAll('nav button').forEach((v,i)=>{v.textContent=(tech===3?['두 대장','아이스 에이지','대분화','공중 격돌','페잔트백 × 대분화','수증기 폭발','빙쇄 반격전']:tech===2?['대분화','견신홍련','유성화산']:['페잔트백','파르티잔','아이스 에이지'])[i]||"";v.hidden=!v.textContent});document.body.classList.add('ride');$('#intro').hidden=true;go.blur();audio.currentTime=0;run()}
 $('#front').onclick=()=>enter(3);$('#red').onclick=()=>enter(2);go.onclick=()=>enter();$('#solo').onclick=()=>enter(true)
-document.querySelectorAll('nav button').forEach((button,i)=>button.onclick=()=>{const at=solo===3?[0,5,15.5,31,42.5,52.6][i]:i*5;audio.currentTime=at;draw(at);button.blur();if(audio.paused)run()})
+document.querySelectorAll('nav button').forEach((button,i)=>button.onclick=()=>{const at=solo===3?[0,5,15.5,31,42.5,52.6,65.9][i]:i*5;audio.currentTime=at;draw(at);button.blur();if(audio.paused)run()})
 btn.onclick=()=>{btn.blur();audio.paused?run():stop()}
 seek.oninput=()=>{stop();audio.currentTime=+seek.value;draw(+seek.value)}
 function home(){stop();solo=false;$('nav').hidden=true;document.body.classList.remove('ride');$('#intro').hidden=false;go.textContent='기존 전장 비행 · 15초';draw(4.66)}
