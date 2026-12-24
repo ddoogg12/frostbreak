@@ -44,4 +44,20 @@ for sign in [-1,1]:
  for k,pan in [(42,-1),(43.82,1),(44.85,-1),(48.76,1)]:
   air+=noise(1750)*(.16+.078*pan*sign)*(s(k-.78,k)-s(k,k+.61))
  channels.append(.95*np.tanh(air+base)*(1-s(50.6,52)))
-wavfile.write(root/'front.wav',rate,np.round(np.array(channels).T*32767).astype('int16'))
+# Extend the clash with overlapping portions of the existing impact and wind tracks.
+mix=np.array(channels).T
+cut=int(46.2*rate)
+out=np.zeros((rate*55,2))
+out[:cut]=mix[:cut]
+out[cut+3*rate:]=mix[cut:]
+def overlay(at,start,length,gain):
+ i=round(at*rate);j=round(start*rate);n=round(length*rate)
+ env=np.minimum(1,np.minimum(np.arange(n),np.arange(n)[::-1])/(.08*rate))
+ out[i:i+n]+=mix[j:j+n]*(env*gain)[:,None]
+edge=round(.12*rate)
+out[cut-edge:cut]*=np.linspace(1,0,edge)[:,None]
+out[cut+3*rate:cut+3*rate+edge]*=np.linspace(0,1,edge)[:,None]
+overlay(46,37,3.45,.57)
+for at,start in [(46.35,31.75),(47.14,33.07),(47.96,34.6),(48.67,31.75)]:
+ overlay(at-.1,start,.78,.62)
+wavfile.write(root/'front.wav',rate,np.round(np.clip(out,-1,1)*32767).astype('int16'))

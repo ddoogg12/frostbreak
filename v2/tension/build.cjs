@@ -9,5 +9,6 @@ code=code.replace('SCULPTDATA',()=>fs.readFileSync('sculpt.bin').toString('base6
 code=code.replace('FACELIQUID',()=>zip.gzipSync(fs.readFileSync('film.bin'),{level:9}).toString('base64'))
 code=code.replace('BREAKERDATA',()=>fs.readFileSync('water.gz').toString('base64'))
 code=code.replace('STEAMCACHE',()=>fs.readFileSync('steam.gz').toString('base64')).replace('GLOVEFORM',()=>fs.readFileSync('gauntlet.bin').toString('base64'))
+code=code.replace('CONTACTCACHE',()=>fs.readFileSync('contact.gz').toString('base64')).replace('BOILCACHE',()=>fs.readFileSync('boil.gz').toString('base64'))
 const html=fs.readFileSync('shell.html','utf8').replace('FRONTMIX',()=>fs.readFileSync('front.wav').toString('base64')).replace('TRACKWAV',()=>fs.readFileSync('ride.wav').toString('base64')).replace('VOICEDATA',()=>fs.readFileSync(path+'Studio.wav').toString('base64')).replace('RUMBLE',()=>fs.readFileSync('rumble.wav').toString('base64')).replace('BUNDLE',()=>fs.readFileSync("CANNON-LICENSE","utf8")+"\n"+code.replaceAll('</script','<\\/script'))
 fs.writeFileSync('../index.html',html)

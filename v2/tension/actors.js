@@ -13,7 +13,7 @@ async function unzipGLB(str){
  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
-const [coldBuffer,hotBuffer,film,steam]=await Promise.all([unzipGLB('BODYGLB'),unzipGLB('REDGLB'),unzipGLB('FACELIQUID'),unzipGLB('STEAMCACHE')])
+const [coldBuffer,hotBuffer,film,steam,press,boil]=await Promise.all([unzipGLB('BODYGLB'),unzipGLB('REDGLB'),unzipGLB('FACELIQUID'),unzipGLB('STEAMCACHE'),unzipGLB('CONTACTCACHE'),unzipGLB('BOILCACHE')])
 const {scene:model,animations}=await new GLTFLoader().parseAsync(coldBuffer,'')
 
 layer.add(model)
@@ -38,7 +38,7 @@ const {scene:red,animations:redClips}=await new GLTFLoader().parseAsync(hotBuffe
 duelGroup.add(red)
 const redMixer=new T.AnimationMixer(red)
 for(const clip of redClips)redMixer.clipAction(clip).setLoop(T.LoopOnce,1).play()
-const volcano=inferno(layer,red,camera,film)
+const volcano=inferno(layer,red,camera,film,boil)
 const erupt=magma(duelGroup,red)
 const rest=[],fighters=[model].map((o,i)=>{
  const bones={}
@@ -370,7 +370,7 @@ const castBatch=(()=>{
 })()
 const preview=await technique(scene,camera,model,mixer)
 preview(-1)
-const sky=skyBattle(scene,camera,model,volcano.fx,steam)
+const sky=skyBattle(scene,camera,model,volcano.fx,steam,press)
 const coldPalm=model.getObjectByName('HandR'),hotPalm=red.getObjectByName('WristR')
 const coldOrigin=new V(),hotOrigin=new V()
 let last=false

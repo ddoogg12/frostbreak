@@ -1,8 +1,8 @@
 import * as T from 'three'
 // Two density frames on the GPU, unpacked from Blender's Z-up Mantaflow grid.
-export function volume(root,bytes){
- const N=64,stride=N**3,frames=bytes.byteLength/stride
- if(frames!==14)throw Error('Steam cache mismatch')
+export function volume(root,bytes,jet=false){
+ const N=jet?36:64,stride=N**3,frames=bytes.byteLength/stride
+ if(frames!==(jet?18:14))throw Error('Steam cache mismatch')
  function slot(){
   const map=new T.Data3DTexture(null,N,N,N)
   map.format=T.RedFormat;map.type=T.UnsignedByteType
@@ -10,18 +10,24 @@ export function volume(root,bytes){
   return {value:map,index:-1}
  }
  const a=slot(),b=slot(),fade={value:0},blend={value:0},heat={value:0}
- const m=new T.ShaderMaterial({uniforms:{a,b,fade,blend,heat},transparent:true,side:T.BackSide,depthWrite:false,depthTest:false,
+ const m=new T.ShaderMaterial({uniforms:{a,b,fade,blend,heat,center:{value:new T.Vector3()},span:{value:new T.Vector3()}},defines:jet?{JET:1}:{},transparent:true,side:T.BackSide,depthWrite:false,depthTest:false,
  vertexShader:`varying vec3 pos;
  void main(){vec4 p=modelMatrix*vec4(position,1.);pos=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
  fragmentShader:`precision highp sampler3D;
- uniform sampler3D a,b;uniform float fade,blend,heat;varying vec3 pos;
+ uniform vec3 center,span;uniform sampler3D a,b;uniform float fade,blend,heat;varying vec3 pos;
  float density(vec3 uv){
+   #ifdef JET
+   uv.x+=.04*sin(uv.z*24.+uv.y*11.+heat*2.)+.026*cos(uv.y*21.-uv.z*42.);
+   #endif
    float v=mix(texture(a,uv).r,texture(b,uv).r,blend);
    vec3 edge=min(uv,1.-uv);
+   #ifdef JET
+   v*=exp(-3.8*abs(uv.x-.5)-5.*dot(uv.yz-.5,uv.yz-.5));
+   #endif
    return v*v*smoothstep(.0,.135,min(edge.x,min(edge.y,edge.z)));
  }
  void main(){
-   vec3 D=normalize(pos-cameraPosition),origin=(cameraPosition-vec3(0.,20.,62.))/58.+.5;
+   vec3 D=normalize((pos-cameraPosition)/span),origin=(cameraPosition-center)/span+.5;
    vec3 nearB=-origin/D,farB=(1.-origin)/D;
    vec3 lo=min(nearB,farB),hi=max(nearB,farB);
    float begin=max(0.,max(lo.x,max(lo.y,lo.z))),end=min(hi.x,min(hi.y,hi.z));
@@ -37,6 +43,12 @@ export function volume(root,bytes){
        float shade=clamp(.64+2.6*(rho-density(q+vec3(.016,.014,.053)))+.31*q.z,.32,1.);
        vec3 tint=mix(vec3(1.,.84,.71),vec3(.64,.91,1.),smoothstep(.19,.81,q.x));
        vec3 light=mix(tint,vec3(1.),.54)*shade+heat*vec3(.95,.51,.18);
+       #ifdef JET
+       float mixSide=smoothstep(.34,.66,q.x);
+       vec3 glow=mix(vec3(1.55,.29,.014),vec3(.055,.62,1.47),mixSide);
+       float core=exp(-abs(q.x-.5)*9.)*smoothstep(.001,.09,rho);
+       light=glow*(.39+shade*.64)+core*vec3(1.4,1.38,1.04)*heat;
+       #endif
        float alpha=(1.-acc.a)*(1.-exp(-rho*stepLen*152.*fade));
        acc+=vec4(light,1.)*alpha;
      }
@@ -44,16 +56,21 @@ export function volume(root,bytes){
    }
    gl_FragColor=vec4(acc.rgb/max(acc.a,.001),acc.a);
  }`})
- const box=new T.Mesh(new T.BoxGeometry(58,58,58),m)
+ const box=new T.Mesh(new T.BoxGeometry(),m);box.scale.setScalar(58)
  box.renderOrder=4;box.position.set(0,20,62);root.add(box)
  function bind(s,i){
   if(s.index===i)return
   s.index=i;s.value.image.data=new Uint8Array(bytes,i*stride,stride);s.value.needsUpdate=true
  }
- return t=>{
-  box.visible=t>0&&t<4.35
+ return (t,x=0,energy=0)=>{
+  box.visible=t>0&&t<(jet?3.64:4.35)
   if(!box.visible)return
-  const u=Math.min(12.999,4.7*t+2.7*(1-Math.exp(-5*t))),i=Math.floor(u)
+  if(jet){
+   box.position.set(x,11,62)
+   box.scale.set(4.1+energy,5.6+4*energy,4+3*energy)
+  }
+  m.uniforms.center.value.copy(box.position);m.uniforms.span.value.copy(box.scale)
+  const u=jet?Math.min(16.999,t*4.9):Math.min(12.999,4.7*t+2.7*(1-Math.exp(-5*t))),i=Math.floor(u)
   if(b.index===i){
    const prev=a.value;a.value=b.value;b.value=prev
    b.index=a.index;a.index=i
@@ -61,5 +78,9 @@ export function volume(root,bytes){
   bind(a,i);bind(b,i+1);blend.value=u-i
   fade.value=T.MathUtils.smoothstep(t,0,.16)*(1-T.MathUtils.smoothstep(t,2.8,4.35))
   heat.value=.84*Math.exp(-3*t)
+  if(jet){
+   fade.value=(.12+.25*energy)*T.MathUtils.smoothstep(t,0,.18)*(1-T.MathUtils.smoothstep(t,3.43,3.64))
+   heat.value=.55+energy*1.35
+  }
  }
 }

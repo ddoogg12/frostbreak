@@ -60,10 +60,12 @@ function flow(mat,group){
   surface.position.copy(center);surface.scale.setScalar(size*(1-S(u,.65,1)))
  }
 }
-export function inferno(layer,red,cam,film){
+import {boilingArm} from './boil'
+export function inferno(layer,red,cam,film,boil){
  const inspect=location.search==='?inspect',skull=red.getObjectByName('Skull');const g=new T.Group();layer.add(g);g.visible=false
  const time={value:0},mat=lava(time),fluid=flow(mat,g)
  const {fist,h,jaw,drip,farHand}=forms(mat);g.add(fist,h);const molten=mantle(h,time,film,mat)
+ const boilArm=boilingArm(g,red,fist,boil)
  const emberMat=new T.MeshStandardMaterial({color:0xdd3304,emissive:0xff4207,roughness:.24})
  const shatter=eruption(layer)
  const trail=new T.InstancedMesh(new T.ConeGeometry(1,2,12,10),mat,16)
@@ -110,7 +112,7 @@ export function inferno(layer,red,cam,film){
   const id=Math.min(2,Math.floor(seconds/5)),t=seconds-5*id
   flash.visible=id===1&&t>3.56&&t<3.88;time.value=t;fist.visible=id===0;h.visible=id===1
   let nw=0,nr=0,ns=0,nd=0,roll=0,fov=48
-  wrist.getWorldPosition(p)
+  wrist.getWorldPosition(p);boilArm(id===0,t,p)
   const s=(a,b)=>S(t,a,b)
   const dt=t-[2.04,3.48,impact][id]
   shock.visible=id===0&&dt>=0&&dt<.46

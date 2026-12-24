@@ -3,11 +3,11 @@ import {flight,freezeRadius,front} from './front.js'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 const wav=readFileSync(new URL('front.wav',import.meta.url))
-assert.equal(wav.readUInt32LE(40)/wav.readUInt32LE(28),52)
+assert.equal(wav.readUInt32LE(40)/wav.readUInt32LE(28),55)
 const cam=new T.PerspectiveCamera(),q=new T.Quaternion(),v=new T.Vector3()
 for(const soft of [false,true]){
  let speed=0,turn=0,when=0
- for(let i=0;i<=6240;i++){
+ for(let i=0;i<=6600;i++){
   const t=i/120
   flight(t,cam,soft)
   if(i){
@@ -42,9 +42,9 @@ for(const [t,x,y,z] of hits){
  const hit=new T.Vector3(x,y,z).project(cam)
  assert.ok(Math.abs(hit.x)<.13 && Math.abs(hit.y)<.13 && hit.z<1)
 }
-flight(46.8,cam,false);const start=cam.position.clone()
-flight(47.6,cam,false);assert.ok(start.z-cam.position.z>5)
-flight(50.5,cam,false);assert.ok(cam.position.y-start.y>37)
+flight(49.8,cam,false);const start=cam.position.clone()
+flight(50.6,cam,false);assert.ok(start.z-cam.position.z>5)
+flight(53.5,cam,false);assert.ok(cam.position.y-start.y>37)
 
 import {gunzipSync} from 'node:zlib'
 import {volume} from './volume.js'
@@ -67,3 +67,25 @@ const mesh=readFileSync(new URL('gauntlet.bin',import.meta.url)),count=mesh.read
 assert.ok(count>1000&&count<65536)
 assert.equal((mesh.length-4-count*6)%6,0)
 for(let i=4+count*6;i<mesh.length;i+=2)assert.ok(mesh.readUInt16LE(i)<count)
+
+import {contest} from './sky.js'
+assert.ok(contest(.79)<-2 && contest(1.61)>2 && contest(2.32)<-1)
+assert.ok(Math.abs(contest(3.45))<1e-5)
+const jets=gunzipSync(readFileSync(new URL('contact.gz',import.meta.url)))
+assert.equal(jets.length,18*36**3)
+const pressure=new T.Group(),playJet=volume(pressure,Uint8Array.from(jets).buffer,true)
+for(const t of [.03,1.61,3.41,.79,3.75]){
+ playJet(t,contest(t),.82)
+ const m=pressure.children[0]
+ assert.equal(m.visible,t<3.64)
+ if(m.visible){
+  assert.equal(m.position.x,contest(t))
+  assert.ok(m.material.uniforms.b.index<18)
+ }
+}
+const boil=gunzipSync(readFileSync(new URL('boil.gz',import.meta.url)))
+const stride=count+27*24
+assert.equal(boil.length,49*stride)
+assert.ok(boil.subarray(7*stride,7*stride+24*10).some(x=>x>128))
+assert.ok(boil.subarray(7*stride+27*24,8*stride).every(x=>x===0))
+assert.ok(boil.subarray(25*stride+27*24,26*stride).some(x=>x>128))

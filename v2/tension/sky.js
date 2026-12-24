@@ -1,7 +1,7 @@
 import {volume} from './volume.js'
 import * as T from 'three'
 const V=T.Vector3,S=T.MathUtils.smoothstep, X=new V(1,0,0),Z=new V(0,0,1)
-export const hits=[[31.85,3,15,17],[33.17,-4,11,26],[34.7,1,8,36],[46.8,0,11,62]]
+export const hits=[[31.85,3,15,17],[33.17,-4,11,26],[34.7,1,8,36],[49.8,0,11,62]]
 // Bake an irregular, lit cloud once. Project it onto view-facing slices at different depths.
 function vapor(){
  const c=document.createElement('canvas');c.width=c.height=256
@@ -26,9 +26,9 @@ function vapor(){
  fragmentShader:`varying vec2 q; varying vec4 tint;uniform sampler2D tex;
  void main(){vec4 v=texture2D(tex,q);gl_FragColor=vec4(v.rgb*tint.rgb,v.a*tint.a);}`})
 }
-export function skyBattle(scene,cam,model,fx,steam){
+export function skyBattle(scene,cam,model,fx,steam,press){
  const root=new T.Group(),obj=new T.Object3D(),color=new T.Color(),p=new V(),dir=new V(),center=new V()
- root.visible=false;scene.add(root);const fog=volume(root,steam)
+ root.visible=false;scene.add(root);const fog=volume(root,steam),jet=volume(root,press,true)
  function batch(geo,mat,N){
   const m=new T.InstancedMesh(geo,mat,N);m.frustumCulled=false;root.add(m)
   m.instanceMatrix.setUsage(T.DynamicDrawUsage);return m
@@ -105,6 +105,21 @@ export function skyBattle(scene,cam,model,fx,steam){
    tail(p,dir,.42*u,11,false)
   }
  }
+ const radiance=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
+  depthWrite:false,depthTest:false,transparent:true,blending:T.AdditiveBlending,
+  uniforms:{age:{value:0},strength:{value:0}},
+  vertexShader:`varying vec2 q;void main(){q=uv*2.-1.;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);p.xy+=position.xy*length(modelMatrix[0].xyz);gl_Position=projectionMatrix*p;}`,
+  fragmentShader:`uniform float age,strength;varying vec2 q;
+  void main(){
+   float r=length(q),a=atan(q.y,q.x);
+   float spokes=pow(abs(sin(12.*a+age+sin(17.*a-age*2.)+.2*cos(33.*a))),9.);
+   float star=.78*exp(-abs(q.y)*83.)+.49*exp(-abs(q.x)*57.);
+   float flame=exp(-6.*r)+exp(-18.*r)+.19*spokes*exp(-2.6*r);
+   vec3 tint=mix(vec3(.33,.77,1.),vec3(1.,.52,.14),smoothstep(-.4,.4,q.x));
+   gl_FragColor=vec4(mix(vec3(1.),tint,smoothstep(.02,.45,r)),(flame+star)*(1.-smoothstep(.2,1.,r))*strength);
+  }`
+ }))
+ radiance.renderOrder=8;radiance.frustumCulled=false;root.add(radiance)
  const a=new V(),b=new V()
  function burst(age,x,y,z,big,soft){
   if(age<0||age>(big?4.6:1.27))return
@@ -146,26 +161,67 @@ export function skyBattle(scene,cam,model,fx,steam){
   veil.material.uniforms.alpha.value=(soft?.34:.71)*(1-S(age,0,.28))
  }
  return (now,soft,cold,hot)=>{
-  const t=now-10
+  const t=now-10-Math.min(3,Math.max(0,now-46.35))
   if(now<24){
    if(root.visible){home.add(h);h.rotation.set(0,0,0,'XYZ');h.visible=root.visible=false}
    return
   }
   if(!root.visible){root.add(h);root.visible=true}
-  fog(now-46.8)
+  fog(now-49.8)
+  const age=now-46.35,pressure=contest(age),power=S(age,0,3.33)
+  const surge=.5+.5*Math.cos(8*age)
+  const charge=S(age,0,.22)*(.18+.74*power+.16*surge)*(1-S(age,3.1,3.42))
+  jet(age,pressure,charge)
   for(const m of batches)m.count=0
   glow.intensity=0;veil.material.uniforms.alpha.value=0;time.value=t
   for(const [k,x,y,z] of hits){
    if(k<36)salvo(now,k,x,y,z,cold,hot)
    burst(now-k,x,y,z,k>36,soft)
   }
+  radiance.visible=age>0&&age<3.92
+  if(radiance.visible){
+   const flash=S(age,3.4,3.49)*(1-S(age,3.49,3.92))
+   radiance.position.set(pressure,11,62)
+   radiance.scale.setScalar(6+9*charge+flash*41)
+   radiance.material.uniforms.age.value=age
+   radiance.material.uniforms.strength.value=(.67+charge*.64+flash*1.82)*S(age,0,.13)*(1-S(age,3.49,3.92))*(soft?.6:1)
+  }
+  if(age>0&&age<3.45){
+   glow.position.set(pressure,11,61.1);glow.color.setHex(pressure>0?0xff8444:0x83ebff)
+   glow.intensity=160+420*charge
+   center.set(pressure,11,62)
+   for(let j=0;j<3;j++){
+    const u=(age*1.28+j/3)%1,r=(1+u*5)*(.72+.56*charge)
+    obj.position.copy(center);obj.rotation.set(.21*Math.sin(age*7+j),1.26+.43*Math.sin(age*4+j),age)
+    put(ring,r,r,r,j===1?0xff8841:0x9ffbff)
+   }
+   ring.material.opacity=.26*charge
+   for(let j=0;j<9;j++){
+    a.copy(center)
+    for(let n=1;n<=12;n++){
+     const ang=j*2.4+.14*Math.sin(n*18+j+Math.floor(age*16))+.27*age
+     b.set(.37*Math.cos(n*3+j)+.17*Math.sin(age*6),Math.sin(ang),Math.cos(ang)).multiplyScalar(n*.54*charge).add(center)
+     obj.position.lerpVectors(a,b,.5);obj.quaternion.setFromUnitVectors(Z,dir.subVectors(b,a).normalize())
+     const w=.124*charge*(1-n/14)
+     put(bolt,w,w,a.distanceTo(b)+w);a.copy(b)
+    }
+   }
+   for(let j=0;j<260;j++){
+    const u=(age*(.9+.14*(j%7))+j*.618)%1,sgn=j%2?1:-1,ang=2.4*j+age
+    const d=.54+u*charge*8
+    obj.position.set(pressure+sgn*(.12+u*u*3),11+d*Math.cos(ang)-u*u,62+d*Math.sin(ang))
+    obj.rotation.set(-ang,0,0)
+    const w=(1-u)*charge*.09
+    put(chip,w,w*3,w,sgn>0?0x9ffaff:0xff7024)
+   }
+  }else glow.color.setHex(0xffce99)
   veil.visible=veil.material.uniforms.alpha.value>0
   bird.visible=now>38.32&&t<37.04;h.visible=now>39.26&&t<37.04
   if(bird.visible){
-   const u=.15+.85*S(t,28.43,31.52),rush=S(t,34.72,36.93),shrink=1-S(t,36.81,37.04)
+   const u=.15+.85*S(t,28.43,31.52),rush=S(t,34.72,36.35),shrink=1-S(t,36.81,37.04)
    const dx=11-7.67*rush,depth=63-3*S(t,30,34.14)+2*rush
-   const beat=Math.sin(t*4.5),lift=(1-rush)*Math.sin(t*3.2)
-   bird.position.set(dx-3*(1-S(t,32,34)),11+lift,depth);bird.scale.setScalar(2.15*u*shrink)
+   const beat=Math.sin((now-10)*4.5),lift=(1-rush)*Math.sin(t*3.2)
+   bird.position.set(pressure+dx-3*(1-S(t,32,34)),11+lift,depth);bird.scale.setScalar(2.15*u*shrink)
    if(now<41.54)bird.position.lerp(cold,1-S(now,38.32,41.54))
    bird.rotation.set(0,-2.81+1.24*S(t,31.53,34.75),.19*lift,'YXZ')
    for(let i=1;i<3;i++){
@@ -175,12 +231,20 @@ export function skyBattle(scene,cam,model,fx,steam){
     wing.morphTargetInfluences[4]=Math.max(0,beat)*.77
    }
    tail(bird.position,dir.copy(Z).applyQuaternion(bird.quaternion),1.57*u*shrink,22,false)
-   h.position.set(-dx,11-lift,depth+.6*(1-rush));h.scale.setScalar(3.42*u*shrink*S(now,39.26,39.65))
+   h.position.set(pressure-dx,11-lift,depth+.6*(1-rush));h.scale.setScalar(3.42*u*shrink*S(now,39.26,39.65))
    if(now<41.54)h.position.lerp(hot,1-S(now,39.26,41.54))
    h.rotation.set(.12*lift,1.35*(1-S(t,33.26,35.19)),.09*beat,'YXZ')
    jaw.rotation.z=-.22-.58*S(t,32.6,33.76)+.34*S(t,34.48,35.1)-.34*rush
+   if(age>0){
+    const squeeze=charge*(.15+.054*Math.sin(age*14))
+    bird.scale.z*=1-squeeze;bird.position.x-=3.33*squeeze
+    bird.scale.y*=1+.26*charge
+    h.scale.x*=1-squeeze;h.position.x+=3.33*squeeze
+    h.scale.y*=1+.22*charge
+    jaw.rotation.z+=.25*charge+.08*Math.sin(age*13)
+   }
    const phase=1.8+1.84*S(t,30.1,36.92)
-   time.value=phase;drip(phase);molten(phase)
+   time.value=phase+Math.max(age,0);drip(time.value);molten(phase)
    if(h.visible)tail(h.position,dir.copy(X).applyQuaternion(h.quaternion),2.28*u*shrink*S(now,39.26,39.65),20,true)
   }
   // World-space spray crossing the rising flight path, also stable when scrubbing.
@@ -205,4 +269,9 @@ export function skyBattle(scene,cam,model,fx,steam){
    }
   }
  }
+}
+
+// Positive X favours magma. Keep both tips on the same moving contact plane.
+export function contest(a){
+ return -2.35*S(a,0,.79)+4.43*S(a,.79,1.61)-3.37*S(a,1.61,2.32)+1.84*S(a,2.32,2.9)-.55*S(a,2.9,3.38)
 }
