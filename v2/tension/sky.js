@@ -1,4 +1,4 @@
-import {elevation,exchange} from './rise40.js'
+import {elevation,rally,blows} from './rise40.js'
 import {contest,flash,lightning} from './clash.js'
 export {contest} from './clash.js'
 import {crosswind,chill} from './guard.js'
@@ -211,15 +211,33 @@ export function skyBattle(scene,cam,model,fx,steam,press){
     put(chip,w,w*3,w,sgn>0?0x9ffaff:0xff7024)
    }
   }else glow.color.setHex(0xffce99)
-  if(now>=51.05){
-   const t=exchange(now)-1.8,alt=elevation(now)
-   if(t>=0&&t<.94){
-    const heat=1-S(t,.38,.94)
-    arcs(t,.5,.22*heat,soft,.157,alt+1.53,58.28)
-    radiance.visible=true;radiance.position.set(.5,alt+1.54,58.28)
-    radiance.scale.setScalar(1.8+4*S(t,.417,.54))
-    radiance.material.uniforms.age.value=t
-    radiance.material.uniforms.strength.value=heat*(soft?.58:1.14)
+  if(now>=53.03){
+   const alt=elevation(now),{i,age:dt,side}=rally(now)
+   const big=i===3,x=.5+side*.49,y=alt+1.54
+   if(dt>=0&&dt<(big?.86:.49)){
+    const heat=1-S(dt,big?.39:.074,big?.86:.49)
+    arcs(dt*2.1,x,.46*heat,soft,(big?.234:.18)*heat,y,58.28)
+    radiance.visible=true;radiance.position.set(x,y,58.28)
+    radiance.scale.setScalar((big?3:1.7)+2*dt)
+    radiance.material.uniforms.age.value=dt
+    radiance.material.uniforms.strength.value=heat*(soft?.42:1.04)
+    const radius=.06+(big?6:3)*(1-Math.exp(-dt*6))
+    ring.material.opacity=.49*heat
+    obj.position.set(x,y,58.28);obj.rotation.set(.5,1.03,.3*i)
+    put(ring,radius,radius,radius,0xff634a)
+   }
+   // Analytic scatter. Reuse the meteor instance buffer, including on seeks.
+   for(let k=0;k<4;k++){
+    const u=now-blows[k]
+    if(u<0||u>.88)continue
+    const baseY=elevation(blows[k])+1.54,power=k===3?1.36:1,origin=.5+[0,-.49,.49,0][k]
+    for(let j=0;j<(k===3?170:102);j++){
+     const a=j*2.4+k,hot=j%2,d=u*power*(2+6*Math.sin(17*j)**2)
+     const w=(.009+.035*Math.sin(j*4)**4)*(1-S(u,.22,.88))
+     obj.position.set(origin+d*(Math.cos(a)*.74+(hot?.33:-.33)),baseY+d*Math.sin(a)-5*u*u,58.28+d*Math.sin(j*13))
+     obj.rotation.set(a+u*7,j+u*4,a)
+     put(chip,w,w*(hot?1.32:2.91),w*.78,hot?(j%4===1?0xff4308:0xffb02a):(j%4?0x43cfff:0xcaffff))
+    }
    }
   }
   veil.visible=veil.material.uniforms.alpha.value>0

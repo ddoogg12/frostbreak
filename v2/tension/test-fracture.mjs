@@ -18,7 +18,7 @@ for(const [i,body] of parts.entries()){
 for(const soft of [false,true]){
  const steer=navigation(soft)
  const clear=[Infinity,Infinity]
- for(let k=0;k<624;k++){
+ for(let k=0;k<1104;k++){
   const t=k/120
   flight(49.8+t,cam,soft)
   for(let mode=0;mode<2;mode++){
@@ -32,7 +32,10 @@ for(const soft of [false,true]){
   }
   if(t>1.15){
    cam.updateMatrixWorld()
-   p.set(.5,1.4+elevation(49.8+t),58).project(cam)
+   const at=49.8+t
+   // On each pass the lens follows the near fighter instead of empty space.
+   const near=soft?0:Math.abs(at-53.66)<.21?1.51:Math.abs(at-56.1)<.21?-1.51:0
+   p.set(.5+near,1.4+elevation(at),58).project(cam)
    assert.ok(Math.abs(p.x)<.84&&Math.abs(p.y)<.8&&p.z<1)
   }
  }

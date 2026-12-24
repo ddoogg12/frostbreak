@@ -1,5 +1,5 @@
 import {flight as trackFlight} from './front.js'
-import {elevation,exchange} from './rise40.js'
+import {elevation,exchange,rally} from './rise40.js'
 import {guard} from './guard.js'
 import breakout from './breakout.json' with {type:'json'}
 import {tumble,joints} from './tumble.js'
@@ -405,7 +405,7 @@ const resetAfterHit=joints.map(name=>{
 let struck=false
 let last=false
 return (seconds,solo,soft,battle=false,at=0)=>{
- shells[0].position.set(0,0,0);iceFloor.position.set(0,-.075,0);iceFloor.scale.setScalar(1)
+ shells[0].rotation.z=0;shells[0].position.set(0,0,0);iceFloor.position.set(0,-.075,0);iceFloor.scale.setScalar(1)
  if(dodging){for(const [bone,q] of dodgeJoints)bone.quaternion.copy(q);dodging=false}
  if(thawing){for(const [bone,rest] of keys)bone.quaternion.copy(rest);thawing=false}
  const counter=solo===2&&battle&&at>=24.54
@@ -440,16 +440,24 @@ return (seconds,solo,soft,battle=false,at=0)=>{
     const lift=smooth(51.05,51.66,at)
     model.rotation.z=0
     duel(t)
-    const dx=.5+1.14*(1-lift)
+    const {x,side,recoil,age}=rally(at),rt=exchange(at,true)
+    const dx=x+1.14*(1-lift)
+    const bounce=.17*recoil*side
+    model.position.y+=bounce
+    model.rotation.z=-.24*recoil*Math.max(0,side)
     model.position.add(new V(dx,alt,58))
-    shells[0].position.set(dx,alt,58);shells[0].visible=true
-    redMixer.setTime(5+t)
-    red.position.set(1-model.position.x,alt,58)
+    shells[0].position.set(dx,alt+bounce,58);shells[0].rotation.z=model.rotation.z
+    const pivot=model.position.x-dx
+    shells[0].position.x+=pivot*(1-Math.cos(model.rotation.z))
+    shells[0].position.y-=pivot*Math.sin(model.rotation.z);shells[0].visible=true
+    redMixer.setTime(5+rt)
+    red.rotation.z=.24*recoil*Math.max(0,-side)
+    red.position.set(2*x-model.position.x,alt-bounce,58)
     const aim=smooth(1.16,1.8,t)-smooth(2.22,2.73,t)
-    const correction=new V(.29,alt+1.54,58.28).sub(wp(hotPalm))
+    const correction=new V(x-.21,alt+1.54,58.28).sub(wp(hotPalm))
     red.position.addScaledVector(correction,aim)
-    light.position.set(.5,alt+1.52,58.28)
-    erupt(t,true)
+    light.position.set(x,alt+1.52,58.28)
+    erupt(rt,true)
    }else if(second){
     const push=smooth(49.86,50.68,at),recover=smooth(51.2,54.9,at)
     const lean=push-recover
@@ -494,11 +502,11 @@ return (seconds,solo,soft,battle=false,at=0)=>{
     red.position.set(-2.1*rush,2.3*arc,chase)
     red.rotation.z=-.39*arc;model.rotation.z=.35*arc
    }
-   if(second&&(!final||at>54.53)){
+   if(second&&(!final||at>58.53)){
     iceFloor.visible=true;iceFloor.position.set(.5,-.02,58);iceFloor.scale.setScalar(1.52)
     const u=iceFloor.material.uniforms
     u.span.value=(model.position.x-.5)/1.52;u.elevation.value=Math.min(.86,Math.abs(model.position.y))
-    u.wave.value=final?5*smooth(54.74,55.32,at):6*smooth(49.83,50.89,at)
+    u.wave.value=final?5*smooth(58.74,59.32,at):6*smooth(49.83,50.89,at)
    }
    coldPalm.getWorldPosition(coldOrigin);hotPalm.getWorldPosition(hotOrigin)
    if(second){if(!final)erupt(hot%5,true);castBatch(0)}

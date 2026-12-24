@@ -1,4 +1,4 @@
-import {elevation} from './rise40.js'
+import {elevation,rally} from './rise40.js'
 import * as T from 'three'
 const S=T.MathUtils.smoothstep
 export const freezeRadius=t=>Math.max(0,t-7.04)*7.6
@@ -105,12 +105,23 @@ const path=[
  [50.73,-2,7,40,0,10,62,86,.09],
  [51.35,0,11,53,-.8,6,62,88,-.2],
  [51.93,6,23,64,-.5,3,59,53,-.33],
- [52.44,5,39,69,.4,2,58,29,-.14],
- [52.93,0,49.3,70,.5,1,58,17,.03],
- [53.48,-2,39.5,69,.48,1,58,16,.1],
- [54.38,-.5,10,66,.45,1.1,58,46,.03],
- [54.75,.25,3.1,65,.5,1.28,58,56,-.04],
- [55.0,.64,1.67,64.62,.51,1.3,58,55,0]
+ [52.44,4,39,65,.4,2,58,48,-.14],
+ [52.93,.9,49.65,61.4,.5,1,58,49,.03],
+ [53.2,.45,49.05,61.9,.5,1,58,52,.09],
+ [53.66,.5,48.4,58,.5,1,58,94,-.19],
+ [54.12,1.28,49.2,55,.5,1,58,57,.06],
+ [54.45,.19,49.35,54.25,.5,1,58,54,.16],
+ [54.94,-1.2,48.74,55.35,.5,1,58,65,-.08],
+ [55.38,.24,49.17,55.44,.5,1,58,59,-.12],
+ [55.59,.65,49.55,54.7,.5,1,58,60,-.16],
+ [56.1,.5,48.44,58,.5,1,58,93,.19],
+ [56.66,-.94,49.52,61.73,.5,1,58,58,-.13],
+ [57.03,.4,49.12,60.56,.5,1,58,55,.02],
+ [57.32,.9,45.6,61.6,.5,1,58,49,.09],
+ [57.74,1.4,33.7,64,.5,1,58,53,.13],
+ [58.38,-.5,11.8,66,.45,1.1,58,46,.03],
+ [58.75,.25,3.4,65,.5,1.28,58,56,-.04],
+ [59.0,.64,1.67,64.62,.51,1.3,58,55,0]
 ]
 const values=new Float64Array(9)
 const pathTime=t=>t<19.22?t:t<19.6?19.22+(t-19.22)*5.38/.38:t+5
@@ -133,11 +144,26 @@ export function flight(t,cam,soft){
  if(cam.aspect<1){
   const narrow=S(1-cam.aspect,0,.57)
   cam.position.z+=narrow*(4.9*(S(t,19.54,19.88)-S(t,24,25.71))
-   -3.75*(S(t,33.7,34.22)-S(t,36.23,36.91))+8.36*S(t,53.47,54.49))
+   -3.75*(S(t,33.7,34.22)-S(t,36.23,36.91))+8.36*S(t,57.47,58.49))
  }
  const lock=S(t,50.95,51.74)
- cam.lookAt(ax+(.5-ax)*lock-.48*S(t,53.5,54.6)-2.1*(S(t,51.15,51.57)-S(t,51.61,52.11)),ay+(elevation(t)+1.4-ay)*lock,az+(58-az)*lock);cam.rotateZ(soft?bank*.14:bank+kick*.38)
- cam.fov=Math.min(108,(soft?fov*.68+22:fov)+(cam.aspect<1?17:0));cam.updateProjectionMatrix()
+ let follow=0,jolt=0,wide=0
+ if(t>52.44){
+  const {age,side,reach}=rally(t)
+  jolt=soft?0:.093*pulse(t-age)
+  const pass=(S(t,53.16,53.66)-S(t,53.66,54.16))-(S(t,55.56,56.1)-S(t,56.1,56.68))
+  follow=side*.29*reach+pass*1.51
+  const close=S(t,52.44,52.94)-S(t,57.41,57.83)
+  wide=close*(cam.aspect<1?15:0)
+  cam.position.y+=jolt
+  cam.position.z+=(soft?0:1)*jolt*2*Math.sign(z-58)
+  if(soft){
+   cam.position.z+=close*(3.8+Math.sqrt((z-58)**2+.36)-z+58)
+   follow=side*.28*reach
+  }else if(cam.aspect<1)cam.position.z+=close*1.64*Math.tanh((z-58)*.45)
+ }
+ cam.lookAt(ax+follow+(.5-ax)*lock-.48*S(t,57.5,58.6)-2.1*(S(t,51.15,51.57)-S(t,51.61,52.11)),ay+(elevation(t)+1.4-ay)*lock,az+(58-az)*lock);cam.rotateZ(soft?bank*.14:bank+kick*.38+jolt*.68)
+ cam.fov=Math.min(108,wide+(soft?fov*.68+22:fov)+(cam.aspect<1?17:0));cam.updateProjectionMatrix()
 }
 export function front(scene,port,water){
  const radius={value:-1},ships=port.children.slice(0,4)

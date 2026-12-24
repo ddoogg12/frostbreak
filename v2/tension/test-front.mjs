@@ -3,11 +3,11 @@ import {flight,freezeRadius,front} from './front.js'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 const wav=readFileSync(new URL('front.wav',import.meta.url))
-assert.equal(wav.readUInt32LE(40)/wav.readUInt32LE(28),62)
+assert.equal(wav.readUInt32LE(40)/wav.readUInt32LE(28),66)
 const cam=new T.PerspectiveCamera(),q=new T.Quaternion(),v=new T.Vector3()
 for(const soft of [false,true]){
  let speed=0,turn=0,when=0
- for(let i=0;i<=7440;i++){
+ for(let i=0;i<=7920;i++){
   const t=rideTime(i/120)
   flight(t,cam,soft)
   if(i){
