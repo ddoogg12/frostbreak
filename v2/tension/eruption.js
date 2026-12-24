@@ -2,7 +2,10 @@ import * as T from 'three'
 import cache from './glacier55.json' with {type:'json'}
 
 // V1 Bullet cache. The original point (-44,-6,10) meets the fist in head-on flight.
-export function eruption(group){
+import {flashSpray} from './spray26.js'
+import {volume} from './volume.js'
+export function eruption(group,cacheIce,steam){
+ const fog=volume(group,steam,false,true),thermal=new Uint8Array(cacheIce)
  const {cells,hits,poses}=cache,root=new T.Group();group.add(root)
  root.scale.setScalar(.121);root.position.set(6.294,3.096,-.89)
  const vertices=[],indices=[],edges=[],delays=[]
@@ -22,10 +25,13 @@ export function eruption(group){
  offsets.push(vertices.length/3)
  const geo=new T.BufferGeometry(),local=new Float32Array(vertices),attr=new T.BufferAttribute(new Float32Array(local.length),3).setUsage(T.DynamicDrawUsage)
  geo.setAttribute('position',attr);geo.setIndex(indices)
+ const wet=new T.BufferAttribute(new Float32Array(attr.count),1).setUsage(T.DynamicDrawUsage)
+ if(thermal.length!==attr.count*33)throw Error('Invalid melt cache')
+ geo.setAttribute('melt',wet)
  const age={value:-2}
  const ice=new T.Mesh(geo,new T.ShaderMaterial({side:T.DoubleSide,uniforms:{age},
- vertexShader:`varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
- fragmentShader:`varying vec3 w;uniform float age;void main(){
+ vertexShader:`attribute float melt;varying float wetness;varying vec3 w;void main(){wetness=melt;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+ fragmentShader:`varying float wetness;varying vec3 w;uniform float age;void main(){
  vec3 n=normalize(cross(dFdx(w),dFdy(w)));
  float rim=1.-abs(dot(n,normalize(cameraPosition-w)));
  float light=dot(n,normalize(vec3(-.41,.86,.31)))*.5+.5;
@@ -33,6 +39,11 @@ export function eruption(group){
  vec3 color=mix(vec3(.022,.18,.31),vec3(.69,.941,1.),light*light+.09*frost+.35*rim*rim);
  color+=vec3(.11,.23,.24)*smoothstep(4.,7.,w.y);
  color+=vec3(1.,.31,.08)*exp(-1.3*distance(w,vec3(.97,2.37,.32)))*max(0.,1.-abs(age)*3.);
+ float film=smoothstep(.003,.18,wetness)*smoothstep(-.01,.065,age);
+ float hot=exp(-max(.0,age)*2.5);
+ float shine=pow(max(0.,dot(n,normalize(normalize(cameraPosition-w)+vec3(.12,.8,.37)))),32.);
+ color=mix(color,color*.51+vec3(.02,.16,.23)+shine*vec3(.93,1.,1.)+rim*rim*.54,film);
+ color+=vec3(1.,.29,.055)*film*(.4+.66*frost)*hot;
  gl_FragColor=vec4(color,1.);}`}))
  ice.frustumCulled=false;root.add(ice)
  const lines=new T.BufferGeometry()
@@ -44,25 +55,40 @@ export function eruption(group){
  dust.frustumCulled=false;root.add(dust)
  const m=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),v=new T.Vector3()
  const stride=cells.length*7
+ const spray=flashSpray(group,thermal,attr.count,(j,t)=>{
+  let n=0
+  while(offsets[n+1]<=j)n++
+  const a=Math.round(2.2+t*31)*stride+n*7
+  q.set(tracks[a+3],tracks[a+4],tracks[a+5],tracks[a+6]).normalize()
+  p.set(tracks[a],tracks[a+1],tracks[a+2]).multiplyScalar(1/64)
+  return v.fromArray(local,j*3).applyQuaternion(q).add(p).multiplyScalar(.159).add(new T.Vector3(9.23,3.34,-1.27))
+ })
  let last=-1
  return (active,dt,battle=false,grow=1)=>{
   root.scale.setScalar(battle?.159:.121)
   root.position.set(battle?9.23:6.294,battle?3.34:3.096,battle?-1.27:-.89)
   root.position.y-=12*(1-grow)
+  fog(active?dt:-1);spray(active&&battle?dt:-1)
   root.visible=active;if(!active)return
   age.value=dt
   const f=Math.min(91.999,Math.max(0,dt*31+2.2)),i=Math.floor(f),u=f-i
   if(f===last)return
   last=f
+  const phase=T.MathUtils.clamp(dt*30,0,31.9999),sample=Math.floor(phase),mix=phase-sample
+  const base=sample*attr.count
   const read=j=>tracks[j]*(1-u)+tracks[j+stride]*u
   const shrink=1-.53*T.MathUtils.smoothstep(dt,.19,1.48)
   for(let n=0;n<cells.length;n++){
    const a=i*stride+n*7
    p.set(read(a),read(a+1),read(a+2)).multiplyScalar(1/64)
    q.set(read(a+3),read(a+4),read(a+5),read(a+6)).normalize()
-   for(let j=offsets[n]*3;j<offsets[n+1]*3;j+=3)v.fromArray(local,j).applyQuaternion(q).multiplyScalar(shrink).add(p).toArray(attr.array,j)
+   for(let j=offsets[n];j<offsets[n+1];j++){
+    const d=dt<=0?0:(thermal[base+j]*(1-mix)+thermal[base+attr.count+j]*mix)/255
+    wet.array[j]=d
+    v.fromArray(local,j*3).applyQuaternion(q).multiplyScalar(shrink*(1-d)).add(p).toArray(attr.array,j*3)
+   }
   }
-  attr.needsUpdate=true
+  attr.needsUpdate=wet.needsUpdate=true
   let count=0
   for(const [frame,a,b] of hits){
    const t=(f-frame)/30;if(t<0||t>.84)continue

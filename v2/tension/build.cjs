@@ -11,5 +11,6 @@ code=code.replace('BREAKERDATA',()=>fs.readFileSync('water.gz').toString('base64
 code=code.replace('STEAMCACHE',()=>fs.readFileSync('steam.gz').toString('base64')).replace('GLOVEFORM',()=>fs.readFileSync('gauntlet.bin').toString('base64'))
 code=code.replace('CONTACTCACHE',()=>fs.readFileSync('contact.gz').toString('base64')).replace('BOILCACHE',()=>fs.readFileSync('boil.gz').toString('base64'))
 code=code.replace('CASTLIQUID',()=>fs.readFileSync('cast.gz').toString('base64'))
+code=code.replace('THAWCACHE',()=>fs.readFileSync('thaw.gz').toString('base64')).replace('BOILOFFCACHE',()=>fs.readFileSync('boiloff.gz').toString('base64'))
 const html=fs.readFileSync('shell.html','utf8').replace('FRONTMIX',()=>fs.readFileSync('front.wav').toString('base64')).replace('TRACKWAV',()=>fs.readFileSync('ride.wav').toString('base64')).replace('VOICEDATA',()=>fs.readFileSync(path+'Studio.wav').toString('base64')).replace('RUMBLE',()=>fs.readFileSync('rumble.wav').toString('base64')).replace('BUNDLE',()=>fs.readFileSync("CANNON-LICENSE","utf8")+"\n"+code.replaceAll('</script','<\\/script'))
 fs.writeFileSync('../index.html',html)

@@ -62,14 +62,14 @@ function flow(mat,group){
 }
 import {boilingArm} from './boil'
 import {castLiquid} from './cast'
-export function inferno(layer,red,cam,film,boil,cast){
+export function inferno(layer,red,cam,film,boil,cast,thaw,steamIce){
  const inspect=location.search==='?inspect',skull=red.getObjectByName('Skull');const g=new T.Group();layer.add(g);g.visible=false
  const time={value:0},mat=lava(time),fluid=flow(mat,g)
  const {fist,h,jaw,drip,farHand}=forms(mat);g.add(fist,h);const molten=mantle(h,time,film,mat)
  const boilArm=boilingArm(g,red,fist,boil)
  const liquid=castLiquid(g,red,fist,cast)
  const emberMat=new T.MeshStandardMaterial({color:0xdd3304,emissive:0xff4207,roughness:.24})
- const shatter=eruption(layer)
+ const shatter=eruption(layer,thaw,steamIce)
  const trail=new T.InstancedMesh(new T.ConeGeometry(1,2,12,10),mat,16)
  const wood=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0x633423}),90)
  const rain=new T.InstancedMesh(farHand,mat,16),sparks=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),emberMat,500)
@@ -211,7 +211,7 @@ export function inferno(layer,red,cam,film,boil,cast){
     const x=Math.cos(a*6.28)*(1+5*c),z=Math.sin(a*6.28)*(1+5*c)
     put(sparks,ns++,hit.x+x*age*scale,hit.y+age*(b*7-6*age)*scale,hit.z+z*age*scale,r,r*(1+2*b),r,a*6,c,b*6)
    }
-   for(let j=0;j<(id===2?27:84);j++){
+   for(let j=0;j<(id===2?27:id===0?8:84);j++){
     const [a,b,c,d]=seeds[j],age=dt-.42*d
     if(age<0||age>1.7)continue
     put(smoke,nd++,hit.x+(a-.5)*(1+age)*scale*2,hit.y+age*b*scale*3,hit.z+(c-.5)*scale*2+(id===2?5*s(3.71,4):0),scale*(.45+age*1.39)*(id===2?.56:1),age+.05,1)
