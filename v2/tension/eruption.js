@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {tracks,deflect,drop} from './iceContact.js'
 import cache from './glacier55.json' with {type:'json'}
 
 // V1 Bullet cache. The original point (-44,-6,10) meets the fist in head-on flight.
@@ -6,10 +7,10 @@ import {flashSpray} from './spray26.js'
 import {volume} from './volume.js'
 export function eruption(group,cacheIce,steam){
  const fog=volume(group,steam,false,true),thermal=new Uint8Array(cacheIce)
- const {cells,hits,poses}=cache,root=new T.Group();group.add(root)
+ const {cells,hits}=cache,root=new T.Group();group.add(root)
  root.scale.setScalar(.121);root.position.set(6.294,3.096,-.89)
  const vertices=[],indices=[],edges=[],delays=[]
- const tracks=new Int16Array(Uint8Array.from(atob(poses),c=>c.charCodeAt(0)).buffer)
+
  const offsets=[]
  for(const [p,v,faces,shell] of cells){
   const start=vertices.length/3;offsets.push(start)
@@ -68,7 +69,7 @@ export function eruption(group,cacheIce,steam){
   root.scale.setScalar(battle?.159:.121)
   root.position.set(battle?9.23:6.294,battle?3.34:3.096,battle?-1.27:-.89)
   root.position.y-=12*(1-grow)
-  fog(active?dt+(battle?1.35*T.MathUtils.smoothstep(dt,.55,1.21):0):-1);spray(active&&battle?dt:-1)
+  fog(active?dt+(battle?1.35*T.MathUtils.smoothstep(dt,.14,.63):0):-1);spray(active&&battle?dt:-1)
   root.visible=active;if(!active)return
   age.value=dt
   const f=Math.min(91.999,Math.max(0,dt*31+2.2)),i=Math.floor(f),u=f-i
@@ -82,9 +83,10 @@ export function eruption(group,cacheIce,steam){
   for(let n=0;n<cells.length;n++){
    const a=i*stride+n*7
    p.set(read(a),read(a+1),read(a+2)).multiplyScalar(1/64)
-   // Clear the foreground by letting the near fragments fall through the broken shelf.
-   if(battle&&dt>.44)p.y-=85*T.MathUtils.smoothstep(dt,.44,1.21)*(1-T.MathUtils.smoothstep(p.x,-35,-18))
    q.set(read(a+3),read(a+4),read(a+5),read(a+6)).normalize()
+   // Clear the foreground by letting the near fragments fall through the broken shelf.
+   if(battle&&dt>.44)p.y-=drop(p.x,dt)
+   if(battle)deflect(n,dt,p,q)
    for(let j=offsets[n];j<offsets[n+1];j++){
     const d=dt<=0?0:(thermal[base+j]*(1-mix)+thermal[base+attr.count+j]*mix)/255
     wet.array[j]=d

@@ -1,3 +1,4 @@
+import {iceContact,impacts} from './iceContact.js'
 import C from './cannon.cjs'
 import * as T from 'three'
 const V=C.Vec3, Q=T.Quaternion
@@ -17,7 +18,7 @@ export function tumble(b){
  let contact=0
  function link(name,parent,end,mass,r,angle){
   const root=point(name),tip=typeof end==='string'?point(end):root.vadd(new V(...end))
-  const dir=tip.vsub(root),axis=dir.unit(),body=new C.Body({mass,collisionFilterGroup:2,collisionFilterMask:1,angularDamping:.41})
+  const dir=tip.vsub(root),axis=dir.unit(),body=new C.Body({mass,collisionFilterGroup:2,collisionFilterMask:5,angularDamping:.41})
   root.lerp(tip,.5,body.position)
   const turn=new C.Quaternion();turn.setFromVectors(new V(0,1,0),axis)
   body.addShape(new C.Box(new V(r,dir.length()*.5,r*(name==='Chest'?1.65:1))),new V(),turn)
@@ -44,16 +45,21 @@ export function tumble(b){
  }
  chest.applyImpulse(new V(57,19,13),new V(-.1,.035,.055))
  const stride=3+4*parts.length,frames=new Float32Array((steps+1)*stride)
- const pos=new V()
+ const pos=new V(),ice=iceContact(world,parts,hz)
+ let start=-1
  for(let i=0;i<=steps;i++){
+  if(start>=0)ice.prepare(i-start-1)
   if(i)world.step(1/hz)
-  if(!contact&&world.contacts.some(c=>c.bi===wall||c.bj===wall))contact=i/hz
+  if(start>=0)ice.finish(i-start)
+  if(!contact&&world.contacts.some(c=>c.bi===wall||c.bj===wall)){contact=i/hz;start=i;world.removeBody(wall)}
   pelvis.quaternion.vmult(parts[0].offset,pos);pos.vadd(pelvis.position,pos)
   let j=i*stride;frames[j++]=pos.x;frames[j++]=pos.y;frames[j++]=pos.z
   for(const {body} of parts){
    const q=body.quaternion;frames[j++]=q.x;frames[j++]=q.y;frames[j++]=q.z;frames[j++]=q.w
   }
  }
+ for(const track of impacts.values()){track.data=Float32Array.from(track.data);delete track.body}
+ for(const part of parts)delete part.body
  if(!contact||!frames.every(Number.isFinite))throw Error('Invalid glacier strike')
  const v=new T.Vector3(),u=v.clone(),q=new Q(),p=new Q()
  function pose(model,age,weight){
@@ -67,5 +73,5 @@ export function tumble(b){
    j+=4
   }
  }
- return {pose,contact,frames}
+ return {pose,contact,frames,impacts}
 }

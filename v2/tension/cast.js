@@ -137,7 +137,7 @@ export function castLiquid(group,red,fist,bytes,crust){
    splash.draw(dt*30+3,t)
    splash.mesh.position.set(2.42,2.8,.33)
    splash.mesh.rotation.y=battle?-.047:-.04
-   const s=S(dt,-.048,.048)
+   const s=S(dt,-.048,.048)*(battle?1-.75*S(dt,.23,.58):1)
    splash.mesh.position.y-=8*S(dt,.85,1.24)
    splash.mesh.scale.set(1.85*s,1.72*s,(battle?1.85:1.37)*s)
   }

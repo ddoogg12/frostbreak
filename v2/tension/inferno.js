@@ -212,7 +212,7 @@ export function inferno(layer,red,cam,film,boil,cast,thaw,steamIce,crust){
     const x=Math.cos(a*6.28)*(1+5*c),z=Math.sin(a*6.28)*(1+5*c)
     put(sparks,ns++,hit.x+x*age*scale,hit.y+age*(b*7-6*age)*scale,hit.z+z*age*scale,r,r*(1+2*b),r,a*6,c,b*6)
    }
-   for(let j=0;j<(id===2?27:id===0?8:84);j++){
+   for(let j=0;j<(id===2?27:id===0?(battle?3:8):84);j++){
     const [a,b,c,d]=seeds[j],age=dt-.42*d
     if(age<0||age>1.7)continue
     put(smoke,nd++,hit.x+(a-.5)*(1+age)*scale*2,hit.y+age*b*scale*3,hit.z+(c-.5)*scale*2+(id===2?5*s(3.71,4):0),scale*(.45+age*1.39)*(id===2?.56:1),age+.05,1)
