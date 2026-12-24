@@ -62,7 +62,7 @@ function draw(t){
   else if(!held||t>=16)act(Math.min(4.96,Math.max(0,t-16)),2,soft,true)
   held=t>=13.25&&t<16
   flight(t,cam,soft)
-  r.render(scene,cam);seek.value=t;$('#stamp').textContent=t.toFixed(1)+' / 42'
+  r.render(scene,cam);seek.value=t;$('#stamp').textContent=t.toFixed(1)+' / 52'
   return
  }
  skyActive=held=false;freeze(-1)
@@ -90,11 +90,11 @@ function stop(){audio.pause();cancelAnimationFrame(raf);btn.textContent='재생'
 async function run(){cancelAnimationFrame(raf);try{await audio.play();btn.textContent='정지';wake();tick()}catch{stop()}}
 function enter(tech=false){
  if(tech===2)rider.unlock()
- seek.max=tech===3?42:tech===2?19:15;solo=tech;audio=tech===3?$('#score'):tech===2?$('#rumble'):tech?$('#voice'):ride
+ seek.max=tech===3?52:tech===2?19:15;solo=tech;audio=tech===3?$('#score'):tech===2?$('#rumble'):tech?$('#voice'):ride
  audio.muted=$('#sound').textContent==='소리 끔'
  $('nav').hidden=!tech;document.querySelectorAll('nav button').forEach((v,i)=>{v.textContent=(tech===3?['두 대장','아이스 에이지','대분화','공중 격돌','얼음새와 맹견','수증기 폭발']:tech===2?['대분화','견신홍련','유성화산']:['페잔트백','파르티잔','아이스 에이지'])[i]||"";v.hidden=!v.textContent});document.body.classList.add('ride');$('#intro').hidden=true;go.blur();audio.currentTime=0;run()}
 $('#front').onclick=()=>enter(3);$('#red').onclick=()=>enter(2);go.onclick=()=>enter();$('#solo').onclick=()=>enter(true)
-document.querySelectorAll('nav button').forEach((button,i)=>button.onclick=()=>{const at=solo===3?[0,5,15.5,24,30.5,35.6][i]:i*5;audio.currentTime=at;draw(at);button.blur();if(audio.paused)run()})
+document.querySelectorAll('nav button').forEach((button,i)=>button.onclick=()=>{const at=solo===3?[0,5,15.5,24,35.5,45.6][i]:i*5;audio.currentTime=at;draw(at);button.blur();if(audio.paused)run()})
 btn.onclick=()=>{btn.blur();audio.paused?run():stop()}
 seek.oninput=()=>{stop();audio.currentTime=+seek.value;draw(+seek.value)}
 function home(){stop();solo=false;$('nav').hidden=true;document.body.classList.remove('ride');$('#intro').hidden=false;go.textContent='기존 전장 비행 · 15초';draw(4.66)}
@@ -108,4 +108,4 @@ addEventListener('pointermove',wake);addEventListener('pointerdown',wake);addEve
 document.onvisibilitychange=()=>{if(document.hidden&&!audio.paused)stop()}
 addEventListener('keydown',e=>{if(e.code==='Space'&&act&&e.target.tagName!=='BUTTON'){e.preventDefault();$('#intro').hidden?btn.click():enter()}})
 resize()
-init().then(fn=>{act=fn;solo=2;draw(2.28);draw(7.9);draw(13.79);draw(15.17);draw(17.23);solo=true;draw(2.57);draw(6.86);draw(12.15);solo=false;draw(5.37);draw(8.67);solo=3;draw(4.13);draw(10.24);draw(18.09);draw(20.6);draw(26.95);draw(33);draw(37.1);solo=false;draw(4.66);$('#front').disabled=$('#red').disabled=$('#solo').disabled=go.disabled=false;go.textContent='기존 전장 비행 · 15초'}).catch(e=>{console.error(e);go.textContent='불러오기 실패'})
+init().then(fn=>{act=fn;solo=2;draw(2.28);draw(7.9);draw(13.79);draw(15.17);draw(17.23);solo=true;draw(2.57);draw(6.86);draw(12.15);solo=false;draw(5.37);draw(8.67);solo=3;draw(4.13);draw(10.24);draw(18.09);draw(20.6);draw(27.8);draw(31.95);draw(43);draw(47.1);solo=false;draw(4.66);$('#front').disabled=$('#red').disabled=$('#solo').disabled=go.disabled=false;go.textContent='기존 전장 비행 · 15초'}).catch(e=>{console.error(e);go.textContent='불러오기 실패'})

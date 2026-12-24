@@ -3,11 +3,11 @@ import {flight,freezeRadius,front} from './front.js'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 const wav=readFileSync(new URL('front.wav',import.meta.url))
-assert.equal(wav.readUInt32LE(40)/wav.readUInt32LE(28),42)
+assert.equal(wav.readUInt32LE(40)/wav.readUInt32LE(28),52)
 const cam=new T.PerspectiveCamera(),q=new T.Quaternion(),v=new T.Vector3()
 for(const soft of [false,true]){
  let speed=0,turn=0,when=0
- for(let i=0;i<=5040;i++){
+ for(let i=0;i<=6240;i++){
   const t=i/120
   flight(t,cam,soft)
   if(i){
@@ -42,6 +42,28 @@ for(const [t,x,y,z] of hits){
  const hit=new T.Vector3(x,y,z).project(cam)
  assert.ok(Math.abs(hit.x)<.13 && Math.abs(hit.y)<.13 && hit.z<1)
 }
-flight(36.8,cam,false);const start=cam.position.clone()
-flight(37.6,cam,false);assert.ok(start.z-cam.position.z>5)
-flight(40.5,cam,false);assert.ok(cam.position.y-start.y>37)
+flight(46.8,cam,false);const start=cam.position.clone()
+flight(47.6,cam,false);assert.ok(start.z-cam.position.z>5)
+flight(50.5,cam,false);assert.ok(cam.position.y-start.y>37)
+
+import {gunzipSync} from 'node:zlib'
+import {volume} from './volume.js'
+const cache=gunzipSync(readFileSync(new URL('steam.gz',import.meta.url)))
+assert.equal(cache.length,14*64**3)
+const root=new T.Group(),fog=volume(root,Uint8Array.from(cache).buffer)
+const box=root.children[0],uniform=box.material.uniforms
+for(const age of [0,.07,.35,1,2,3.2,4.5,1,0]){
+ fog(age)
+ assert.equal(box.visible,age>0&&age<4.35)
+ if(!box.visible)continue
+ assert.equal(uniform.b.index,uniform.a.index+1)
+ for(const slot of [uniform.a,uniform.b]){
+  const data=slot.value.image.data
+  assert.equal(data.byteOffset,slot.index*64**3)
+  assert.ok(data.some(x=>x>0))
+ }
+}
+const mesh=readFileSync(new URL('gauntlet.bin',import.meta.url)),count=mesh.readUInt32LE(0)
+assert.ok(count>1000&&count<65536)
+assert.equal((mesh.length-4-count*6)%6,0)
+for(let i=4+count*6;i<mesh.length;i+=2)assert.ok(mesh.readUInt16LE(i)<count)

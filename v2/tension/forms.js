@@ -32,6 +32,18 @@ export function forms(mat){
  float grooves=(1.-smoothstep(.003,.025,abs(fract(p.z/.242+.5)-.5)*.242))*smoothstep(.11,.42,p.x)*(1.-smoothstep(.29,.39,abs(p.z)))*smoothstep(-.23,-.08,p.y);
  c*=1.-.86*grooves;
  gl_FragColor=`)
+ const raw=Uint8Array.from(atob('GLOVEFORM'),c=>c.charCodeAt(0)).buffer
+ const n=new Uint32Array(raw,0,1)[0],geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.BufferAttribute(Float32Array.from(new Int16Array(raw,4,n*3),x=>x/16000),3))
+ geo.setIndex(new T.BufferAttribute(new Uint16Array(raw,4+n*6),1));geo.computeVertexNormals()
+ fist.geometry=geo
+ glove.fragmentShader=glove.fragmentShader.replace('c*=1.-.86*grooves;',`
+ float ridge=abs(fract((p.z+.575)/.2875)-.5);
+ float seam=smoothstep(.32,.485,ridge)*smoothstep(.6,1.03,p.x);
+ float curl=(1.-smoothstep(.012,.056,abs(p.y+.057+.035*sin(8.*p.z))))*smoothstep(.93,1.14,p.x);
+ seam=max(seam,curl);
+ c=mix(c,vec3(.039,.003,.001),.95*seam);
+ c+=vec3(.3,.09,.005)*smoothstep(.74,.99,heat);`)
  fist.material=glove;face(h,read,hot);wake(h,mat.uniforms.time)
  const basalt=hot.clone();basalt.uniforms.time=mat.uniforms.time
  basalt.fragmentShader=basalt.fragmentShader.replace('p*vec3(6.8,3.4,5.1)','p*vec3(17.,23.,20.)').replace('gl_FragColor=',`

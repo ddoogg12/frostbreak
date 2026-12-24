@@ -13,7 +13,7 @@ async function unzipGLB(str){
  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
-const [coldBuffer,hotBuffer,film]=await Promise.all([unzipGLB('BODYGLB'),unzipGLB('REDGLB'),unzipGLB('FACELIQUID')])
+const [coldBuffer,hotBuffer,film,steam]=await Promise.all([unzipGLB('BODYGLB'),unzipGLB('REDGLB'),unzipGLB('FACELIQUID'),unzipGLB('STEAMCACHE')])
 const {scene:model,animations}=await new GLTFLoader().parseAsync(coldBuffer,'')
 
 layer.add(model)
@@ -262,6 +262,7 @@ const castBatch=(()=>{
  function charge(time,skill){
   const sec=time%5
   if(skill===4){
+   if(last===4)return
    const {fist,h,rain}=volcano.fx
    for(const obj of [fist,h])if(obj.visible){
     obj.updateWorldMatrix(true,false)
@@ -313,7 +314,7 @@ const castBatch=(()=>{
    arc(base,i%2?-1:1,seed,(.36+.71*charge)*(.46+hash(i)),.044+.063*charge,alpha,i%3===0?-.8:.65)
   }
   if(id===0&&dt>-.04&&dt<.41)for(let i=0;i<10;i++){
-   base.set(.97,2.37,.32)
+   base.set(2.45,2.82,.32)
    arc(base,i%2?-1:1,80+i+Math.floor(dt*8),2.1+dt*4,.19,pulse,Math.sin(7*i))
   }
  }else if(skill===3){
@@ -369,17 +370,37 @@ const castBatch=(()=>{
 })()
 const preview=await technique(scene,camera,model,mixer)
 preview(-1)
-const sky=skyBattle(scene,camera,model,volcano.fx)
+const sky=skyBattle(scene,camera,model,volcano.fx,steam)
+const coldPalm=model.getObjectByName('HandR'),hotPalm=red.getObjectByName('WristR')
+const coldOrigin=new V(),hotOrigin=new V()
 let last=false
 return (seconds,solo,soft,battle=false,at=0)=>{
  if(solo!==last){
   light.color.setHex(0xd9faff);light.distance=4
-  resetPose();model.position.set(0,0,0);model.rotation.set(0,0,0)
+  red.position.set(0,0,0);resetPose();model.position.set(0,0,0);model.rotation.set(0,0,0)
   mixer.stopAllAction();for(const clip of animations)mixer.clipAction(clip).reset().play()
   mixer.setTime(0);preview(-1);last=solo
  }
- sky(solo===4?at:-1,soft)
- if(solo===4){layer.visible=false;return}
+ if(solo===4){
+  const second=at>=35.5
+  const local=at-(second?35.5:24)
+  const playing=local<(second?7:6.6)
+  if(playing){
+   layer.visible=duelGroup.visible=model.visible=true
+   shells[0].visible=iceFloor.visible=false;light.intensity=0
+   volcano(-1)
+   const z=second?58:0
+   model.position.set(second?3.2:1.8,0,z);model.rotation.y=-1.16
+   red.position.set(second?-2.1:0,0,z)
+   const cold=(second?0:5)+Math.min(4.89,Math.max(0,local-(second?.65:1.09)))
+   const hot=(second?5:10)+Math.min(4.89,Math.max(0,local-(second?2:2.46)))
+   mixer.setTime(cold);redMixer.setTime(hot+5)
+   coldPalm.getWorldPosition(coldOrigin);hotPalm.getWorldPosition(hotOrigin)
+   erupt(hot%5,true);castBatch(hot%5>.22?hot:0,4)
+  }else{layer.visible=false;light.intensity=0}
+  sky(at,soft,coldOrigin,hotOrigin);return
+ }
+ sky(-1,soft)
  iceFloor.position.y=-.075
  const active=solo===2
  duelGroup.visible=solo!==true

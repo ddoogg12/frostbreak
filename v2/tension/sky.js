@@ -1,6 +1,7 @@
+import {volume} from './volume.js'
 import * as T from 'three'
 const V=T.Vector3,S=T.MathUtils.smoothstep, X=new V(1,0,0),Z=new V(0,0,1)
-export const hits=[[26.85,3,15,17],[28.17,-4,11,26],[29.7,1,8,36],[36.8,0,11,62]]
+export const hits=[[31.85,3,15,17],[33.17,-4,11,26],[34.7,1,8,36],[46.8,0,11,62]]
 // Bake an irregular, lit cloud once. Project it onto view-facing slices at different depths.
 function vapor(){
  const c=document.createElement('canvas');c.width=c.height=256
@@ -25,9 +26,9 @@ function vapor(){
  fragmentShader:`varying vec2 q; varying vec4 tint;uniform sampler2D tex;
  void main(){vec4 v=texture2D(tex,q);gl_FragColor=vec4(v.rgb*tint.rgb,v.a*tint.a);}`})
 }
-export function skyBattle(scene,cam,model,fx){
+export function skyBattle(scene,cam,model,fx,steam){
  const root=new T.Group(),obj=new T.Object3D(),color=new T.Color(),p=new V(),dir=new V(),center=new V()
- root.visible=false;scene.add(root)
+ root.visible=false;scene.add(root);const fog=volume(root,steam)
  function batch(geo,mat,N){
   const m=new T.InstancedMesh(geo,mat,N);m.frustumCulled=false;root.add(m)
   m.instanceMatrix.setUsage(T.DynamicDrawUsage);return m
@@ -65,10 +66,34 @@ export function skyBattle(scene,cam,model,fx){
   obj.position.copy(at);obj.quaternion.setFromUnitVectors(Z,d)
   put(trace,r,r,l,hot?0xff4910:0x4deaff)
  }
- function salvo(t,k,x,y,z){
+ function salvo(t,k,x,y,z,cold,hot){
   const dt=k-t
-  if(dt<=0||dt>2.7)return
-  const u=S(2.7-dt,0,.45)*(1-S(.12-dt,0,.12))
+  if(dt<=0)return
+  const n=k===hits[0][0]?0:k===hits[1][0]?1:2
+  const rise=t-27.74-.14*n
+  if(t<25.9)return
+  if(dt>2.7){
+   const aspect=S(rise,0,.33),arc=S(rise,0,k-2.7-27.74-.14*n)
+   dir.set(.81,-.57,-.18).normalize()
+   p.set(x,y,z).addScaledVector(dir,-40.5)
+   p.lerp(hot,1-arc)
+   if(rise>0){
+    obj.position.copy(p);obj.rotation.set(0,0,1.52-.3*arc)
+    put(meteor,.55*aspect,.55*aspect,.55*aspect)
+   }
+   for(let j=-1;j<=1;j++){
+    dir.set(-.82,.39+j*.22,.42+j*.16).normalize()
+    p.set(x,y,z).addScaledVector(dir,-35.1).lerp(cold,1-arc)
+    const form=S(t,25.93+.11*n,26.43+.11*n)
+    p.y+=(.36+j*.62)*(1-arc)
+    p.x+=(n-1)*.79*(1-arc)
+    p.z-=.36*(1-arc)
+    obj.position.copy(p);obj.quaternion.setFromUnitVectors(Z,dir)
+    put(spear,.84*form,.84*form,1.11*form)
+   }
+   return
+  }
+  const u=(.26+.74*S(2.7-dt,0,.45))*(1-S(.12-dt,0,.12))
   dir.set(.81,-.57,-.18).normalize()
   p.set(x,y,z).addScaledVector(dir,-dt*15-1.26*u)
   obj.position.copy(p);obj.quaternion.setFromUnitVectors(X,dir);put(meteor,2.7*u,2.7*u,2.7*u)
@@ -105,7 +130,7 @@ export function skyBattle(scene,cam,model,fx){
     }
    }
   }
-  for(let i=0;i<(big?32:12);i++){
+  for(let i=0;i<(big?0:12);i++){
    const angle=2.4*i,d=r*(.18+.6*Math.sin(i*22)**2),size=(big?2.8:1)+r*(.45+.51*Math.cos(i*25)**2)
    obj.position.set(x+d*Math.cos(angle),y+d*Math.sin(angle)+age*(big?4:1),z+r*.54*Math.sin(i*51))
    obj.rotation.set(0,0,0);put(cloud,size,angle+age*.38,f*.89,age<.21?0xfff6dd:Math.cos(angle)>0?0xe0f6ff:0xffeadd)
@@ -118,27 +143,30 @@ export function skyBattle(scene,cam,model,fx){
    const w=(.023+.14*Math.sin(32*i)**6)*f*(big?1.65:1)
    put(chip,w,w*.65,w*2.6,i%2?0xff681c:i%4?0x56ceff:0xfaffff)
   }
-  veil.material.uniforms.alpha.value=(soft?.34:.71)*(1-S(age,0,.28))+(big?.66*S(age,.49,1.58)*(1-S(age,1.87,2.62)):0)
+  veil.material.uniforms.alpha.value=(soft?.34:.71)*(1-S(age,0,.28))
  }
- return (t,soft)=>{
-  if(t<24){
+ return (now,soft,cold,hot)=>{
+  const t=now-10
+  if(now<24){
    if(root.visible){home.add(h);h.rotation.set(0,0,0,'XYZ');h.visible=root.visible=false}
    return
   }
   if(!root.visible){root.add(h);root.visible=true}
+  fog(now-46.8)
   for(const m of batches)m.count=0
   glow.intensity=0;veil.material.uniforms.alpha.value=0;time.value=t
   for(const [k,x,y,z] of hits){
-   if(k<36)salvo(t,k,x,y,z)
-   burst(t-k,x,y,z,k>36,soft)
+   if(k<36)salvo(now,k,x,y,z,cold,hot)
+   burst(now-k,x,y,z,k>36,soft)
   }
   veil.visible=veil.material.uniforms.alpha.value>0
-  bird.visible=h.visible=t>30&&t<37.04
-  if(h.visible){
-   const u=S(t,30,31.52),rush=S(t,34.72,36.93),shrink=1-S(t,36.81,37.04)
+  bird.visible=now>38.32&&t<37.04;h.visible=now>39.26&&t<37.04
+  if(bird.visible){
+   const u=.15+.85*S(t,28.43,31.52),rush=S(t,34.72,36.93),shrink=1-S(t,36.81,37.04)
    const dx=11-7.67*rush,depth=63-3*S(t,30,34.14)+2*rush
    const beat=Math.sin(t*4.5),lift=(1-rush)*Math.sin(t*3.2)
    bird.position.set(dx-3*(1-S(t,32,34)),11+lift,depth);bird.scale.setScalar(2.15*u*shrink)
+   if(now<41.54)bird.position.lerp(cold,1-S(now,38.32,41.54))
    bird.rotation.set(0,-2.81+1.24*S(t,31.53,34.75),.19*lift,'YXZ')
    for(let i=1;i<3;i++){
     const wing=bird.children[i]
@@ -147,12 +175,13 @@ export function skyBattle(scene,cam,model,fx){
     wing.morphTargetInfluences[4]=Math.max(0,beat)*.77
    }
    tail(bird.position,dir.copy(Z).applyQuaternion(bird.quaternion),1.57*u*shrink,22,false)
-   h.position.set(-dx,11-lift,depth+.6*(1-rush));h.scale.setScalar(3.42*u*shrink)
+   h.position.set(-dx,11-lift,depth+.6*(1-rush));h.scale.setScalar(3.42*u*shrink*S(now,39.26,39.65))
+   if(now<41.54)h.position.lerp(hot,1-S(now,39.26,41.54))
    h.rotation.set(.12*lift,1.35*(1-S(t,33.26,35.19)),.09*beat,'YXZ')
    jaw.rotation.z=-.22-.58*S(t,32.6,33.76)+.34*S(t,34.48,35.1)-.34*rush
    const phase=1.8+1.84*S(t,30.1,36.92)
    time.value=phase;drip(phase);molten(phase)
-   tail(h.position,dir.copy(X).applyQuaternion(h.quaternion),2.28*u*shrink,20,true)
+   if(h.visible)tail(h.position,dir.copy(X).applyQuaternion(h.quaternion),2.28*u*shrink*S(now,39.26,39.65),20,true)
   }
   // World-space spray crossing the rising flight path, also stable when scrubbing.
   if(t>37.63&&t<40.86){

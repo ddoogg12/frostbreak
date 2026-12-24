@@ -78,6 +78,21 @@ export function inferno(layer,red,cam,film){
      float a=smoothstep(0.,.83,u-.17*k)*(1.-smoothstep(.94,2.16,u+.23*k));
      gl_FragColor=vec4(1.,.12+.56*max(0.,1.-k*.71),.043,a);}`}))
  flash.renderOrder=999;flash.frustumCulled=false;g.add(flash)
+ // Pressure front propagates outwards from contact, over the fractured face.
+ const shock=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
+  transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{time},
+  vertexShader:`varying vec2 v;void main(){v=uv*2.-1.;vec4 q=modelViewMatrix*vec4(0.,0.,0.,1.);q.xy+=position.xy*length(modelMatrix[0].xyz);gl_Position=projectionMatrix*q;}`,
+  fragmentShader:`uniform float time;varying vec2 v;
+  void main(){
+   float t=time-2.04,a=atan(v.y,v.x),r=length(v);
+   float f=.52+.21*sin(a*22.+t*13.)+.27*cos(a*35.-t*8.);
+   float band=exp(-abs(r-.72-.1*f)*21.)*.74;
+   float flash=exp(-t*11.)*(1.-smoothstep(.1,1.,r));
+   float ray=pow(max(f,.0),4.)*(1.-smoothstep(.42,1.,r));
+   vec3 col=mix(vec3(1.,.36,.065),vec3(1.,.96,.72),flash+.75*band);
+   gl_FragColor=vec4(col,(flash+band+.61*ray)*(1.-smoothstep(.0,.46,t)));
+  }`}))
+ g.add(shock)
  const shine=new T.PointLight(0xff5a12,0,11)
  const smoke=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:`varying vec2 q;varying float a;void main(){q=uv*2.-1.;vec4 v=viewMatrix*vec4(instanceMatrix[3].xyz,1.);v.xy+=position.xy*instanceMatrix[0].x;a=instanceMatrix[1].y;gl_Position=projectionMatrix*v;}`,fragmentShader:`varying vec2 q;varying float a;void main(){float r=max(0.,1.-dot(q,q));gl_FragColor=vec4(mix(vec3(1.,.31,.031),vec3(.082,.061,.073),smoothstep(.22,.73,a)),r*r*.4);}`}),84)
  for(const m of [trail,wood,rain,sparks,smoke]){m.frustumCulled=false;g.add(m)}
@@ -98,14 +113,26 @@ export function inferno(layer,red,cam,film){
   wrist.getWorldPosition(p)
   const s=(a,b)=>S(t,a,b)
   const dt=t-[2.04,3.48,impact][id]
+  shock.visible=id===0&&dt>=0&&dt<.46
+  if(shock.visible){shock.position.set(2.39,2.84,2.11);shock.scale.setScalar((2.6+dt*54)*(soft?.61:1))}
   shatter(id===0,dt,battle)
   if(id===0){
-   const size=.18+1.31*s(.49,2.02)-.15*(s(2,2.15)-s(2.18,2.42))-1.24*s(2.44,3.76)
+   const size=.26+.53*s(.57,1.61)+2.87*s(1.59,2.03)-3.46*s(2.26,3.34)
    wrist.getWorldQuaternion(fist.quaternion);fist.rotateX(1.45)
    armDir.copy(X).applyQuaternion(fist.quaternion)
-   fist.rotateY(-.48*s(.72,1.5));fist.position.copy(p).addScaledVector(armDir,.39*size);fist.scale.setScalar(size)
-   hit.set(.97,2.37,.32)
-   fluid(0,(dt+.025)/1.21,hit,.74)
+   const drive=s(1.54,2.01)-s(2.42,3.24),crush=s(1.995,2.095)-s(2.095,2.33)
+   fist.quaternion.slerp(o.quaternion.setFromUnitVectors(X,armDir.set(.91,.41,.015).normalize()),drive)
+   fist.rotateX(-1.48*drive)
+   fist.position.copy(p);fist.scale.set(size*(1-.22*crush),size*(1+.17*crush),size*(1+.12*crush))
+   for(let j=0;j<88&&t>.51&&t<3.3;j++){
+    const angle=j*2.4+1.3*t,f=(t*(.8+.13*(j%5))+j*.618)%1
+    const radius=(.32+.21*f)*size
+    local.set(size*(1.04-1.23*f),Math.sin(angle)*radius,Math.cos(angle)*radius).applyQuaternion(fist.quaternion).add(p)
+    const r=size*.037*Math.sin(f*Math.PI)*s(.51,1.6)
+    put(sparks,ns++,local.x,local.y,local.z,r*(1+f*4),r,.8*r,.4*angle,0,.42)
+   }
+   hit.set(2.45,2.82,.32)
+   fluid(0,(dt+.025)/1.21,hit,1.86)
    const attack=s(.69,1.93),escape=s(2.27,4.65)
    aim.set(-1.22+attack*1.72+escape*7,1.65+.48*attack+1.81*escape,.1)
    eye.set(-.21+1.54*attack+escape*4.3,1.77+.33*attack+escape*5.75,1.52+2.58*attack-.24*escape)
@@ -169,9 +196,9 @@ export function inferno(layer,red,cam,film){
    fov+=up*23+18*rush-22*rise;roll=.19*up-.38*dive+.45*rush-.36*rise
   }
   const intensity=Math.max(0,1-Math.abs(dt)*1.1)
-  shine.position.copy(hit);shine.position.z+=1;shine.intensity=(id===2?110:9)*intensity
+  shine.position.copy(hit);shine.position.z+=1;shine.intensity=(id===2?110:id===0?105:9)*intensity
   if(dt>=0){
-   const scale=[.85,.73,3.5][id]
+   const scale=[2.52,.73,3.5][id]
    for(let j=0;j<205;j++){
     const [a,b,c,d]=seeds[j],age=dt-.23*d
     if(age<0||age>1.42)continue
