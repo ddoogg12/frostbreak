@@ -8,14 +8,28 @@ export function heatLens(renderer){
  const size=new T.Vector2(),post=new T.Scene(),eye=new T.Camera()
  const target=new T.WebGLRenderTarget(1,1,{colorSpace:T.SRGBColorSpace,depthBuffer:true})
  const spots=Array.from({length:6},()=>new T.Vector4())
- const params=new T.Vector4()
+ const params=new T.Vector4(),wake=new T.Vector4()
  const mat=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{
-  film:{value:film.map},frame:{value:target.texture},params:{value:params},spots:{value:spots}
+  wake:{value:wake},film:{value:film.map},frame:{value:target.texture},params:{value:params},spots:{value:spots}
  },vertexShader:`varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
- fragmentShader:`uniform sampler2D frame,film;uniform vec4 params,spots[6];varying vec2 st;
+ fragmentShader:`uniform sampler2D frame,film;uniform vec4 wake,params,spots[6];varying vec2 st;
  void main(){
   float t=params.x,heat=params.y,aspect=params.z,gain=params.w;
   vec2 ratio=vec2(aspect,1.),p=(st-.5)*ratio;
+  if(wake.z>0.){
+   vec2 d=(st-wake.xy)*ratio;
+   float edge=dot(d,d);
+   float power=gain*wake.z*exp(-1.75*edge);
+   vec2 air=d-vec2(.07,.56)*t;
+   vec2 fine=sin(air.yx*89.+2.4*cos(air*31.+t*5.));
+   vec2 eddy=sin(air.yx*29.+2.1*sin(air*17.-t*4.)+.34*fine);
+   vec2 bend=power*(.016*eddy+.004*fine)+gain*wake.w*.029*d*exp(-3.*edge);
+   vec3 col=texture2D(frame,clamp(st+bend/ratio,.001,.999)).rgb;
+   col+=power*vec3(.21,.048,.006)*(.42+.28*eddy.x+.30*exp(-6.*edge));
+   gl_FragColor=vec4(col,1.);
+   #include <colorspace_fragment>
+   return;
+  }
   float r=length(p);
   float blast=max(0.,t-4.16);
   float shock=exp(-26.*abs(r-3.7*blast))*exp(-6.*blast)*step(4.16,t);
@@ -65,7 +79,11 @@ export function heatLens(renderer){
   #include <colorspace_fragment>
  }`})
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),mat);quad.frustumCulled=false;post.add(quad)
- return (scene,cam,age,ride,soft)=>{
+ return (scene,cam,age,ride,soft,hotPass)=>{
+  if(hotPass){
+   wake.copy(hotPass);params.set(age,0,cam.aspect,soft?.32:1)
+  }else{
+  wake.z=0
   if(!ride||age<4||age>=7.3){renderer.render(scene,cam);return}
   film.update(ride,age,cam.aspect,waveHit,soft)
   const heat=applyRide(ride,age,cam)
@@ -79,6 +97,7 @@ export function heatLens(renderer){
    spots[count++].set(.5+.43*h.local.x,.5+.44*h.local.y,a,h.hot?power:-power)
   }
   for(;count<spots.length;count++)spots[count].z=-1
+  }
   renderer.getDrawingBufferSize(size)
   target.setSize(size.x,size.y)
   renderer.setRenderTarget(target);renderer.render(scene,cam);renderer.setRenderTarget(null)

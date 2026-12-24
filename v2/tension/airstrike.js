@@ -1,3 +1,4 @@
+import {hotWake} from './wake.js'
 import {pilot} from './evade.js'
 import * as T from 'three'
 import {flight} from './front.js'
@@ -13,7 +14,8 @@ export function sweep(p,d,r){
  const u=c/(Math.sqrt(b*b-a*c)-b)
  return u<=1?u:-1
 }
-export function airstrike(enabled=true,recoil=1){
+export function airstrike(enabled=true,recoil=1,wind=1){
+ const wake=hotWake()
  const dodge=pilot(),route=[],large=[]
  const base=new T.PerspectiveCamera(),prev=new V(),eye=new V(),shift=new V(),speed=new V()
  const rel=new V(),step=new V(),n=new V(),rv=new V(),delta=new V(),push=new V()
@@ -21,18 +23,18 @@ export function airstrike(enabled=true,recoil=1){
  let cached=0,tick=-1,mode,roll=0,spin=0,clearance=Infinity
  function reset(soft){
   if(mode!==soft)cached=0
-  dodge.reset();large.length=0
+  wake.reset();delta.setScalar(0);dodge.reset();large.length=0
   mode=soft;tick=0;shift.setScalar(0);speed.setScalar(0);roll=spin=0
   hits.length=pieces.length=0;clearance=Infinity
   flight(start,base,mode);prev.copy(base.position)
   bursts.forEach(([at,x,y,z],k)=>{
    for(let i=0;i<18;i++){
-    const big=i===1,side=k%2?-1:1
-    const dt=(k===2?.195:k===4?.285:.32)+(big?.143:i===0?0:.12*Math.sin(i*8))
+    const late=k===3&&i===17,big=i===1||late,side=k%2?-1:1
+    const dt=late?.193:k===3&&i===0?.085:(k===2?.195:k===4?.285:.32)+(big?.143:i===0?0:.12*Math.sin(i*8))
     flight(at+dt,base,mode)
     const p=new V(x,y,z),r=big?.32:i===0?.058:.019+.048*Math.sin(i*7)**2
     const angle=2.4*i+k,w=big?.255:i===0?.024:.54+i*.103
-    const v=new V(big?side*w:w*Math.cos(angle),big?.11:w*Math.sin(angle),0)
+    const v=new V(late?-.245:big?side*w:w*Math.cos(angle),big?.11:w*Math.sin(angle),0)
     v.applyQuaternion(base.quaternion).add(base.position).sub(p)
     v.y+=4.9*dt*dt;v.divideScalar(dt)
     pieces.push({p,v,at,r,k,i,big,hit:-1});if(big)large.push(pieces.at(-1))
@@ -40,10 +42,11 @@ export function airstrike(enabled=true,recoil=1){
   })
  }
  function advance(t){
-  dodge.solve(t,h,route,tick,large,fists,shift,speed,mode,enabled)
+  wake.advance(t,h,fists,prev,delta,mode,wind)
+  dodge.solve(t,h,route,tick,large,fists,shift,speed,mode,enabled,wake)
   speed.addScaledVector(shift,-145*h).multiplyScalar(.856)
   shift.addScaledVector(speed,h);spin=(spin-185*roll*h)*.855;roll+=spin*h
-  eye.copy(route[tick]).add(shift).add(dodge.offset);delta.subVectors(eye,prev)
+  eye.copy(route[tick]).add(shift).add(dodge.offset).add(wake.offset);delta.subVectors(eye,prev)
   for(const f of pieces){
    const {p,v,r,at,big,k,i}=f
    if(t<=at||t-at>.94)continue
@@ -84,15 +87,16 @@ export function airstrike(enabled=true,recoil=1){
  }
  function react(t,cam){
   if(t<start||t>34.4)return
-  cam.position.add(shift).add(dodge.offset);cam.rotateZ(roll+dodge.bank);cam.rotateX(-shift.y*.18)
-  cam.fov+=shift.length()*17+dodge.offset.length()*(mode?1:14);cam.updateProjectionMatrix()
+  cam.position.add(shift).add(dodge.offset).add(wake.offset);cam.rotateZ(roll+dodge.bank+wake.bank);cam.rotateX(-shift.y*.18)
+  cam.fov+=wake.offset.length()*13+shift.length()*17+dodge.offset.length()*(mode?1:14);cam.updateProjectionMatrix()
+  if(wake.heat>.006)return wake.project(cam)
  }
  function render(t,obj,put,ice,chip){
   if(t<start||t>34.4)return
   for(const {p,at,r,i,k,big,hit} of pieces){
    const age=t-at
    if(age<0||age>.94)continue
-   const a=r*(1-S(age,.62,.94))*S(age,0,.046)
+   const a=r*(1-S(age,big?.84:.62,.94))*S(age,0,.046)
    obj.position.copy(p);obj.rotation.set(k+age*6,i+age*8,age*4+i)
    put(ice,a*.78,a*.69,a)
    const u=t-hit
@@ -104,7 +108,7 @@ export function airstrike(enabled=true,recoil=1){
    }
   }
  }
- return {update,react,render,hits,avoidance:dodge.offset,stats:dodge.stats,get gap(){return clearance}}
+ return {update,react,render,hits,wake,avoidance:dodge.offset,stats:dodge.stats,get gap(){return clearance}}
 }
 
 // One shared fractured surface. Local coordinates keep veins fixed to tumbling ice.

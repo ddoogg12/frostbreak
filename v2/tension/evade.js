@@ -8,10 +8,12 @@ export function projectiles(chill){
   const origin=i===1?new V(.05,3.75,2.47):new V(-1.49-i*.43,5.24+i*.62,z*1.35)
   const v=new V(x,y,z).sub(origin).divideScalar(dt)
   v.y+=g*dt/2
-  return {start,end,origin,sample(time,p,dir){
+  return {start,end,origin,sample(time,p,dir,velocity){
    const u=T.MathUtils.clamp(time-start,0,dt)
    p.copy(origin).addScaledVector(v,u).addScaledVector(up,-.5*g*u*u)
-   dir.copy(v).addScaledVector(up,-g*u).normalize()
+   dir.copy(v).addScaledVector(up,-g*u)
+   if(velocity)velocity.copy(dir)
+   dir.normalize()
   }}
  })
 }
@@ -35,12 +37,13 @@ export function pilot(){
   normal.copy(sep).divideScalar(dist||1)
   target.copy(offset).addScaledVector(normal,need)
  }
- function solve(t,h,route,index,pieces,fists,shift,speed,soft,enabled){
+ function solve(t,h,route,index,pieces,fists,shift,speed,soft,enabled,wake){
   score=0;target.setScalar(0)
   for(let j=0;j<=22;j+=2){
    const u=h*j
    pred.copy(route[index+j]).add(offset).addScaledVector(velocity,u*.36)
     .addScaledVector(shift,Math.exp(-7*u)).addScaledVector(speed,u*Math.exp(-11*u))
+   pred.addScaledVector(wake.offset,1-12*u*u).addScaledVector(wake.velocity,u*Math.exp(-6*u))
    for(const f of pieces){
     if(!f.big||t+u<=f.at||t+u>f.at+.94)continue
     const dt=Math.min(u,t+u-f.at)
