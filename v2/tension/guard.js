@@ -1,7 +1,9 @@
+import {projectiles} from './evade.js'
 import * as T from 'three'
 const V=T.Vector3,S=T.MathUtils.smoothstep
 export const strikes=[26.99,27.67,28.42]
 export const chill=[[30.88,.22,3.47,-.14],[31.85,.57,2.96,1.22],[33.17,.01,3.17,-.9]]
+export const fists=projectiles(chill)
 export function guard(t){
  const slip=S(t,27.28,27.68)-S(t,27.73,28.19)
  const a=t<27.57?t-26.99:t-28.42
@@ -64,17 +66,17 @@ export function crosswind({obj,put,spear,meteor,trace,chip,ring,cloud,glow,bolt}
   for(let i=0;i<3;i++){
    const [at,x,y,z]=chill[i],age=t-at,launch=29.83+i*.23
    if(t<launch||age>.65)continue
-   const arc=S(t,launch,launch+.57),fall=S(t,launch+.57,at)
+   const arc=S(t,launch,launch+.57)
    const size=(.38+.56*arc)*S(t,launch,launch+.22)
    q.set(x,y,z)
    if(age>0){
     shatter(age-.19,q,1.35,soft)
     if(age>.19)continue
    }
-   a.set(-1.49-i*.43,5.24+i*.62,z*1.35)
-   p.lerpVectors(hot,a,arc).lerp(q,fall)
-   d.subVectors(q,a).normalize()
-   if(arc<1)d.subVectors(a,hot).normalize()
+   if(arc<1){
+    p.lerpVectors(hot,fists[i].origin,arc)
+    d.subVectors(fists[i].origin,hot).normalize()
+   }else fists[i].sample(t,p,d)
    const ice=S(age,-.31,.045)
    obj.position.copy(p);obj.quaternion.setFromUnitVectors(X,d)
    const fire=size*(1-ice)
