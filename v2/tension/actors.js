@@ -16,7 +16,7 @@ async function unzipGLB(str){
  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
-const [coldBuffer,hotBuffer,film,steam,press,boil,cast,thaw,steamIce,crust]=await Promise.all([unzipGLB('BODYGLB'),unzipGLB('REDGLB'),unzipGLB('FACELIQUID'),unzipGLB('STEAMCACHE'),unzipGLB('CONTACTCACHE'),unzipGLB('BOILCACHE'),unzipGLB('CASTLIQUID'),unzipGLB('THAWCACHE'),unzipGLB('BOILOFFCACHE'),unzipGLB('CRUSTCACHE')])
+const [coldBuffer,hotBuffer,film,steam,press,boil,cast,thaw,steamIce,crust,flashBoil]=await Promise.all([unzipGLB('BODYGLB'),unzipGLB('REDGLB'),unzipGLB('FACELIQUID'),unzipGLB('STEAMCACHE'),unzipGLB('CONTACTCACHE'),unzipGLB('BOILCACHE'),unzipGLB('CASTLIQUID'),unzipGLB('THAWCACHE'),unzipGLB('BOILOFFCACHE'),unzipGLB('CRUSTCACHE'),unzipGLB('FLASHBOILCACHE')])
 const {scene:model,animations}=await new GLTFLoader().parseAsync(coldBuffer,'')
 
 layer.add(model)
@@ -389,7 +389,7 @@ function struggle(a){
  })
  thawing=true
 }
-const phase=reactions(layer,red)
+const phase=reactions(layer,red,flashBoil)
 let sim
 const rebuild=rebirth(layer,model)
 const resetAfterHit=joints.map(name=>{

@@ -1,8 +1,8 @@
 import * as T from 'three'
 // Two density frames on the GPU, unpacked from Blender's Z-up Mantaflow grid.
-export function volume(root,bytes,jet=false,ice=false){
- const N=ice?52:jet?36:64,stride=N**3,frames=bytes.byteLength/stride
- if(frames!==(ice?14:jet?18:14))throw Error('Steam cache mismatch')
+export function volume(root,bytes,jet=false,ice=false,vent=false){
+ const N=vent?48:ice?52:jet?36:64,stride=N**3,frames=vent?17:bytes.byteLength/stride
+ if(frames!==(vent?17:ice?14:jet?18:14))throw Error('Steam cache mismatch')
  function slot(){
   const map=new T.Data3DTexture(null,N,N,N)
   map.format=T.RedFormat;map.type=T.UnsignedByteType
@@ -10,7 +10,7 @@ export function volume(root,bytes,jet=false,ice=false){
   return {value:map,index:-1}
  }
  const a=slot(),b=slot(),fade={value:0},blend={value:0},heat={value:0}
- const m=new T.ShaderMaterial({uniforms:{a,b,fade,blend,heat,center:{value:new T.Vector3()},span:{value:new T.Vector3()}},defines:ice?{BOILOFF:1}:jet?{JET:1}:{},transparent:true,side:T.BackSide,depthWrite:false,depthTest:false,
+ const m=new T.ShaderMaterial({uniforms:{a,b,fade,blend,heat,center:{value:new T.Vector3()},span:{value:new T.Vector3()}},defines:vent?{VENT:1}:ice?{BOILOFF:1}:jet?{JET:1}:{},transparent:true,side:T.BackSide,depthWrite:false,depthTest:false,
  vertexShader:`varying vec3 pos;
  void main(){vec4 p=modelMatrix*vec4(position,1.);pos=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
  fragmentShader:`precision highp sampler3D;
@@ -32,7 +32,11 @@ export function volume(root,bytes,jet=false,ice=false){
    vec3 lo=min(nearB,farB),hi=max(nearB,farB);
    float begin=max(0.,max(lo.x,max(lo.y,lo.z))),end=min(hi.x,min(hi.y,hi.z));
    if(end<=begin)discard;
+   #ifdef VENT
+   float stepLen=(end-begin)/26.;
+   #else
    float stepLen=min(.024,(end-begin)/30.);
+   #endif
    float rand=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005838))));
    vec3 q=(origin+D*(begin+rand*stepLen)).xzy;
    vec4 acc=vec4(0.);
@@ -73,7 +77,7 @@ export function volume(root,bytes,jet=false,ice=false){
   s.index=i;s.value.image.data=new Uint8Array(bytes,i*stride,stride);s.value.needsUpdate=true
  }
  return (t,x=0,energy=0)=>{
-  box.visible=t>0&&t<(ice?1.9:jet?3.64:4.35)
+  box.visible=t>0&&t<(vent?1.92:ice?1.9:jet?3.64:4.35)
   if(!box.visible)return
   if(jet){
    box.position.set(x,11,62)
@@ -83,8 +87,12 @@ export function volume(root,bytes,jet=false,ice=false){
    box.position.set(2.42,7,.33)
    box.scale.setScalar(16)
   }
+  if(vent){
+   box.position.set(-.62,1.63,.83)
+   box.scale.setScalar(6)
+  }
   m.uniforms.center.value.copy(box.position);m.uniforms.span.value.copy(box.scale)
-  const u=ice?Math.min(12.999,7.1*t):jet?Math.min(16.999,t*4.9):Math.min(12.999,4.7*t+2.7*(1-Math.exp(-5*t))),i=Math.floor(u)
+  const u=vent?Math.min(15.999,t*9):ice?Math.min(12.999,7.1*t):jet?Math.min(16.999,t*4.9):Math.min(12.999,4.7*t+2.7*(1-Math.exp(-5*t))),i=Math.floor(u)
   if(b.index===i){
    const prev=a.value;a.value=b.value;b.value=prev
    b.index=a.index;a.index=i
@@ -92,6 +100,10 @@ export function volume(root,bytes,jet=false,ice=false){
   bind(a,i);bind(b,i+1);blend.value=u-i
   fade.value=T.MathUtils.smoothstep(t,0,.16)*(1-T.MathUtils.smoothstep(t,2.8,4.35))
   heat.value=.84*Math.exp(-3*t)
+  if(vent){
+   fade.value=(.044+.87*T.MathUtils.smoothstep(t,.59,.98))*(1-T.MathUtils.smoothstep(t,1.49,1.91))
+   heat.value=.14*Math.exp(-Math.abs(t-.63)*4)
+  }
   if(ice){
    fade.value=1.07*T.MathUtils.smoothstep(t,0,.19)*(1-T.MathUtils.smoothstep(t,1.52,1.9))
    heat.value=.86*Math.exp(-1.87*t)
