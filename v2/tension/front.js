@@ -128,7 +128,12 @@ const path=[
 const values=new Float64Array(9)
 const pathTime=t=>t<19.22?t:t<19.6?19.22+(t-19.22)*5.38/.38:t+5
 for(const row of path)row[0]=pathTime(row[0])
+import {recoil59} from './contact59.js'
 export function flight(t,cam,soft){
+ rail59(t,cam,soft)
+ recoil59(t,cam,soft)
+}
+function rail59(t,cam,soft){
  if(t>=59)return finaleCamera(t-59,cam,soft)
  const sceneTime=t
  t=pathTime(t)
@@ -154,7 +159,7 @@ export function flight(t,cam,soft){
  let follow=0,jolt=0,wide=0
  if(t>52.44){
   const {age,side,reach}=rally(t)
-  jolt=soft?0:.093*pulse(t-age)
+  jolt=soft?0:.022*pulse(t-age)
   const pass=(S(t,53.16,53.63)-S(t,53.63,54.16))-(S(t,55.56,56.13)-S(t,56.13,56.68))
   follow=side*.29*reach+pass*1.51
   const close=S(t,52.44,52.94)-S(t,57.41,57.83)

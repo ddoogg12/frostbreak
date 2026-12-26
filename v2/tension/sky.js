@@ -1,7 +1,7 @@
 import {ice47} from './ice47.js'
 import {finaleFX} from './encore45.js'
 import {punch44} from './contact44.js'
-import {point} from './reaction42.js'
+import {contacts} from './contact59.js'
 import {elevation,rally,blows} from './rise40.js'
 import {contest,flash,lightning} from './clash.js'
 export {contest} from './clash.js'
@@ -220,8 +220,9 @@ export function skyBattle(scene,cam,model,fx,steam,press){
    }
   }else glow.color.setHex(0xffce99)
   if(now>=53.03){
-   const alt=elevation(now),{i,age:dt,side}=rally(now)
-   const big=i===3,{x,y,z}=point(i,alt)
+   const {i,age:dt,side}=rally(now)
+   const big=i===3,{x,y:sourceY,z}=contacts[i].origin
+   const y=big?sourceY+elevation(now)-elevation(blows[i]):sourceY
    if(dt>=0&&dt<(big?.86:.49)){
     const heat=1-S(dt,big?.39:.074,big?.86:.49)
     const delay=big?.078:i===1?.056:.025
@@ -239,7 +240,7 @@ export function skyBattle(scene,cam,model,fx,steam,press){
    for(let k=0;k<4;k++){
     const u=now-blows[k]
     if(u<0||u>.88||(k===1&&u<.078))continue
-    const {y:baseY,x:origin,z:baseZ}=point(k,elevation(blows[k])),power=k===3?1.36:1
+    const {y:baseY,x:origin,z:baseZ}=contacts[k].origin,power=k===3?1.36:1
     for(let j=0;j<(k===3?170:102);j++){
      const a=j*2.4+k,hot=j%2,d=u*power*(2+6*Math.sin(17*j)**2)
      const w=(.009+.035*Math.sin(j*4)**4)*(1-S(u,.22,.88))

@@ -1,3 +1,4 @@
+import {contacts} from './contact59.js'
 import {salvo,height46,steps46,fallTimes} from './switch46.js'
 // Seconds after landing. The same beat sheet drives poses, camera and contact effects.
 import {MathUtils,Vector3} from 'three'
@@ -44,7 +45,7 @@ export function finaleCamera(t,cam,soft){
  const swoop=Math.sin(P*S(t,1.2,4.55))
  const narrow=S(1-cam.aspect,0,.57)
  let kick=0
- if(!soft)for(const b of allHits)if(t>=b)kick+=Math.sin(61*(t-b))*Math.exp(-11*(t-b))
+ if(!soft)for(const b of allHits)if(t>=b&&b<6.23)kick+=Math.sin(61*(t-b))*Math.exp(-11*(t-b))
  const ease=soft?.28:1
  eye.set(.64-2.5*swoop+1.14*p.air-3.4*p.pursuit+2.56*skim+1.14*duck-.92*zoom,
   1.67+3.72*p.air+p.height+1.1*p.pursuit-3.87*skim+.44*swoop-1.03*duck*ease+.084*kick,
@@ -70,13 +71,13 @@ export function finaleCamera(t,cam,soft){
  // Keep both faces in the frame as the uppercut rises, then follow the launch.
  const close=(S(t,5.61,6.16)-S(t,6.38,6.95))*(soft?.42:1)
  const rise54=S(t,6.32,6.78)-S(t,6.83,7.52)
- const impulse=Math.max(0,t-6.23)
+
  eye.x-=close*.62
  eye.z-=close*1.05
  eye.y+=.48*rise54+.22*close
  aim47.x-=.94*close
  aim47.y+=.43*close+.88*rise54
- if(!soft)eye.z+=.105*Math.sin(impulse*39)*Math.exp(-impulse*10)
+
  // Move around the outside of the ice gauntlet, staying on the same side of the action.
  const cheek55=(S(t,5.72,6.18)-S(t,6.33,6.68))*(soft?.27:1)*(1-.8*narrow)
  eye.x+=.55*cheek55
@@ -144,9 +145,9 @@ export function finaleFX({trace,meteor,cuff,obj,put,chip,ring,spear,cloud,glow,e
    if(u<0||u>.69)continue
    const end=b>=12,contact=b===6.23?cold:hot
    q.copy(contact)
-   if(end)q.set(.5+p.thrust,1.54+p.height,58.28)
+   if(end)q.copy(contacts[b===12.18?5:6].origin)
    if(b===5.18)q.x+=.6
-   if(b===6.23){q.x-=.16;q.y+=.165}
+   if(b===6.23)q.copy(contacts[4].origin)
    const fade=(1-S(u,.09,.68))*(b===6.23?.64*S(u,.043,.135):1)
    glow.position.copy(q);glow.color.setHex(b===6.23?0x8eefff:0xff8028)
    glow.intensity=fade*(soft?1:3.7)
@@ -161,7 +162,7 @@ export function finaleFX({trace,meteor,cuff,obj,put,chip,ring,spear,cloud,glow,e
    }
    for(let j=0;j<(end?149:72);j++){
     const a=j*2.4+b,r=u*(2+Math.sin(j*17)**2*6)
-    obj.position.set(q.x+r*Math.cos(a),q.y+r*Math.sin(a)-3*u*u,q.z+r*Math.cos(7*j))
+    obj.position.set(q.x+r*Math.cos(a)-(b===6.23?.93*u:0),q.y+r*Math.sin(a)-3*u*u+(b===6.23?2.7*u:0),q.z+r*Math.cos(7*j))
     obj.rotation.set(a,j,u*14)
     const w=(.014+.038*Math.cos(j*33)**4)*fade
     put(chip,w,2.2*w,.8*w,j%2?0xff6011:0x8aefff)
