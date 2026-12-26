@@ -4,8 +4,9 @@ import C from './cannon.cjs'
 import fs from 'node:fs'
 const V=C.Vec3,hz=480,dt=1/hz
 const ease=(t,a,b)=>{let u=Math.min(1,Math.max(0,(t-a)/(b-a)));return u*u*(3-2*u)}
-export function simulate(hot){
- const pair=JSON.parse(fs.readFileSync(new URL(hot?'both61.22.json':'both62.38.json',import.meta.url)))
+export function simulate(hot,mode=""){
+ const upper=mode==="upper",slam=mode==="slam"
+ const pair=JSON.parse(fs.readFileSync(new URL(upper?'both72.23.json':slam?'both74.18.json':hot?'both61.22.json':'both62.38.json',import.meta.url)))
  const world=new C.World(),bones=[],links=[],frames=[]
  world.gravity.set(0,-9.81,0);world.solver.iterations=32
  const build=(hot,attacking)=>{
@@ -41,29 +42,29 @@ export function simulate(hot){
  for(const s of ['R','L']){
   const up=add(arm+s,elbow+s,4,.062,spine,1.07)
   const fore=add(elbow+s,hand+s,2.7,.051,up,.89)
-  const punch=attacking&&s===(hot?'R':'L')
-  const h=add(hand+s,punch?new V(-sign*.21,0,0):pos(hand+s).vsub(pos(elbow+s)).unit().scale(.14),1.4,punch?.097:.06,fore,.42)
+  const punch=(attacking||slam)&&s===(hot?'R':'L')
+  const h=add(hand+s,punch?new V(-sign*(slam?.29:.21),upper?.13:0,0):pos(hand+s).vsub(pos(elbow+s)).unit().scale(.14),1.4,punch?.097:.06,fore,.42)
   if(punch){
-   h.addShape(new C.Sphere(.107),new V(-sign*.016,0,.035))
+   h.addShape(new C.Sphere(slam?.151:upper?.149:.107),new V(-sign*(slam?.004:upper?.037:.016),upper?.035:0,upper?0:.035))
    h.punch=true
   }
   const thigh=add(leg+s,knee+s,10,.081,root,.86)
   const shin=add(knee+s,foot+s,5,.059,thigh,.83)
   add(foot+s,new V(-sign*.15,-.067,0),2,.055,shin,.4)
  }
- return {root,struck:hot?face:spine}
+ return {root,struck:slam?bones.find(b=>b.body.punch&&!b.body.attacking).body:hot?face:spine}
  }
  const {root,struck}=build(hot,false),sign=hot?-1:1
- build(!hot,true)
- const striker=bones.find(b=>b.body.punch).body
+ const attacker=build(!hot,true)
+ const striker=bones.find(b=>b.body.punch&&b.body.attacking).body
  const mass=bones.slice(0,16).reduce((n,b)=>n+b.body.mass,0)
  const self=new Set(),cross=new Set()
  world.defaultContactMaterial.friction=.22
  let contact=-1,peak=0
  // Incoming momentum and a short, contact-triggered elemental boost.
- for(const {body:b} of bones)if(b.attacking)b.velocity.set(sign*3.1,.13,0)
+ for(const {body:b} of bones)if(b.attacking)b.velocity.set(sign*(upper?1.6:3.1),upper?4.2:slam?-1.35:.13,0)
  let maxGap=0
- const counter=[]
+ const counter=[],returnFrames=[]
  for(let i=0;i<=hz;i++){
   const t=i*dt
   if(i%8===0){
@@ -74,6 +75,14 @@ export function simulate(hot){
     row.push(...q.toArray().map(x=>Math.round(x*32767)))
    }
    frames.push(row)
+   if(mode){
+    const full=attacker.root.pointToWorldFrame(bones[16].offset).toArray().map(v=>Math.round(v*10000))
+    for(const {body,n} of bones.slice(16)){
+     const q=body.quaternion.mult(new C.Quaternion(...body.rig[n][1]))
+     full.push(...q.toArray().map(x=>Math.round(x*32767)))
+    }
+    returnFrames.push(full)
+   }
    if(t<=.3){
     const feedback=[]
     for(const {body,n} of bones.slice(16)){
@@ -88,12 +97,12 @@ export function simulate(hot){
    const age=t-contact
    const pulse=ease(age+dt,0,.125)-ease(age,0,.125)
    if(pulse>0){
-    const force=new V(sign*(hot?5.96:5.35),hot?3.9:3.3,sign*.48).scale(mass*pulse)
-    struck.applyImpulse(force,struck.vectorToWorldFrame(new V(-sign*.105,-.045,.048)))
-    striker.applyImpulse(force.scale(-.045))
+    const force=(upper?new V(-3.25,12.8,-.53):slam?new V(2.4,.94,.1):new V(sign*(hot?5.96:5.35),hot?3.9:3.3,sign*.48)).scale(mass*pulse)
+    struck.applyImpulse(force,struck.vectorToWorldFrame(upper?new V(.09,-.072,.019):new V(-sign*.105,-.045,.048)))
+    striker.applyImpulse(force.scale(slam?-.56:-.045))
    }
   }
-  const brake=ease(t,.24,.51),brace=ease(t,.09,.34)
+  const brake=upper?ease(t,.57,.92):ease(t,.24,.51),brace=ease(t,.09,.34)
   for(const {body:b} of bones){
    // The defender pulls the guard in towards the chest as the torso is struck.
    if(!b.attacking && b.part===(hot?'WristR':'HandL') && t>.06 && t<.33){
@@ -138,7 +147,7 @@ export function simulate(hot){
   }
   for(const j of links)maxGap=Math.max(maxGap,j.bodyA.pointToWorldFrame(j.pivotA).distanceTo(j.bodyB.pointToWorldFrame(j.pivotB)))
  }
- return {counter,contact,peak:Math.round(peak),self:[...self],cross:[...cross],names:bones.slice(0,16).map(b=>b.n),frames,maxGap:+maxGap.toFixed(5)}
+ return {...(mode?{returnFrames}:{}),counter,contact,peak:Math.round(peak),self:[...self],cross:[...cross],names:bones.slice(0,16).map(b=>b.n),frames,maxGap:+maxGap.toFixed(5)}
 }
 if(process.argv[1]?.endsWith('bake44.mjs')){
  const data={red:simulate(true),cold:simulate(false)}

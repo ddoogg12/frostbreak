@@ -464,31 +464,52 @@ return (seconds,solo,soft,battle=false,at=0)=>{
     redMixer.setTime(5+p.fire)
     red.rotation.z=p.lean
     red.position.set(p.rx,p.ry,p.rz)
-    reactHot(u-6.23)
+    if(u>7.1&&u<12.18){
+     const fly=smooth(7.1,7.66,u)-smooth(11.65,12.18,u)
+     for(const [bone,q] of dodgeJoints)q.copy(bone.quaternion)
+     dodging=true
+     const [thigh,knee,other,shin,chest,head]=dodgeJoints
+     thigh[0].rotateY(-fly*(.5+.38*p.firePulse));knee[0].rotateY(.95*fly)
+     other[0].rotateY(.17*fly);shin[0].rotateY(.39*fly)
+     chest[0].rotateX(.33*p.firePulse-.21*p.wind+.25*p.plunge)
+     head[0].rotateX(-.21*fly)
+    }
+    if(u>8.14&&u<11.95){
+     const mix=smooth(8.14,8.63,u)-smooth(11.39,11.95,u)
+     const spring=Math.sin(Math.PI*p.jump)**2
+     const tuck=Math.cos(Math.PI*p.jump)
+     const sink=.19*mix*(1-spring)
+     model.position.y-=sink
+     for(const side of [-1,1]){
+      const k=side===1?'L':'R'
+      const goal=new V(p.cx+.21*side*tuck,p.cy+.079+.32*spring*(1+side*tuck),p.cz+side*.14)
+      stance(b,k,wp(b['Foot'+k]).lerp(goal,mix),new V(-1,.1,.31*side))
+     }
+    }
+    const age=u-6.23
     const w=wp(lead)
-    const strike=p.hook*(1-smooth(6.28,6.57,u))+p.lock*(1-p.end)
+    const strike=p.hook*(1-smooth(6.28,6.57,u))+p.lock*p.lock*(1-p.end)
     if(strike>0){
-     const goal=new V(.73+p.thrust,1.54,58.28)
+     const goal=new V(.73+p.thrust,1.54+p.height,58.28)
      if(p.hook)goal.copy(wp(skull)).add(new V(.34,-.15,.01))
      model.position.addScaledVector(goal.sub(w),strike)
     }
-    shells[0].visible=true
-    const axis=new V(-1,.57*p.hook,0).normalize()
-    clad(shells[0],wp(lead),wp(b.ForearmL),axis,1+.58*p.hook+.36*p.lock)
-    redMixer.setTime(5+p.fire)
-    red.rotation.z=p.lean
-    red.position.set(p.rx,p.ry,p.rz)
     for(const [bone,q] of armReset)q.copy(bone.quaternion)
     reaching=true
     const start=wp(fireArm.UpperArmR),hand=wp(hotPalm)
-    const target=start.add(new V(.39+.38*(p.block+p.rush+p.lock),.09+p.tilt-.43*p.rush-.17*p.air,.21))
+    const target=start.add(new V(.39+.38*(p.block+p.rush+p.lock+p.firePulse),.09+p.tilt-.43*p.rush-.17*p.air+.61*p.wind-.86*p.firePulse-.49*p.plunge,.21))
     const orientation=hotPalm.getWorldQuaternion(new Q())
     const bend=p.enter
     arm(fireArm,'R',hand.lerp(target,bend),new V(-.1,-1,.43),X)
     for(const [bone,q] of armReset)bone.quaternion.slerp(q,1-bend)
     hotPalm.quaternion.copy(hotPalm.parent.getWorldQuaternion(new Q()).invert().multiply(orientation))
-    const exert=p.lock*(1-p.end)
-    if(exert)red.position.addScaledVector(new V(.14+p.thrust,1.54,58.28).sub(wp(hotPalm)),exert)
+    const exert=p.lock*p.lock*(1-p.end)
+    if(exert)red.position.addScaledVector(new V(.14+p.thrust,1.54+p.height,58.28).sub(wp(hotPalm)),exert)
+    hitHot(-1,-1,u);hitCold(-1,-1,u)
+    if(age>=0&&age<.18)compress(54.22+age)
+    shells[0].visible=true
+    const axis=new V(-1,.57*p.hook+.56*p.frost,0).normalize()
+    clad(shells[0],wp(lead),wp(b.ForearmL),axis,1+.58*p.hook+.36*p.lock)
     erupt(p.fire,true)
     light.intensity=0
    }else if(final){
@@ -601,7 +622,7 @@ return (seconds,solo,soft,battle=false,at=0)=>{
     red.position.set(-2.1*rush,2.3*arc,chase)
     red.rotation.z=-.39*arc;model.rotation.z=.35*arc
    }
-   if(second&&(!final||at>58.53)&&!(at>65.23&&at<67.99)){
+   if(second&&(!final||at>58.53)&&!(at>65.23&&at<72.8)){
     iceFloor.visible=true;iceFloor.position.set(.5,-.02,58);iceFloor.scale.setScalar(1.52)
     const u=iceFloor.material.uniforms
     u.span.value=(model.position.x-.5)/1.52;u.elevation.value=Math.min(.86,Math.abs(model.position.y))

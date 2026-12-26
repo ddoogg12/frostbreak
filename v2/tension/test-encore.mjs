@@ -5,7 +5,7 @@ import {pose45,beats} from './encore45.js'
 for(const aspect of [390/844,16/9])for(const soft of [false,true]){
  const c=new PerspectiveCamera(60,aspect,.033,640),v=new Vector3(),q=new Quaternion()
  let speed=0,turn=0
- for(let i=-1;i<=1200;i++){
+ for(let i=-1;i<=1680;i++){
   const t=i/120
   flight(59+t,c,soft)
   if(i>=0){
@@ -24,4 +24,4 @@ for(const t of beats.slice(0,3))assert.equal(pose45(t).block,1)
 assert.equal(pose45(3.8).bind,1)
 assert.equal(pose45(5.18).rush,1)
 assert.equal(pose45(6.23).hook,1)
-assert.equal(pose45(8.18).lock,1)
+assert.equal(pose45(12.18).lock,1)
