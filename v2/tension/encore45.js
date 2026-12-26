@@ -45,7 +45,7 @@ export function finaleCamera(t,cam,soft){
  const swoop=Math.sin(P*S(t,1.2,4.55))
  const narrow=S(1-cam.aspect,0,.57)
  let kick=0
- if(!soft)for(const b of allHits)if(t>=b&&b<6.23)kick+=Math.sin(61*(t-b))*Math.exp(-11*(t-b))
+ if(!soft)for(const b of allHits)if(t>=b&&b<5.18)kick+=(b===4.56?.55:1)*Math.sin(61*(t-b))*Math.exp(-11*(t-b))
  const ease=soft?.28:1
  eye.set(.64-2.5*swoop+1.14*p.air-3.4*p.pursuit+2.56*skim+1.14*duck-.92*zoom,
   1.67+3.72*p.air+p.height+1.1*p.pursuit-3.87*skim+.44*swoop-1.03*duck*ease+.084*kick,
@@ -91,9 +91,17 @@ export function finaleCamera(t,cam,soft){
   eye.lerp(path47.set(-.62-3.44*drift,1.38+4.55*rise,61.15+1.3*narrow),capeFollow)
   aim47.lerp(path47.set(-1.24-2.46*drift,1.74+4.52*rise,57.86),capeFollow)
  }
+ // Keep the passing fist on the far edge of the face silhouette.
+ const evade=S(t,4.55,5.13)-S(t,5.34,5.82)
+ const inside=S(t,5.25,5.7)-S(t,5.83,6.18)
+ eye.x-=(soft?.55:1)*(2.62*evade-1.52*(S(t,5.29,5.53)-S(t,5.57,5.93))+.65*inside)
+ eye.y+=.26*evade-.18*inside
+ eye.z+=(.81*evade-2.22*inside)*(1-.42*narrow)
+ aim47.x+=.24*evade-.34*inside
+ aim47.y+=.24*evade-.05*inside
  cam.lookAt(aim47)
- cam.rotateZ(ease*(.22*bank*chase+.21*skim*chase+.19*Math.sin(t*5)*focus-.37*duck+.11*p.air-.28*skim+.072*kick-.09*zoom))
- cam.fov=Math.min(105,55-10*close-6*cheek55+7*rise54+12*surge*chase+11*focus+24*duck+13*pull+14*p.air-12*zoom+17*narrow)
+ cam.rotateZ(ease*(.22*bank*chase+.21*skim*chase+.19*Math.sin(t*5)*focus-.175*duck+.11*p.air-.28*skim+.072*kick-.09*zoom))
+ cam.fov=Math.min(105,55-10*close-6*cheek55+7*rise54+12*surge*chase+11*focus+10*duck+13*pull+14*p.air-12*zoom+17*narrow)
  cam.updateProjectionMatrix()
 }
 export function finaleFX({trace,meteor,cuff,obj,put,chip,ring,spear,cloud,glow,eruption,arcs,radiance}){
@@ -104,7 +112,7 @@ export function finaleFX({trace,meteor,cuff,obj,put,chip,ring,spear,cloud,glow,e
   steps(t,hot,cold)
   const crush=S(t,12.18,12.38)-S(t,12.99,13.22)
   const burn=S(t,4.04,4.56)-S(t,5.37,5.96)
-  const size=.13+.34*p.block+.10*p.bind+.92*burn+.47*p.firePulse+1.47*p.plunge+.64*p.lock-.61*p.end
+  const size=.13+.34*p.block+.10*p.bind+(.92-.55*(S(t,4.65,5.08)-S(t,5.78,6.04)))*burn+.47*p.firePulse+1.47*p.plunge+.64*p.lock-.61*p.end
   eruption.visible=t>.12
   eruption.scale.set(size*(1-.36*crush),size,size)
   eruption.rotation.set(-1.35+.57*p.lean,0,p.lean*.52-.64*p.plunge)
@@ -146,7 +154,18 @@ export function finaleFX({trace,meteor,cuff,obj,put,chip,ring,spear,cloud,glow,e
    const end=b>=12,contact=b===6.23?cold:hot
    q.copy(contact)
    if(end)q.copy(contacts[b===12.18?5:6].origin)
-   if(b===5.18)q.x+=.6
+   if(b===5.18){
+    // A missed cross sheds embers along its path, without a contact flash.
+    for(let j=0;j<32;j++){
+     const a=2.4*j,life=(j%9)/13+u*2.8
+     if(life>=1)continue
+     const r=.24+.18*life,w=.021*(1-life)
+     obj.position.set(q.x-.98*life,q.y+Math.cos(a)*r-.17*life*life,q.z+Math.sin(a)*r)
+     obj.rotation.set(0,.15*Math.sin(a),-.24*life)
+     put(chip,w*4,w,w,j%2?0xff6020:0xffbe57)
+    }
+    continue
+   }
    if(b===6.23)q.copy(contacts[4].origin)
    const fade=(1-S(u,.09,.68))*(b===6.23?.64*S(u,.043,.135):1)
    glow.position.copy(q);glow.color.setHex(b===6.23?0x8eefff:0xff8028)

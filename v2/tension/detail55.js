@@ -1,4 +1,5 @@
 import {BufferAttribute,MathUtils,ShaderChunk,Vector4,Vector3,Vector2} from 'three'
+import focus61 from './impact61.json' with {type:'json'}
 import data from './detail55.json' with {type:'json'}
 function bytes(s){
  const raw=atob(s),out=new Uint8Array(raw.length)
@@ -46,6 +47,7 @@ function bind(model,red){
  for(const key of red?['Face','Coat']:['sculpted','windCape']){
   install(model.getObjectByName(key),d[key],uniforms,key==='Face'||key==='sculpted',key==='sculpted')
  }
+ const {start,keys}=focus61[red?"Akainu":"Kuzan"].focus
  function sample(t){
   const f=MathUtils.clamp((t-51)*60,0,1320),k=Math.min(1319,Math.floor(f)),u=f-k
   for(let i=0;i<9;i++){
@@ -53,6 +55,15 @@ function bind(model,red){
    if(i<4)face.setComponent(i,x)
    else if(i<6)gaze.setComponent(i-4,x)
    else cape.setComponent(i-6,x)
+  }
+  const a=keys[k-start],b=keys[k+1-start]
+  if(a&&b){
+   const w=MathUtils.lerp(a[2],b[2],u)
+   if(w>0){
+    face.y*=1-w
+    gaze.x=MathUtils.lerp(gaze.x,MathUtils.lerp(a[0],b[0],u),w)
+    gaze.y=MathUtils.lerp(gaze.y,MathUtils.lerp(a[1],b[1],u),w)
+   }
   }
  }
  return {sample,face,gaze,cape}

@@ -62,4 +62,4 @@ def center(t,hot):
  p.x+=(1 if not hot else -1)*.155*(S(u,-.32,-.115)-S(u,-.103,-.015))
  return p
 
-bake('60',wind,center)
+if __name__=='__main__':bake('60',wind,center)

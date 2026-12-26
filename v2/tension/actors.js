@@ -1,3 +1,4 @@
+import {attention61} from "./attention61.js"
 import {fabric58} from "./fabric58.js"
 import {folds57} from './folds57.js'
 import {cloth56} from './cape56.js'
@@ -436,6 +437,7 @@ function pullFist51(t){
 let reaching=false
 let struck=false
 const details=detail55(model,red)
+const focusOpponent=attention61(model,red,details)
 scene.userData.cloth56=await cloth56(model,red)
 scene.userData.folds57=await folds57(model,red)
 const illuminate=fabric58(model,red)
@@ -671,6 +673,7 @@ return (seconds,solo,soft,battle=false,at=0)=>{
     u.wave.value=final?5*smooth(58.74,59.32,at):6*smooth(49.83,50.89,at)
    }
    ;(at>=52.22?lead:coldPalm).getWorldPosition(coldOrigin);hotPalm.getWorldPosition(hotOrigin)
+   focusOpponent(at)
    illuminate(at,coldOrigin,hotOrigin,soft)
    if(second){if(!final)erupt(hot%5,true);castBatch(0)}
    else{erupt(at<29?guard(at).clip-5:guard(at).clip-15,true);castBatch(0)}

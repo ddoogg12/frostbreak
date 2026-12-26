@@ -1,5 +1,5 @@
 import {MathUtils,Quaternion,Vector3} from 'three'
-import data from './impact60.json' with {type:'json'}
+import data from './impact61.json' with {type:'json'}
 const S=MathUtils.smoothstep
 // Ease through impact without moving the audio cue or changing the next attack.
 export function contactTime(t){

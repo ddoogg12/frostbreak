@@ -68,7 +68,7 @@ def motion(t,hot):
   turn(14,-.51*openArm)
   turn(2,-.057*slip,.1*slip);turn(4,.054*slip,-.072*slip)
  return d
-def bake(version,motion,shift=None):
+def bake(version,motion,shift=None,eyes=None):
  rag=json.load(open('rag54.json'))
  out={};convert=Q(X,pi/2)
  for hot,name in enumerate(['Kuzan','Akainu']):
@@ -90,6 +90,7 @@ def bake(version,motion,shift=None):
     result.append([v/(8000 if j else 480) for v in (x,y,z)]+[a,b,c,d])
    return result
   origin=arm.location.copy();travel=bytearray()
+  targets=[]
   prev={};samples=[];pack=bytearray();times=[]
   for f in range(1321):
    k=f//2;alpha=(f%2)/2;left=frame(k);right=frame(min(660,k+1))
@@ -98,6 +99,10 @@ def bake(version,motion,shift=None):
    if shift:
     arm.location=origin+convert@shift(51+f/60,hot)
     arm.keyframe_insert(data_path='location',frame=f+1)
+   if eyes:
+    for n,value in zip(('FocusX','FocusY','Attention'),eyes(51+f/60,hot)):
+     arm[n]=float(value)
+     arm.keyframe_insert(data_path='["'+n+'"]',frame=f+1,group='Eye direction')
    samples.append(rotations)
    for i,b in enumerate(bones):
     parent=world[parents[i]+1];q=rotations[i+1]
@@ -114,6 +119,7 @@ def bake(version,motion,shift=None):
   arm.animation_data.action.name=name+' Contact transfer '+version
   for f in range(1321):
    sc.frame_set(f+1);values=[]
+   if eyes:targets.append([round(arm[n],5) for n in ('FocusX','FocusY','Attention')])
    if shift:
     delta=convert.inverted()@(arm.location-origin)
     travel.extend(struct.pack('<3h',*(round(x*24000) for x in delta)))
@@ -126,6 +132,10 @@ def bake(version,motion,shift=None):
    if any(values[j] for j in range(len(values)) if j%4!=3):
     times.append(f);pack.extend(struct.pack('<72h',*values))
   out[name]=dict(names=data['names'][1:],times=times,stream=base64.b64encode(pack).decode())
+  if eyes:
+   active=[i for i,v in enumerate(targets) if v[2]>0]
+   start=max(0,min(active)-1)
+   out[name]['focus']=dict(start=start,keys=targets[start:max(active)+2])
   if shift:out[name]['travel']=base64.b64encode(travel).decode()
   sc.frame_set(859);bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(name+version+'.blend'),compress=True)
  json.dump(out,open('impact'+version+'.json','w'),separators=(',',':'))
