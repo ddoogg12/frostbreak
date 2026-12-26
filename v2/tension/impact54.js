@@ -1,5 +1,5 @@
 import {MathUtils,Quaternion,Vector3} from 'three'
-import data from './impact54.json' with {type:'json'}
+import data from './impact60.json' with {type:'json'}
 const S=MathUtils.smoothstep
 // Ease through impact without moving the audio cue or changing the next attack.
 export function contactTime(t){
@@ -16,15 +16,19 @@ function layer(actor,clip){
  const joints=clip.names.map(n=>actor.getObjectByName(n))
  const saved=joints.map(()=>new Quaternion()),q=new Quaternion(),r=new Quaternion()
  const lookup=new Int16Array(1322).fill(-1)
- let frames,active=false
+ const baseline=new Vector3(),shift=new Vector3(),next=new Vector3()
+ let frames,travel,active=false,translated=false
  function prepare(){
   if(frames)return
   clip.times.forEach((t,k)=>lookup[t]=k)
   const raw=atob(clip.stream),bytes=new Uint8Array(raw.length)
   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
   frames=new Int16Array(bytes.buffer)
+  const path=atob(clip.travel)
+  travel=new Int16Array(Uint8Array.from(path,c=>c.charCodeAt(0)).buffer)
  }
  function reset(){
+  if(translated){actor.position.copy(baseline);translated=false}
   if(!active)return
   for(let j=0;j<joints.length;j++)joints[j].quaternion.copy(saved[j])
   active=false
@@ -33,6 +37,12 @@ function layer(actor,clip){
   if(t<51||t>73)return
   prepare()
   const f=(t-51)*60,k=Math.floor(f),a=lookup[k],b=lookup[k+1]
+  shift.fromArray(travel,k*3).lerp(next.fromArray(travel,Math.min(1320,k+1)*3),f-k)
+  if(shift.lengthSq()>0){
+   baseline.copy(actor.position)
+   actor.position.addScaledVector(shift,1/24000)
+   translated=true
+  }
   if(a<0&&b<0)return
   for(let j=0;j<joints.length;j++){
    const dst=joints[j].quaternion
