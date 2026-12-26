@@ -1,0 +1,74 @@
+{
+ "Akainu": {
+  "yaw": 0,
+  "bones": {
+   "Root": "Root",
+   "Hips": "Pelvis",
+   "Chest": "Torso",
+   "Neck": "Neck",
+   "Head": "Skull",
+   "Clavicle.L": "ShoulderL",
+   "UpperArm.L": "ArmL",
+   "Forearm.L": "ElbowL",
+   "Hand.L": "WristL",
+   "UpperLeg.L": "ThighL",
+   "LowerLeg.L": "ShinL",
+   "Foot.L": "BootL",
+   "Clavicle.R": "ShoulderR",
+   "UpperArm.R": "ArmR",
+   "Forearm.R": "ElbowR",
+   "Hand.R": "WristR",
+   "UpperLeg.R": "ThighR",
+   "LowerLeg.R": "ShinR",
+   "Foot.R": "BootR"
+  }
+ },
+ "Kuzan": {
+  "yaw": 90,
+  "bones": {
+   "Root": "Root",
+   "Hips": "Hips",
+   "Chest": "Chest",
+   "Neck": "Neck",
+   "Head": "Head",
+   "Clavicle.L": "Clavicle.L",
+   "UpperArm.L": "UpperArm.L",
+   "Forearm.L": "Forearm.L",
+   "Hand.L": "Hand.L",
+   "UpperLeg.L": "UpperLeg.L",
+   "LowerLeg.L": "LowerLeg.L",
+   "Foot.L": "Foot.L",
+   "Clavicle.R": "Clavicle.R",
+   "UpperArm.R": "UpperArm.R",
+   "Forearm.R": "Forearm.R",
+   "Hand.R": "Hand.R",
+   "UpperLeg.R": "UpperLeg.R",
+   "LowerLeg.R": "LowerLeg.R",
+   "Foot.R": "Foot.R"
+  }
+ },
+ "Kizaru": {
+  "yaw": 90,
+  "bones": {
+   "Root": "Root",
+   "Hips": "Hips",
+   "Chest": "Chest",
+   "Neck": "Neck",
+   "Head": "Head",
+   "Clavicle.L": "Clavicle.L",
+   "UpperArm.L": "UpperArm.L",
+   "Forearm.L": "Forearm.L",
+   "Hand.L": "Hand.L",
+   "UpperLeg.L": "UpperLeg.L",
+   "LowerLeg.L": "LowerLeg.L",
+   "Foot.L": "Foot.L",
+   "Clavicle.R": "Clavicle.R",
+   "UpperArm.R": "UpperArm.R",
+   "Forearm.R": "Forearm.R",
+   "Hand.R": "Hand.R",
+   "UpperLeg.R": "UpperLeg.R",
+   "LowerLeg.R": "LowerLeg.R",
+   "Foot.R": "Foot.R"
+  }
+ }
+}
