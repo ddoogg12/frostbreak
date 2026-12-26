@@ -1,4 +1,4 @@
-# Frostbreak II · 연속 시전 52
+# Frostbreak II · 공중전과 빙쇄 반격전 53
 
 [브라우저에서 실행](https://ddoogg12.github.io/frostbreak/v2/)
 
@@ -351,5 +351,19 @@ npm run build
 node input52.mjs
 blender -b --python-exit-code 1 -P bake52.py
 node test52.mjs
+node build.cjs
+```
+
+## V53 공중전과 빙쇄 반격전
+
+80초 어트랙션의 마지막 22초를 연결했다. 공중 반격전에서는 발차기와 몸통 반격, 주먹 충돌을 확인할 수 있다. 빙쇄 반격전에서는 약 71초에 쿠잔이 몸을 숙여 마그마 주먹을 피하고 올려친다.
+
+`tension/duel53.json.gz`는 V52의 전투 타임라인에서 30Hz로 수집한 두 배우의 위치와 관절 자세다. `bake53.py`가 기술별 블렌더 회전 변화량을 이 안무에 더하고 어깨와 팔꿈치 회전을 정리한다. `counter53.js`는 저장된 `motion53.json`을 재생하며 올려치기와 급강하의 피격 구간에서 기존 물리 동작으로 전환한다. 무대 이동은 게임에서 처리한다.
+
+다시 구우려면 위의 V52 베이크를 먼저 실행한 뒤 같은 폴더에서 다음을 실행한다.
+
+```sh
+blender -b --python-exit-code 1 -P bake53.py
+node test53.mjs
 node build.cjs
 ```

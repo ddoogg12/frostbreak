@@ -1,3 +1,4 @@
+import {counter53} from './counter53.js'
 import {castLayer} from './cast52.js'
 import {aerial50} from './aerial50.js'
 import {foot47,fallTimes} from './switch46.js'
@@ -429,8 +430,10 @@ function pullFist51(t){
 }
 let reaching=false
 let struck=false
+const linked=counter53(model,red)
 let last=false
 return (seconds,solo,soft,battle=false,at=0)=>{
+ linked.reset()
  wall(battle&&solo===2?at:-1);compress(-1)
  red.scale.setScalar(1)
  hitHot(-1);hitCold(-1)
@@ -455,6 +458,7 @@ return (seconds,solo,soft,battle=false,at=0)=>{
   mixer.setTime(0);preview(-1);last=solo
  }
  if(solo===4){
+  if(at>46)linked.prepare()
   const second=at>=35.5
   const local=at-(second?35.5:24)
   {
@@ -536,6 +540,7 @@ return (seconds,solo,soft,battle=false,at=0)=>{
     const exert=p.lock*p.lock*(1-p.end)
     if(exert)red.position.addScaledVector(new V(.14+p.thrust,1.54+p.height,58.28).sub(wp(hotPalm)),exert)
     hitHot(-1,-1,u);hitCold(-1,-1,u)
+    linked.apply(at)
     if(age>=0&&age<.18)compress(54.22+age)
     shells[0].visible=true
     const axis=new V(-1,.57*p.hook+.56*p.frost,0).normalize()
@@ -559,6 +564,9 @@ return (seconds,solo,soft,battle=false,at=0)=>{
      air50(at,alt)
      reactHot(at-54.22);reactCold(at-55.38)
      compress(at)
+    }
+    linked.apply(at)
+    {
      shells[0].position.set(0,0,0)
      const kick=smooth(53.91,54.14,at)-smooth(54.32,54.61,at)
      const wrist=wp(lead),fore=wp(fighters[0].b.ForearmL)
