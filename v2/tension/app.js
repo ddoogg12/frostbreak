@@ -109,9 +109,9 @@ function enter(tech=false){
  if(tech===2)rider.unlock()
  seek.max=tech===3?80:tech===2?19:15;solo=tech;audio=tech===3?$('#score'):tech===2?$('#rumble'):tech?$('#voice'):ride
  audio.muted=$('#sound').textContent==='소리 끔'
- $('nav').hidden=!tech;document.querySelectorAll('nav button').forEach((v,i)=>{v.textContent=(tech===3?['두 대장','아이스 에이지','대분화','공중 격돌','페잔트백 × 대분화','수증기 폭발','빙쇄 반격전']:tech===2?['대분화','견신홍련','유성화산']:['페잔트백','파르티잔','아이스 에이지'])[i]||"";v.hidden=!v.textContent});document.body.classList.add('ride');$('#intro').hidden=true;go.blur();audio.currentTime=0;run()}
+ $('nav').hidden=!tech;document.querySelectorAll('nav button').forEach((v,i)=>{v.textContent=(tech===3?['두 대장','아이스 에이지','대분화','공중 격돌','페잔트백 × 대분화','수증기 폭발','공중 반격전','빙쇄 반격전']:tech===2?['대분화','견신홍련','유성화산']:['페잔트백','파르티잔','아이스 에이지'])[i]||"";v.hidden=!v.textContent});document.body.classList.add('ride');$('#intro').hidden=true;go.blur();audio.currentTime=0;run()}
 $('#front').onclick=()=>enter(3);$('#red').onclick=()=>enter(2);go.onclick=()=>enter();$('#solo').onclick=()=>enter(true)
-document.querySelectorAll('nav button').forEach((button,i)=>button.onclick=()=>{const at=solo===3?[0,5,15.5,31,42.5,52.6,65.9][i]:i*5;audio.currentTime=at;draw(at);button.blur();if(audio.paused)run()})
+document.querySelectorAll('nav button').forEach((button,i)=>button.onclick=()=>{const at=solo===3?[0,5,15.5,31,42.5,52.6,59.24,65.9][i]:i*5;audio.currentTime=at;draw(at);button.blur();if(audio.paused)run()})
 btn.onclick=()=>{btn.blur();audio.paused?run():stop()}
 seek.oninput=()=>{stop();audio.currentTime=+seek.value;draw(+seek.value)}
 function home(){stop();solo=false;$('nav').hidden=true;document.body.classList.remove('ride');$('#intro').hidden=false;go.textContent='기존 전장 비행 · 15초';draw(4.66)}

@@ -164,8 +164,13 @@ export function flight(t,cam,soft){
   cam.position.z-=(cam.aspect<1?3.3:1.35)*pursuit
   const chase=right-left,track=1-S(t,55.74,56.06)
   cam.position.x+=.49*chase*track+.65*(S(t,54.79,55.31)-S(t,55.42,55.94))
-  cam.position.z-=(soft?1.8:cam.aspect<1?7.2:3.21)*(left+right)*track
+  cam.position.z-=(soft?1.8:cam.aspect<1?4.1:1.25)*(left+right)*track
   wide=close*(cam.aspect<1?15:0)
+  const nearKick=S(t,53.78,54.13)-S(t,54.3,54.68)
+  if(!soft){
+   cam.position.z-=nearKick*.45
+   cam.position.x-=nearKick*.72
+  }
   cam.position.y+=jolt
   cam.position.z+=(soft?0:1)*jolt*2*Math.sign(z-58)
   if(soft){
@@ -174,8 +179,8 @@ export function flight(t,cam,soft){
   }else if(cam.aspect<1)cam.position.z+=close*1.64*Math.tanh((z-58)*.45)
  }
  const chin=soft?0:S(t,53.84,54.19)-S(t,54.25,54.55)
- cam.lookAt(ax+follow-.19*chin+(.51*throwback(t-55.38)-.99*throwback(t-54.22))*(1-S(t,55.74,56.06))+(.5-ax)*lock-.48*S(t,57.5,58.6)-2.1*(S(t,51.15,51.57)-S(t,51.61,52.11)),ay+(elevation(t)+1.4-ay)*lock+.34*chin,az+(58-az)*lock);cam.rotateZ(soft?bank*.14:bank+kick*.38+jolt*.68)
- cam.fov=Math.min(108,wide-(cam.aspect<1?13:29)*chin+(soft?fov*.68+22:fov)+(cam.aspect<1?17:0));cam.updateProjectionMatrix()
+ cam.lookAt(ax+follow-.19*chin+(.51*throwback(t-55.38)-.68*throwback(t-54.22))*(1-S(t,55.74,56.06))+(.5-ax)*lock-.48*S(t,57.5,58.6)-2.1*(S(t,51.15,51.57)-S(t,51.61,52.11)),ay+(elevation(t)+1.4-ay)*lock+.26*chin,az+(58-az)*lock);cam.rotateZ(soft?bank*.14:bank+kick*.38+jolt*.68)
+ cam.fov=Math.min(108,wide-(cam.aspect<1?5:12)*chin+(soft?fov*.68+22:fov)+(cam.aspect<1?17:0));cam.updateProjectionMatrix()
 }
 export function front(scene,port,water){
  const radius={value:-1},ships=port.children.slice(0,4)

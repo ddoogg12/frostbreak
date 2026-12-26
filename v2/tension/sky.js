@@ -224,11 +224,12 @@ export function skyBattle(scene,cam,model,fx,steam,press){
    const big=i===3,{x,y,z}=point(i,alt)
    if(dt>=0&&dt<(big?.86:.49)){
     const heat=1-S(dt,big?.39:.074,big?.86:.49)
-    if(i!==1||dt>.085)arcs((dt-(i===1?.085:0))*2.1,x,.46*heat,soft,(big?.234:side?.11:.18)*heat,y,z)
+    const delay=big?.078:i===1?.056:.025
+    if(dt>delay)arcs((dt-delay)*2.1,x,.46*heat,soft,(big?.234:side?.11:.18)*heat,y,z)
     radiance.visible=true;radiance.position.set(x,y,z)
     radiance.scale.setScalar((big?3:1.7)+2*dt)
     radiance.material.uniforms.age.value=dt
-    radiance.material.uniforms.strength.value=heat*(i===1?.09:soft?.42:side?.22:1.04)
+    radiance.material.uniforms.strength.value=heat*(i===1?.09:soft?.32:side?.22:.69)*S(dt,.018,delay+.06)
     const radius=.06+(big?6:3)*(1-Math.exp(-dt*6))
     ring.material.opacity=(i===1?.14:.49)*heat
     obj.position.set(x,y,z);obj.rotation.set(.5,1.03,.3*i)
