@@ -1,3 +1,4 @@
+import {fabric58} from "./fabric58.js"
 import {folds57} from './folds57.js'
 import {cloth56} from './cape56.js'
 import {detail55} from './detail55.js'
@@ -437,9 +438,11 @@ let struck=false
 const details=detail55(model,red)
 scene.userData.cloth56=await cloth56(model,red)
 scene.userData.folds57=await folds57(model,red)
+const illuminate=fabric58(model,red)
 const linked=counter53(model,red),transfer=impact54(model,red)
 let last=false
 return (seconds,solo,soft,battle=false,at=0)=>{
+ illuminate(-1)
  details.apply(solo===4?contactTime(at):battle?at:seconds,solo===4||battle)
  transfer.reset();linked.reset()
  wall(battle&&solo===2?at:-1);compress(-1)
@@ -668,6 +671,7 @@ return (seconds,solo,soft,battle=false,at=0)=>{
     u.wave.value=final?5*smooth(58.74,59.32,at):6*smooth(49.83,50.89,at)
    }
    ;(at>=52.22?lead:coldPalm).getWorldPosition(coldOrigin);hotPalm.getWorldPosition(hotOrigin)
+   illuminate(at,coldOrigin,hotOrigin,soft)
    if(second){if(!final)erupt(hot%5,true);castBatch(0)}
    else{erupt(at<29?guard(at).clip-5:guard(at).clip-15,true);castBatch(0)}
   }
