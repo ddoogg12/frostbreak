@@ -1,3 +1,4 @@
+import {acting73} from './form73.js'
 import {visuals72} from './visuals72.js'
 import {motion71} from './motion71.js'
 import {rider67,approach67} from './rider67.js'
@@ -13,16 +14,17 @@ import {effects65} from './effects65.js'
 const V=T.Vector3, S=T.MathUtils.smoothstep, mix=T.MathUtils.lerp
 const cast={bird:2.14,spear:1.56,ice:2.04,hound:1.85,meteor:1.31,eruption:1.77}
 function fighter(root,i){
- const actor=clone(root),bones={}
+ const actor=clone(root),bones={},mouth73=[]
  actor.visible=true;actor.scale.setScalar(1)
  actor.traverse(o=>{
+  if(o.name.startsWith('Cel_speech')&&o.morphTargetInfluences)mouth73.push(o)
   if(o.isBone)bones[o.name]=o
   if(o.name.startsWith('FX_')||o.name.startsWith('FrostSkin'))o.visible=false
  })
  const keyed=bind(actor,i?data.Akainu:data.Kuzan),skills=castLayer(actor,!!i)
  const hand=i?bones.WristR:bones.HandL,head=i?bones.Skull:bones.Head,hips=i?bones.Pelvis:bones.Hips
  const arm=i?{UpperArmR:bones.ArmR,ForearmR:bones.ElbowR,HandR:hand}:bones
- return {combo:combo66(bones,i),saved:[new T.Quaternion(),new T.Quaternion(),new T.Quaternion()],actor,bones,head,hips,hand,arm,skills,keyed,face:new V(),wrist:new V(),pos:new V(),aim:new V(),toe:new V(),sign:i?1:-1}
+ return {mouth73,combo:combo66(bones,i),saved:[new T.Quaternion(),new T.Quaternion(),new T.Quaternion()],actor,bones,head,hips,hand,arm,skills,keyed,face:new V(),wrist:new V(),pos:new V(),aim:new V(),toe:new V(),sign:i?1:-1}
 }
 export function arena65(source,cam,water,port){
  const scene=new T.Scene(),rig=source.userData.rigs65
@@ -86,7 +88,7 @@ export function arena65(source,cam,water,port){
    a.aim.copy(other.face);a.aim.y-=.25
    a.hand.getWorldPosition(a.wrist)
    const w=clamp((a.wind*.46+a.strike)*(name==='kick'?.1:1)+a.hold*.7)
-   if(w>.002){
+   if(i||w>.002){
     const upper=i?a.bones.ArmR:a.bones.UpperArmL
     upper.getWorldPosition(offset)
     axis.subVectors(a.aim,offset).normalize()
@@ -95,19 +97,18 @@ export function arena65(source,cam,water,port){
     if(s.defense)goal.lerp(a.face,.49)
     const joints=[upper,i?a.bones.ElbowR:a.bones.ForearmL,a.hand]
     for(let j=0;j<3;j++)a.saved[j].copy(joints[j].quaternion)
-    rig.arm(a.arm,i?'R':'L',goal.lerp(a.wrist,1-w),pole.set(0,-1,.34),axis)
-    for(let j=0;j<3;j++)joints[j].quaternion.slerp(a.saved[j],1-S(w,0,.45))
+    if(i){
+     // Hold the heavy forearm below the sight line, then drive directly at the opponent.
+     focus.copy(offset);focus.x+=.34;focus.y-=.18+.07*a.wind;focus.z+=.17
+     goal.lerp(focus,1-w)
+    }else goal.lerp(a.wrist,1-w)
+    rig.arm(a.arm,i?'R':'L',goal,pole.set(0,-1,.34),axis)
+    for(let j=0;j<3;j++)joints[j].quaternion.slerp(a.saved[j],i?.14*(1-w):1-S(w,0,.45))
     a.hand.getWorldPosition(a.wrist)
    }
    a.bones[i?'BootL':'FootL'].getWorldPosition(a.toe)
   }
-  rig.details.apply(53.57+.09*Math.sin(t*1.9))
-  for(const [i,f] of [rig.details.cold,rig.details.hot].entries()){
-   const a=actors[i]
-   f.face.x=clamp(.14+.6*a.wind+.65*a.strike+.7*a.hit)
-   f.face.y=clamp(a.hit*.87)
-   f.gaze.set(.43*a.sign,clamp(actors[1-i].face.y-a.face.y,-.65,.65))
-  }
+  for(let i=0;i<2;i++)acting73(actors[i],agents[i],actors[1-i],t,i?rig.details.hot:rig.details.cold,rig.forms[i],i)
   rig.illuminate(-1)
   const hot=fx(state,actors,soft)
   // Dynamic two-shot with a lead towards the attacking side and a damped horizon.
