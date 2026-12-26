@@ -1,7 +1,7 @@
 // Reuse the embedded skill and collision stems on the simulation clock.
 export function sound65(){
  const ctx=new AudioContext(),bank={},active=new Set()
- let last=-1,index=0,hits=0,contactAt=-1
+ let surge=false,last=-1,index=0,hits=0,contactAt=-1
  for(const id of ['voice','rumble','score']){
   const bytes=Uint8Array.from(atob(document.getElementById(id).src.split(',')[1]),v=>v.charCodeAt(0))
   ctx.decodeAudioData(bytes.buffer).then(b=>bank[id]=b)
@@ -22,11 +22,11 @@ export function sound65(){
   active.add(n);n.onended=()=>active.delete(n);n.start(at,start,len)
  }
  const cues={bird:2.14,spear:6.56,ice:12.04,hound:6.85,meteor:11.31,eruption:1.77}
- function sync(t,{log,wind,sweep,pan:positions,contact},quiet){
+ function sync(t,{log,wind,sweep,boost,rate,pan:positions,contact},quiet){
   const now=ctx.currentTime
   if(!quiet){
    level.gain.setTargetAtTime(.36*wind,now,.047)
-   filter.frequency.setTargetAtTime(180+wind*870,now,.055)
+   filter.frequency.setTargetAtTime(125+wind*870+boost*990,now,.055)
    stereo.pan.setTargetAtTime(sweep*.78,now,.045)
   }
   if(t<last||t-last>.45||quiet){stop();index=log.length}
@@ -34,6 +34,8 @@ export function sound65(){
    play('score',contact.hot?18.87:19.98,.23,.21+.28*contact.power,sweep*.6)
    contactAt=t
   }
+  if(!quiet&&!surge&&boost>.54&&t-last<.2&&t>=last)play('score',19.98,.32,.42,sweep*.65)
+  surge=boost>.54
   hits=contact.hits
   if(t<last)contactAt=-1
   last=t

@@ -66,10 +66,11 @@ function draw(t){
   if(solo!==3)impact(-1)
  }
  if(solo===5){
-  seconds=t;clock.value=6.3+t*.06
+  seconds=t
   const state=arena.draw(t,soft)
+  clock.value=6.3+state.t*.06
   r.render(arena.scene,cam)
-  mix65?.sync(t,state,audio.paused||sound74.textContent==='소리 끔')
+  mix65?.sync(state.t,state,audio.paused||sound74.textContent==='소리 끔')
   seek.value=t
   const label74=t.toFixed(1)+' / 80'
   if(stamp74.textContent!==label74)stamp74.textContent=label74

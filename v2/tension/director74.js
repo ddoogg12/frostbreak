@@ -41,11 +41,11 @@ export function camera74(){
   const {at,side,who,start,end,clash}=p,a=actors[who],b=actors[1-who],dir=who?1:-1
   const portrait=Math.max(0,1/Math.max(.43,aspect)-1)
   const peak=Math.min(p.launch,at-.21)
-  const mark=clash?at:L(p.launch,at,.75)
+  const mark=clash?at+.205:L(p.launch,at,.75)
   const time=Math.max(.1,peak-start)
   const enter=S(t,start,start+time*.58)
   const hand=S(t,peak-time*.42,peak+.06)
-  const sweep=S(t,peak-.06,mark-.024)
+  const sweep=S(t,peak-.06,(clash?at:mark)-.024)
   const release=S(t,mark+.025,end)
   const tight=enter*(1-sweep)
   const fly=sweep*(1-release)
@@ -64,11 +64,11 @@ export function camera74(){
   lane.copy(contact)
   lane.x+=dir*.075
   lane.y+=rise*(clash?(p.ice?.85:.49):p.name==='hound'?1.14:.94)
-  lane.z+=side*(mark-t-.024)*(clash?6.4:4.6)
+  lane.z+=side*(mark-t-.024)*(clash?7.5:4.6)
   // Keep a lateral look vector at the crossing, so lookAt never reverses in place.
   const track=clash?.88:1.12
   aim.lerp(contact,sweep)
-  aim.x-=dir*track*fly
+  aim.x-=dir*track*fly*(clash?.14+.86*S(t,at+.107,mark+.012):1)
   aim.y+=rise*.15*fly
   near.lerp(lane,sweep)
   // Open the composition between the follow-through and the dive.

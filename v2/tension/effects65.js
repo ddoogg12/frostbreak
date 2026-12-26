@@ -1,3 +1,4 @@
+import {filaments75,shards75} from './plasma75.js'
 import * as T from 'three'
 const V=T.Vector3,S=T.MathUtils.smoothstep
 export function effects65(scene,rig){
@@ -17,13 +18,13 @@ export function effects65(scene,rig){
  const spear=batch(model.getObjectByName('FX_Partisan0').geometry,ice,5)
  const crystal=batch(new T.ConeGeometry(.28,1,5),ice,46)
  const meteors=batch(fx.rain.geometry,fx.rain.material,7)
- const bits=batch(new T.IcosahedronGeometry(1),new T.MeshBasicMaterial(),280)
- const streak=batch(new T.CylinderGeometry(.075,.012,1,6),new T.MeshBasicMaterial(),110)
+ const bits=batch(new T.OctahedronGeometry(1),shards75(),280)
+ const streak=batch(new T.PlaneGeometry(1,1),filaments75(),160)
  const wave=batch(new T.TorusGeometry(1,.012,5,60),new T.MeshBasicMaterial({transparent:true,opacity:.63}),4)
  const batches=[spear,crystal,meteors,bits,streak,wave]
  const lamps=[new T.PointLight(0x4ccaff,0,6),new T.PointLight(0xff390a,0,6)]
  scene.add(fist,dog,bird,shell,shield,...lamps)
- const point=new V(),d=new V(),target=new V(),src=new V(),Y=new V(0,1,0),X=new V(1,0,0),Z=new V(0,0,1)
+ const fork=new V(),branch=new V(),point=new V(),d=new V(),target=new V(),src=new V(),Y=new V(0,1,0),X=new V(1,0,0),Z=new V(0,0,1)
  const hotArm={a:new V(),b:new V(),radius:0}
  const impacts=[new V(),new V()]
  function add(mesh,x,y,z,tint){
@@ -98,9 +99,9 @@ export function effects65(scene,rig){
      const fall=S(t,launch+k*.048,at+k*.031)
      obj.position.lerpVectors(src,target,fall)
      obj.position.y+=4.6*Math.sin(Math.PI*fall);obj.position.x+=.48*(k-3)*fall
-     obj.position.z+=1.2*Math.sin(7*k)*fall
+     obj.position.z+=(clash?.4:1.2)*Math.sin(7*k)*fall
      obj.quaternion.setFromUnitVectors(X,d.set(-a.sign,3.8*Math.cos(Math.PI*fall),0).normalize())
-     const w=life*(k===3?.68:.33)
+     const w=life*(k===3?.68:.33)*(clash?1-.48*fall:1)
      add(meteors,w,w,w)
     }
    }else if(i){
@@ -146,15 +147,23 @@ export function effects65(scene,rig){
      obj.position.copy(at);obj.position.x+=r*Math.cos(angle)
      obj.position.y+=r*Math.sin(angle)-age*age*4;obj.position.z+=r*Math.sin(k*13)
      obj.rotation.set(angle,age*8,k)
-     const w=fade*(.023+.041*Math.cos(k*13)**4)
-     add(bits,w,w*2.4,w,(big?k%2:who)?(k%3?0xff5613:0xffcc58):0x9aefff)
+     if(big)obj.quaternion.setFromUnitVectors(Y,d.subVectors(obj.position,at).normalize())
+     const w=fade*(.023+.041*Math.cos(k*13)**4)*(big?1.17:1)
+     add(bits,w,w*(big?1.9+3*S(age,.15,.34):2.4),w,(big?k%2:who)?(k%3?0xff5613:0xffcc58):0x9aefff)
     }
-    if(age<.29)for(let k=0;k<(big?10:5);k++){
+    if(age<(big?.46:.29))for(let k=0;k<(big?12:5);k++){
      src.copy(at)
      for(let j=1;j<=7;j++){
-      const angle=k*2.4+.23*Math.sin(k*13+j*11+Math.floor(age*18)),r=j*(big?.46:.21)*S(age,0,.081)
+      const angle=k*2.4+(big?.14:.23)*Math.sin(k*13+j*11+age*14),r=j*(big?.46:.21)*S(age,0,big?.114:.081)
       point.copy(at);point.x+=Math.sin(angle)*r;point.y+=Math.cos(angle)*r;point.z+=r*.48*Math.sin(k)
-      line(src,point,(1-j/9)*(1-S(age,.14,.29))*(soft?.41:.92),0xe00821)
+      const width=(1-j/9)*(1-S(age,.14,big?.46:.29))*(soft?.41:big?1.13:.92)
+      line(src,point,width,big?0xed0025:0xe00821)
+      if(big&&j>1&&j<6&&j%2===0){
+       fork.lerpVectors(src,point,.56)
+       branch.copy(fork)
+       branch.x+=r*.29*Math.cos(angle);branch.y-=r*.29*Math.sin(angle);branch.z+=.16*r
+       line(fork,branch,width*.49,0xff1734)
+      }
       src.copy(point)
      }
     }

@@ -29,7 +29,7 @@ for(let seed=0;seed<100;seed++){
    for(let t=s.start;t<s.end;t+=1/30)frame(t)
    if(s.clash){
     frame(s.at-.1);assert(eye.z*side>0)
-    frame(s.at+.1);assert(eye.z*side<0)
+    frame(s.at+.30);assert(eye.z*side<0)
    }
   }
   side*=-1;end=s.end;n+=Number(s.clash)

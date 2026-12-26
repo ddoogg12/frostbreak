@@ -1,3 +1,4 @@
+import {tempo75} from './tempo75.js'
 import {acting73} from './form73.js'
 import {visuals72} from './visuals72.js'
 import {motion71} from './motion71.js'
@@ -35,14 +36,14 @@ export function arena65(source,cam,water,port){
  harbour.children[0].position.x=16;harbour.children[1].position.x=-16
  const sea=water.clone()
  // Keep full resolution near the flight corridor while reducing the distant grid.
- const surface=new T.PlaneGeometry(400,420,144,152)
+ const surface=new T.PlaneGeometry(400,420,120,132)
  const grid=surface.attributes.position
  for(let i=0;i<grid.count;i++){
   const x=grid.getX(i)/200,y=grid.getY(i)/210
   grid.setXY(i,200*x*(.36+.64*x*x),-96+210*y*(.49+.51*y*y)+96*y*y)
  }
  sea.children[1].geometry=surface
- const wall=new T.PlaneGeometry(1,1,196,68)
+ const wall=new T.PlaneGeometry(1,1,168,56)
  for(const o of sea.children.slice(2))o.geometry=wall
  scene.add(sea,harbour)
  const actors=[fighter(rig.model,0),fighter(rig.red,1)]
@@ -53,13 +54,15 @@ export function arena65(source,cam,water,port){
  const attitude=new T.Quaternion(),base=new T.Quaternion(),angle67=new T.Euler()
  const axis=new V(),offset=new V(),goal=new V(),pole=new V(),center=new V(),eye=new V(),focus=new V()
  const look=new V(),oldEye=new V(),direct=camera74()
- let shots=[]
+ let shots=[],tempo
  let sim,last=-10,orbit=0,zoom=0,back=0
  function start(seed){
-  rider.reset();sim=battle65(seed);shots=shots74(sim.advance(80).log);sim.advance(0);last=-10;orbit=(seed%997)*.00628
+  rider.reset();sim=battle65(seed);shots=shots74(sim.advance(80).log);tempo=tempo75(shots);sim.advance(0);last=-10;orbit=(seed%997)*.00628
  }
- function draw(t,soft){
+ function draw(elapsed,soft){
+  const {time:t,rate,boost}=tempo(elapsed)
   const state=sim.advance(t),{agents,gap,previous}=state
+  state.rate=rate;state.boost=soft?0:boost
   const height=1.4+3.8*smooth(.5+.54*Math.sin(t*.54+orbit))
   const lateral=Math.sin(t*.65+orbit)*1.29
   for(let i=0;i<2;i++){
@@ -137,7 +140,7 @@ export function arena65(source,cam,water,port){
   eye.set(Math.sin(angle)*dist,(soft?.36:1.05)*Math.cos(t*1.4+orbit),side*Math.cos(angle)*dist).add(center)
   if(pass){
    const shot=direct(t,pass,actors,cam.aspect,eye,center,fov)
-   fly=shot.fly;close=shot.close;bank=shot.bank;slip=shot.slip;fov=shot.fov
+   fly=shot.fly;close=shot.close;bank=shot.bank+side*.105*boost;slip=shot.slip;fov=shot.fov+10*boost
   }
   const dt=t-last,reset=dt<0||dt>.35
   if(reset){oldEye.copy(eye);look.copy(center);zoom=fov}
@@ -177,7 +180,7 @@ export function arena65(source,cam,water,port){
     blast.applyMatrix4(cam.matrixWorldInverse)
     shock.origin=blast;shock.hot=previous.who===1
     shock.mixed=previous.type==='clash'||previous.type==='shield'
-    shock.t=previous.t+(previous.type==='clash'?.095:0);shock.distance=blast.length()
+    shock.t=previous.t+(previous.type==='clash'?.225:0);shock.distance=blast.length()
     shock.side=blast.x>0?-1:1
     shock.force=previous.force*(previous.type==='clash'?1.36:1)
    }
@@ -204,7 +207,7 @@ export function arena65(source,cam,water,port){
   }
   state.contact=rider.debris.state
   state.pan=actors.map(a=>clamp(offset.copy(a.face).project(cam).x,-.82,.82))
-  state.wind=clamp(fly*(.42+.58*Math.abs(slip))+rider.out.speed*.042)
+  state.wind=clamp(fly*(.42+.58*Math.abs(slip))*Math.min(1,rate)+rider.out.speed*.042+.69*state.boost)
   state.sweep=pass?clamp(side*(pass.who?1:-1)*(t-mix(pass.launch,pass.at,.55))*4,-1,1):0
   last=t
   return state
