@@ -1,3 +1,5 @@
+import {visuals72} from './visuals72.js'
+import {motion71} from './motion71.js'
 import {rider67,approach67} from './rider67.js'
 import {combo66} from './combo66.js'
 import {passes66} from './ride66.js'
@@ -29,11 +31,12 @@ export function arena65(source,cam,water,port){
  const harbour=port.clone()
  harbour.children.at(-1).visible=false
  harbour.children[0].position.x=16;harbour.children[1].position.x=-16
- scene.add(water.clone(),harbour)
+ const sea=water.clone();scene.add(sea,harbour)
  const actors=[fighter(rig.model,0),fighter(rig.red,1)]
  for(const a of actors)scene.add(a.actor)
  const fx=effects65(scene,rig)
  const rider=rider67(),near={},shock={},from=new V(),to=new V(),blast=new V()
+ const render72=visuals72(scene,sea,rider)
  const attitude=new T.Quaternion(),base=new T.Quaternion(),angle67=new T.Euler()
  const axis=new V(),offset=new V(),goal=new V(),pole=new V(),center=new V(),eye=new V(),focus=new V()
  const look=new V(),oldEye=new V(),lane=new V(),aim=new V()
@@ -66,6 +69,7 @@ export function arena65(source,cam,water,port){
    a.keyed.apply(frame,1,(name==='kick'?S(beat,0,.53):1)*(1-relax))
    if(cast[name])a.skills.sample(({bird:0,spear:5,ice:10,hound:5,meteor:10,eruption:0})[name]+cast[name]*(.26+.74*beat)+.38*travel,.59*(beat-strike*.18)*(1-relax))
    a.combo(state,t)
+   motion71(a,s,t,i,wind,strike,lean,age)
    const root=a.actor
    root.rotation.set(.05*Math.sin(t*3+s.phase),i?0:-Math.PI/2,sign*(.17*wind-.24*strike+.36*hit-.38*lean),'ZXY')
    root.position.copy(a.pos)
@@ -169,7 +173,7 @@ export function arena65(source,cam,water,port){
   back=reset?required:Math.max(required,back*Math.exp(-dt*3.7))
   cam.translateZ(back*(1-S(fly,0,.58)))
   cam.updateMatrixWorld(true)
-  if(soft)rider.reset(t)
+  if(soft){rider.reset(t);render72(state,actors,cam,soft)}
   else{
    let hazard=null
    if(hot.radius>.045){
@@ -181,13 +185,17 @@ export function arena65(source,cam,water,port){
     blast.copy(actors[1-previous.who].face)
     if(previous.type==='clash')blast.lerp(actors[previous.who].face,.5)
     blast.applyMatrix4(cam.matrixWorldInverse)
+    shock.origin=blast;shock.hot=previous.who===1
+    shock.mixed=previous.type==='clash'||previous.type==='shield'
     shock.t=previous.t;shock.distance=blast.length()
     shock.side=blast.x>0?-1:1
     shock.force=previous.force*(previous.type==='clash'?1.36:1)
    }
    const body=rider.advance(t,previous?shock:null,hazard,fly,bank)
+   render72(state,actors,cam,soft)
    base.copy(cam.quaternion)
    cam.translateX(body.x);cam.translateY(body.y);cam.translateZ(body.z)
+   cam.position.y=Math.max(-.56,cam.position.y)
    if(fly>.1){
     for(const a of actors){
      offset.copy(cam.position).sub(a.face);offset.y=0
@@ -197,12 +205,13 @@ export function arena65(source,cam,water,port){
    }
    // Keep the fight within sight as the rider climbs past the original flight plane.
    cam.lookAt(look)
-   base.slerp(cam.quaternion,clamp(.38+.25*body.y,.26,.91))
+   base.slerp(cam.quaternion,clamp(.42+.22*Math.abs(body.y)+.14*fly,.42,.93))
    attitude.setFromEuler(angle67.set(body.pitch*.39,body.yaw*.53,body.roll*.84,'YXZ'))
    cam.quaternion.copy(base).multiply(attitude)
    cam.fov+=Math.min(8,body.speed*.69);cam.updateProjectionMatrix()
    cam.updateMatrixWorld(true)
   }
+  state.contact=rider.debris.state
   state.pan=actors.map(a=>clamp(offset.copy(a.face).project(cam).x,-.82,.82))
   state.wind=clamp(fly*(.42+.58*Math.abs(slip))+rider.out.speed*.042)
   state.sweep=pass?clamp(side*(pass.who?1:-1)*(t-mix(pass.launch,pass.at,.55))*4,-1,1):0
