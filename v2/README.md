@@ -1,4 +1,4 @@
-# Frostbreak II · 공중전과 빙쇄 반격전 53
+# Frostbreak II · 공중전과 빙쇄 반격전 54
 
 [브라우저에서 실행](https://ddoogg12.github.io/frostbreak/v2/)
 
@@ -365,5 +365,19 @@ node build.cjs
 ```sh
 blender -b --python-exit-code 1 -P bake53.py
 node test53.mjs
+node build.cjs
+```
+
+## V54 타격과 피격 반응
+
+공중 반격전의 발차기와 몸통 반격, 빙쇄 반격전의 방어·회피·올려치기·급강하에 관절별 반동을 더했다. 약 71.18초에 쿠잔이 몸을 낮춰 피하고 72.23초에 턱을 올려친다. 접촉 직후에만 동작을 늦추고 다음 공격 전까지 원래 시간으로 복귀한다.
+
+`tension/bake54.py`는 V53에서 구운 리그와 두 래그돌 구간의 관절 자세(`rag54.json`)를 사용해 초당 60개 자세를 계산한다. `impact54.json`에는 회전 보정이 있는 시점만 저장한다. `impact54.js`에서 기존 동작 위에 이 회전값을 적용하고 올려치기 궤적을 턱에 맞춘다. 이 반응은 블렌더에서 연출한 애니메이션과 기존 물리 동작을 결합한다.
+
+V52, V53 베이크 후 tension 폴더에서 실행한다.
+
+```sh
+blender -b --python-exit-code 1 -P bake54.py
+node test54.mjs
 node build.cjs
 ```

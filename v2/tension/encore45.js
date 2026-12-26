@@ -67,9 +67,19 @@ export function finaleCamera(t,cam,soft){
   eye.lerp(path47,chase)
   aim47.lerp(path47.set(p.cx,p.cy+.86+.13*surge,p.cz),chase)
  }
+ // Keep both faces in the frame as the uppercut rises, then follow the launch.
+ const close=(S(t,5.61,6.16)-S(t,6.38,6.95))*(soft?.42:1)
+ const rise54=S(t,6.32,6.78)-S(t,6.83,7.52)
+ const impulse=Math.max(0,t-6.23)
+ eye.x-=close*.62
+ eye.z-=close*1.05
+ eye.y+=.48*rise54+.22*close
+ aim47.x-=.94*close
+ aim47.y+=.43*close+.88*rise54
+ if(!soft)eye.z+=.105*Math.sin(impulse*39)*Math.exp(-impulse*10)
  cam.lookAt(aim47)
  cam.rotateZ(ease*(.22*bank*chase+.21*skim*chase+.19*Math.sin(t*5)*focus-.37*duck+.11*p.air-.28*skim+.072*kick-.09*zoom))
- cam.fov=Math.min(105,55+12*surge*chase+11*focus+24*duck+13*pull+14*p.air-12*zoom+17*narrow)
+ cam.fov=Math.min(105,55-10*close+7*rise54+12*surge*chase+11*focus+24*duck+13*pull+14*p.air-12*zoom+17*narrow)
  cam.updateProjectionMatrix()
 }
 export function finaleFX({trace,meteor,cuff,obj,put,chip,ring,spear,cloud,glow,eruption,arcs,radiance}){
@@ -123,15 +133,15 @@ export function finaleFX({trace,meteor,cuff,obj,put,chip,ring,spear,cloud,glow,e
    q.copy(contact)
    if(end)q.set(.5+p.thrust,1.54+p.height,58.28)
    if(b===5.18)q.x+=.6
-   if(b===6.23){q.x-=.24;q.y+=.14}
-   const fade=(1-S(u,.09,.68))*(b===6.23?S(u,.025,.12):1)
+   if(b===6.23){q.x-=.16;q.y+=.165}
+   const fade=(1-S(u,.09,.68))*(b===6.23?.64*S(u,.043,.135):1)
    glow.position.copy(q);glow.color.setHex(b===6.23?0x8eefff:0xff8028)
    glow.intensity=fade*(soft?1:3.7)
    const radius=.09+(end?5:2.2)*(1-Math.exp(-5*u))
    obj.position.copy(q);obj.rotation.set(.72,1.09,b)
    put(ring,radius,radius,radius,b===6.23?0xa1faff:0xff9d63)
    ring.material.opacity=.43*fade
-   if(b>=4.56&&u<.44&&(b!==6.23||u>.105)){
+   if(b>=4.56&&u<.44&&(b!==6.23||u>.19)){
     arcs(u*2.3,q.x,.48,soft,(end?.24:.112)*(1-S(u,.14,.44)),q.y,q.z)
     radiance.visible=true;radiance.position.copy(q);radiance.scale.setScalar(end?3.4:1.28)
     radiance.material.uniforms.age.value=u;radiance.material.uniforms.strength.value=.67*fade

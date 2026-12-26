@@ -11,7 +11,7 @@ export function punch44(t){
  return {wind,load,drive,radius,sx,x,y:1.46+8.4*wind+1.14*drive+.32*Math.sin(6*a)*load,z:58-10*wind+14*drive}
 }
 export function dent44(red){
- const strength={value:0},center={value:new T.Vector3()},p=new T.Vector3()
+ const upper={value:0},strength={value:0},center={value:new T.Vector3()},p=new T.Vector3()
  const skull=red.getObjectByName('Skull'),anchor=skull
  const seen=new Set()
  red.traverse(o=>{
@@ -20,23 +20,24 @@ export function dent44(red){
   seen.add(m);m.customProgramCacheKey=()=>tag+'-jaw44'
   m.onBeforeCompile=function(s,r){
    base.call(this,s,r)
-   s.uniforms.press44=strength;s.uniforms.chin44=center
-   s.vertexShader='uniform vec3 chin44;uniform float press44;\n'+s.vertexShader.replace('#include <project_vertex>',`
+   s.uniforms.upper54=upper;s.uniforms.press44=strength;s.uniforms.chin44=center
+   s.vertexShader='uniform float upper54;uniform vec3 chin44;uniform float press44;\n'+s.vertexShader.replace('#include <project_vertex>',`
     if(press44>0.){
      vec3 diff=(modelMatrix*vec4(transformed,1.)).xyz-chin44;
      float a=dot(diff,diff)*180.;
-     vec3 shift=vec3(-.029,.006,-.005)*exp(-a)+diff*.17*exp(-.54*a);
+     vec3 shift=mix(vec3(-.029,.006,-.005),vec3(-.016,.019,-.003),upper54)*exp(-a)+diff*.17*exp(-.54*a);
      transformed+=transpose(mat3(modelMatrix))*shift*press44;
     }
     #include <project_vertex>`)
   }
  })
- return t=>{
+ return (t,rising=false)=>{
+  upper.value=rising?1:0
   const age=t-54.22-clips.red.contact
   strength.value=S(age,0,.033)-S(age,.038,.117)
   if(strength.value>0){
    anchor.getWorldPosition(center.value)
-   center.value.add(p.set(.101,.007,-.035))
+   center.value.add(rising?p.set(.097,-.018,-.019):p.set(.101,.007,-.035))
   }
  }
 }

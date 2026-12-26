@@ -1,3 +1,4 @@
+import {impact54,contactTime} from './impact54.js'
 import {counter53} from './counter53.js'
 import {castLayer} from './cast52.js'
 import {aerial50} from './aerial50.js'
@@ -430,10 +431,10 @@ function pullFist51(t){
 }
 let reaching=false
 let struck=false
-const linked=counter53(model,red)
+const linked=counter53(model,red),transfer=impact54(model,red)
 let last=false
 return (seconds,solo,soft,battle=false,at=0)=>{
- linked.reset()
+ transfer.reset();linked.reset()
  wall(battle&&solo===2?at:-1);compress(-1)
  red.scale.setScalar(1)
  hitHot(-1);hitCold(-1)
@@ -458,7 +459,8 @@ return (seconds,solo,soft,battle=false,at=0)=>{
   mixer.setTime(0);preview(-1);last=solo
  }
  if(solo===4){
-  if(at>46)linked.prepare()
+  if(at>46){linked.prepare();transfer.prepare()}
+  at=contactTime(at)
   const second=at>=35.5
   const local=at-(second?35.5:24)
   {
@@ -540,10 +542,10 @@ return (seconds,solo,soft,battle=false,at=0)=>{
     const exert=p.lock*p.lock*(1-p.end)
     if(exert)red.position.addScaledVector(new V(.14+p.thrust,1.54+p.height,58.28).sub(wp(hotPalm)),exert)
     hitHot(-1,-1,u);hitCold(-1,-1,u)
-    linked.apply(at)
-    if(age>=0&&age<.18)compress(54.22+age)
+    linked.apply(at);transfer.apply(at)
+    if(age>=0&&age<.18)compress(54.22+age,true)
     shells[0].visible=true
-    const axis=new V(-1,.57*p.hook+.56*p.frost,0).normalize()
+    const axis=new V(-1,1.16*p.hook+.56*p.frost,0).normalize()
     clad(shells[0],wp(lead),wp(b.ForearmL),axis,1-.22*p.pursuit+.58*p.hook+.36*p.lock)
     erupt(p.fire,true)
     light.intensity=0
@@ -563,9 +565,10 @@ return (seconds,solo,soft,battle=false,at=0)=>{
     if(at>52.22&&at<57.97){
      air50(at,alt)
      reactHot(at-54.22);reactCold(at-55.38)
-     compress(at)
+
     }
-    linked.apply(at)
+    linked.apply(at);transfer.apply(at)
+    compress(at)
     {
      shells[0].position.set(0,0,0)
      const kick=smooth(53.91,54.14,at)-smooth(54.32,54.61,at)
