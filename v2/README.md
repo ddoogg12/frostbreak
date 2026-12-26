@@ -1,4 +1,4 @@
-# Frostbreak II · 빙쇄 반격전 46
+# Frostbreak II · 빙쇄 반격전 47
 
 [브라우저에서 실행](https://ddoogg12.github.io/frostbreak/v2/)
 
@@ -322,3 +322,8 @@ node tension/test46.mjs
 node tension/test-encore.mjs
 npm run build
 ```
+
+### V47 · 얼어붙은 유성 위로 도약
+- 전체 재생 74.76초, 75.44초, 76.12초에 쿠잔이 발판을 밟는다. 골반과 어깨의 회전, 발 위치, 카메라의 상승을 이 시각에 맞췄다.
+- 발판마다 미리 나눈 볼록 다면체 25개와 양발 대리 충돌체를 Cannon에서 초당 240회 계산한다. 발이 닿은 후 정해진 도약 시점에 지지를 풀고, 접촉 충격량에 따른 분출력을 가한다. 조각끼리 충돌하며 낙하한다.
+- 브라우저는 초당 60개 표본을 보간하고 활성 발판들을 메시 하나에 그린다. 물리 재계산은 v2에서 `node tension/bake47.mjs`, 검증은 `node tension/test47.mjs`, 배포 파일 생성은 `npm run build`로 실행한다.

@@ -25,7 +25,7 @@ export function pose45(t){
  return {wind,firePulse,frost,jump,launch,plunge,pursuit,height,enter,bind,block,hook,tilt,slip,rush,lock,end,
   ice:4.57+(1.16-4.57)*enter+.64*cast+.56*frost+.29*bind+.64*hook+.64*lock-.52*end,
   fire:4.57+(1.15-4.57)*enter+.65*block+.54*firePulse+.41*bind+.65*rush+.65*lock-.56*end,
-  cx:3.69-.38*enter-1.79*lunge+.58*slip-.68*hook-1.18*S(t,8.98,9.41)+.89*S(t,9.68,10.13)+.29*launch-.05*lock+1.72*end+thrust,
+  cx:3.69-.38*enter-1.79*lunge+.58*slip-.68*hook-1.18*S(t,8.9,9.44)+.89*S(t,9.58,10.12)+.29*launch-.05*lock+1.72*end+thrust,
   cy:.1*cast-.31*slip+.39*hook+leap+height+.22*recoil,
   cz:58+.67*Math.sin(P*jump*.5)*pursuit-1.01*slip+.17*bind,
   rx:-2.69+.35*enter+.61*block+.42*bind+1.93*lunge+.42*hook-1.95*air-.06*lock-1.8*end+thrust,
@@ -34,6 +34,7 @@ export function pose45(t){
   lean:-.05*bind-.46*rush+.54*recoil-.54*plunge-.3*firePulse+.12*end,
   dodge:.69*slip-.32*hook+.22*frost+.19*end,air,thrust}
 }
+const aim47=new Vector3(),path47=new Vector3()
 export function finaleCamera(t,cam,soft){
  const p=pose45(t),eye=cam.position
  const focus=S(t,.42,1.24)-S(t,4.36,5.11),duck=pulse(t-5.2,.57,.58)
@@ -50,9 +51,25 @@ export function finaleCamera(t,cam,soft){
   64.62-3.16*focus-2.7*p.hook-3.83*duck*ease-3.91*zoom+2.32*pull+.25*kick+1.13*p.air+1.18*p.pursuit-5.15*skim+
   narrow*(8.36-6.05*focus-4*duck-4.84*zoom-3*p.air-3.13*skim)+(soft?1.3*p.enter:0))
  const x=.02+.49*S(t,0,.45)-2.12*focus-.42*p.bind+.32*duck-.74*p.air+.84*skim+.75*p.thrust
- cam.lookAt(x,1.4+.18*focus-.04*p.bind+3.34*p.air+p.height+.06*p.pursuit-2.73*skim+.26*zoom+.21*duck+.29*p.hook,58+.26*zoom)
- cam.rotateZ(ease*(.19*Math.sin(t*5)*focus-.37*duck+.11*p.air-.28*skim+.072*kick-.09*zoom))
- cam.fov=Math.min(105,55+11*focus+24*duck+13*pull+14*p.air-12*zoom+17*narrow)
+ aim47.set(x,1.4+.18*focus-.04*p.bind+3.34*p.air+p.height+.06*p.pursuit-2.73*skim+.26*zoom+.21*duck+.29*p.hook,58+.26*zoom)
+ const chase=(S(t,7.93,8.72)-S(t,10.42,11.37))*(soft?.42:1)
+ let surge=0,bank=0
+ if(chase){
+  let y=0
+  for(const [i,h] of fallTimes.entries()){
+   const age=t-h
+   y+=.93*S(age,.19,.59)
+   const lift=Math.sin(P*S(age,.135,.64))
+   surge+=lift
+   bank+=lift*(i===1?1:-1)
+  }
+  path47.set(p.cx-1.24+.74*bank,.56+y+.49*surge+.045*kick,p.cz+2.18-.51*surge+.43*narrow+.12*kick)
+  eye.lerp(path47,chase)
+  aim47.lerp(path47.set(p.cx,p.cy+.86+.13*surge,p.cz),chase)
+ }
+ cam.lookAt(aim47)
+ cam.rotateZ(ease*(.22*bank*chase+.21*skim*chase+.19*Math.sin(t*5)*focus-.37*duck+.11*p.air-.28*skim+.072*kick-.09*zoom))
+ cam.fov=Math.min(105,55+12*surge*chase+11*focus+24*duck+13*pull+14*p.air-12*zoom+17*narrow)
  cam.updateProjectionMatrix()
 }
 export function finaleFX({trace,meteor,cuff,obj,put,chip,ring,spear,cloud,glow,eruption,arcs,radiance}){

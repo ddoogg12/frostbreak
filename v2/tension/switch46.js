@@ -19,12 +19,15 @@ export function salvo(t){
   fire+=S(t,h-1.16,h-.92)-S(t,h-.92,h-.61)
   frost+=S(t,h-.47,h-.16)-S(t,h-.16,h+.11)
  }
- const jump=S(t,8.9,9.39)+S(t,9.58,10.07)+S(t,10.26,10.84)
+ const jump=S(t,8.9,9.44)+S(t,9.58,10.12)+S(t,10.26,10.84)
  const launch=S(t,10.87,11.45),drop=S(t,11.38,12.18)
- const leap=jump*.93+.41*Math.sin(Math.PI*jump)**2+1.64*launch-4.43*drop
+ const leap=jump*.93+.55*Math.abs(Math.sin(Math.PI*jump))+1.64*launch-4.43*drop
  return {wind,fire,frost,jump,launch,drop,leap}
 }
-const rest=[[1.46,-.16,58],[.31,.77,58.67],[1.21,1.7,57.81]]
+export const rest=[[1.52,-.16,58],[.34,.77,58.67],[1.23,1.7,58]]
+export function foot47(v,i,side,t){
+ return v.set(.21*side*(i===1?-1:1),.065-.085*(S(t,0,.093)-S(t,.093,.14))+1.6*S(t,.14,.39),side*.14)
+}
 export function steps46({obj,meteor,cuff,trace,chip,put}){
  const normal=new Vector3(),x=new Vector3(1,0,0),z=new Vector3(0,0,1),from=new Vector3(),to=new Vector3(),dir=new Vector3(),tint=new Color()
  return (t,hot,cold)=>{
@@ -33,15 +36,16 @@ export function steps46({obj,meteor,cuff,trace,chip,put}){
    const dt=t-fallTimes[i]
    if(dt< -1.23||dt>1.64)continue
    const form=S(dt,-1.23,-.96),u=S(dt,-.96,0),freeze=S(dt,-.25,.01)
-   const shatter=Math.max(0,dt-.81)
+   const shatter=Math.max(0,dt+.17)
    from.set(-2.22+.35*i,7.1+.22*i,58.5).lerp(hot,1-form)
    to.fromArray(rest[i])
    dir.subVectors(to,from).normalize()
    obj.position.lerpVectors(from,to,u)
+   obj.position.x-=(i===2?3.8:1.42)*Math.sin(Math.PI*u)
    obj.position.y+=1.29*Math.sin(Math.PI*u)
-   obj.position.z+=(i===1?2.55:-.75)*Math.sin(Math.PI*u)
+   obj.position.z+=(i===1?2.55:-2.48)*Math.sin(Math.PI*u)
    obj.quaternion.setFromUnitVectors(x,dir)
-   const w=(.89-.35*freeze)*form*(1-S(shatter,0,.16))
+   const w=(.89-.35*S(dt,-.41,-.21))*form*(1-S(shatter,0,.15))
    put(meteor,w,w,w,tint.setRGB(freeze,0,0))
    if(dt<0){
     obj.quaternion.setFromUnitVectors(z,dir)
@@ -62,13 +66,6 @@ export function steps46({obj,meteor,cuff,trace,chip,put}){
      const v=.062*Math.sin(Math.PI*wave)
      put(chip,v,v*2.8,v,0xa1f6ff)
     }
-   }
-   if(dt>-.25)for(let j=0;j<35;j++){
-    const a=j*2.4,r=.13+.51*Math.sqrt(j/35)+shatter*(1.4+2*Math.sin(j)**2)
-    obj.position.set(to.x+Math.cos(a)*r,to.y+.09*Math.sin(j*18)-shatter*shatter*5,to.z+Math.sin(a)*r)
-    obj.rotation.set(j+shatter*7,a,shatter*8)
-    const size=freeze*(1-S(shatter,.08,.74))
-    put(cuff,size*.21,size*.13,size*.22,0xb1faff)
    }
   }
  }

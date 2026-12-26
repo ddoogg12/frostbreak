@@ -1,3 +1,4 @@
+import {foot47,fallTimes} from './switch46.js'
 import {pose45} from './encore45.js'
 import {punch44,dent44,shield44} from './contact44.js'
 import {ragdoll} from './rag43.js'
@@ -478,11 +479,27 @@ return (seconds,solo,soft,battle=false,at=0)=>{
      const mix=smooth(8.14,8.63,u)-smooth(11.39,11.95,u)
      const spring=Math.sin(Math.PI*p.jump)**2
      const tuck=Math.cos(Math.PI*p.jump)
-     const sink=.19*mix*(1-spring)
+     const step=Math.min(2,Math.round(p.jump)),dt=u-fallTimes[step]
+     const press=foot47(new V(),step,1,Math.min(dt,.14)).y-.065
+     const sink=.19*mix*(1-spring)-press
      model.position.y-=sink
+     const swing=Math.sin(Math.PI*(p.jump-.18)),reach=p.frost,load=-press/.085
+     const run=mix*(1-smooth(10.48,11.27,u))
+     model.rotation.y+=run*(-.12+.31*swing)
+     b.Hips.rotateY(-.21*swing*run)
+     b.Chest.rotateX((.22+.23*load-.16*spring)*run)
+     b.Chest.rotateY(.48*swing*run)
+     b.Head.rotateX(-(.41+.16*load)*run)
+     b.Head.rotateY((.4-.34*swing)*run)
+     for(const side of [-1,1]){
+      const k=side===1?'L':'R',wind=side*swing,cast=side===1?reach:0
+      const shoulder=wp(b['UpperArm'+k])
+      const rel=new V(-.16-.39*wind-.27*cast,-.32+.22*spring-.14*load+.32*cast+.11*wind,(.22+.16*cast)*side)
+      arm(b,k,wp(b['Hand'+k]).lerp(shoulder.add(rel),run),new V(.32,-.84,side*.52),new V(-1,.56*cast-.2,0))
+     }
      for(const side of [-1,1]){
       const k=side===1?'L':'R'
-      const goal=new V(p.cx+.21*side*tuck,p.cy+.079+.32*spring*(1+side*tuck),p.cz+side*.14)
+      const goal=new V(p.cx+.21*side*tuck+.24*side*spring*swing,p.cy+.079+press+.24*spring*(1-side*swing),p.cz+side*.14)
       stance(b,k,wp(b['Foot'+k]).lerp(goal,mix),new V(-1,.1,.31*side))
      }
     }
@@ -509,7 +526,7 @@ return (seconds,solo,soft,battle=false,at=0)=>{
     if(age>=0&&age<.18)compress(54.22+age)
     shells[0].visible=true
     const axis=new V(-1,.57*p.hook+.56*p.frost,0).normalize()
-    clad(shells[0],wp(lead),wp(b.ForearmL),axis,1+.58*p.hook+.36*p.lock)
+    clad(shells[0],wp(lead),wp(b.ForearmL),axis,1-.22*p.pursuit+.58*p.hook+.36*p.lock)
     erupt(p.fire,true)
     light.intensity=0
    }else if(final){

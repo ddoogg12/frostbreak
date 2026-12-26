@@ -1,3 +1,4 @@
+import {ice47} from './ice47.js'
 import {finaleFX} from './encore45.js'
 import {punch44} from './contact44.js'
 import {point} from './reaction42.js'
@@ -171,6 +172,7 @@ export function skyBattle(scene,cam,model,fx,steam,press){
  }
  const cuff=batch(new T.IcosahedronGeometry(1,0),plumage,126)
  batches.push(cuff)
+ const plates47=ice47(root)
  const encore=finaleFX({trace,meteor,cuff,obj,put,chip,ring,spear,cloud,glow,eruption,arcs,radiance})
  return (now,soft,cold,hot)=>{
   const t=now-10-Math.min(3,Math.max(0,now-46.35))
@@ -276,6 +278,7 @@ export function skyBattle(scene,cam,model,fx,steam,press){
     time.value=now
    }
   }
+  plates47(now-59)
   if(now>=59)encore(now-59,hot,cold,soft)
   for(const m of batches){
    m.visible=m.count>0
