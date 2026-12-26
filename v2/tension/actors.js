@@ -451,6 +451,7 @@ scene.userData.fight64=response.state.fight=choices.state
 response.state.ai=decision.state
 scene.userData.duel63=decision.state
 const illuminate=fabric58(model,red)
+scene.userData.rigs65={model,red,fx:volcano.fx,details,arm,clad,shell:shells[0],illuminate}
 const linked=counter53(model,red),transfer=impact54(model,red)
 let last=false
 return (seconds,solo,soft,battle=false,at=0,seeking=false)=>{

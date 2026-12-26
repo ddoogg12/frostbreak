@@ -1,3 +1,8 @@
+import {arena65} from './arena65.js'
+import {skills65} from './combat65.js'
+import {sound65} from './sound65.js'
+let arena,mix65
+const defense65={evade:'회피',block:'방어',shield:'얼음 방패',brace:'버티기'}
 import {fracture} from './fracture.js'
 import {riderImpact} from './riderImpact.js'
 import {heatLens} from './heatLens.js'
@@ -57,6 +62,20 @@ function draw(t){
  scene.userData.folds57?.(solo===3?t:-1)
  scene.userData.cloth56?.(solo===3?t:-1)
  if(solo!==3)impact(-1)
+ if(solo===5){
+  seconds=t;clock.value=6.3+t*.06
+  const state=arena.draw(t,soft)
+  r.render(arena.scene,cam)
+  mix65?.sync(t,state.log,audio.paused||$('#sound').textContent==='소리 끔')
+  seek.value=t;$('#stamp').textContent=t.toFixed(1)+' / 80'
+  for(const a of state.agents){
+   const node=$('#duel65').children[2*a.i]
+   const action=a.move?(a.move.counter?'반격 · ':'')+skills65[a.move.name][0]:defense65[a.defense?.type]
+   const label=(a.i?'아카이누':'쿠잔')+(action?'　'+action:'')
+   if(node.textContent!==label)node.textContent=label
+  }
+  return
+ }
  seconds=t;oldIce.visible=solo!==3
  if(solo===3){
   const elapsed=t;t=rideTime(t)
@@ -105,27 +124,34 @@ function draw(t){
 }
 function wake(){document.body.classList.remove('quiet');clearTimeout(hide);if(!audio.paused)hide=setTimeout(()=>document.body.classList.add('quiet'),1350)}
 function tick(){if(audio.paused)return;draw(audio.currentTime);raf=requestAnimationFrame(tick)}
-function stop(){audio.pause();cancelAnimationFrame(raf);btn.textContent='재생';wake()}
-async function run(){cancelAnimationFrame(raf);try{await audio.play();btn.textContent='정지';wake();tick()}catch{stop()}}
+function stop(){mix65?.stop();audio.pause();cancelAnimationFrame(raf);btn.textContent='재생';wake()}
+async function run(){if(solo===5)mix65?.resume();cancelAnimationFrame(raf);try{await audio.play();btn.textContent='정지';wake();tick()}catch{stop()}}
 function enter(tech=false){
+ $('#duel65').hidden=tech!==5
+ if(tech===5){
+  freeze(-1);fleet(5.3)
+  arena??=arena65(scene,cam,water,port)
+  arena.start(crypto.getRandomValues(new Uint32Array(1))[0])
+  if(window.AudioContext)mix65??=sound65()
+ }
  if(tech===3)scene.userData.begin64()
  if(tech===2)rider.unlock()
- seek.max=tech===3?80:tech===2?19:15;solo=tech;audio=tech===3?$('#score'):tech===2?$('#rumble'):tech?$('#voice'):ride
- audio.muted=$('#sound').textContent==='소리 끔'
- $('nav').hidden=!tech;document.querySelectorAll('nav button').forEach((v,i)=>{v.textContent=(tech===3?['두 대장','아이스 에이지','대분화','공중 격돌','페잔트백 × 대분화','수증기 폭발','공중 반격전','빙쇄 반격전']:tech===2?['대분화','견신홍련','유성화산']:['페잔트백','파르티잔','아이스 에이지'])[i]||"";v.hidden=!v.textContent});document.body.classList.add('ride');$('#intro').hidden=true;go.blur();audio.currentTime=0;run()}
-$('#front').onclick=()=>enter(3);$('#red').onclick=()=>enter(2);go.onclick=()=>enter();$('#solo').onclick=()=>enter(true)
+ seek.max=tech===3||tech===5?80:tech===2?19:15;solo=tech;audio=tech===3||tech===5?$('#score'):tech===2?$('#rumble'):tech?$('#voice'):ride
+ audio.muted=tech===5||$('#sound').textContent==='소리 끔'
+ $('nav').hidden=!tech||tech===5;document.querySelectorAll('nav button').forEach((v,i)=>{v.textContent=(tech===3?['두 대장','아이스 에이지','대분화','공중 격돌','페잔트백 × 대분화','수증기 폭발','공중 반격전','빙쇄 반격전']:tech===2?['대분화','견신홍련','유성화산']:['페잔트백','파르티잔','아이스 에이지'])[i]||"";v.hidden=!v.textContent});document.body.classList.add('ride');$('#intro').hidden=true;go.blur();audio.currentTime=0;run()}
+$('#auto').onclick=()=>enter(5);$('#front').onclick=()=>enter(3);$('#red').onclick=()=>enter(2);go.onclick=()=>enter();$('#solo').onclick=()=>enter(true)
 document.querySelectorAll('nav button').forEach((button,i)=>button.onclick=()=>{const at=solo===3?[0,5,15.5,31,42.5,52.6,59.24,65.9][i]:i*5;audio.currentTime=at;draw(at);button.blur();if(audio.paused)run()})
 btn.onclick=()=>{btn.blur();audio.paused?run():stop()}
 seek.oninput=()=>{stop();audio.currentTime=+seek.value;draw(+seek.value)}
-function home(){stop();solo=false;$('nav').hidden=true;document.body.classList.remove('ride');$('#intro').hidden=false;go.textContent='기존 전장 비행 · 15초';draw(4.66)}
+function home(){stop();$('#duel65').hidden=true;solo=false;$('nav').hidden=true;document.body.classList.remove('ride');$('#intro').hidden=false;go.textContent='기존 전장 비행 · 15초';draw(4.66)}
 $('#score').onended=$('#rumble').onended=ride.onended=$('#voice').onended=home;$('#home').onclick=home
 function mode(){$('#low').textContent=soft?'움직임 완화 중':'움직임 완화'}
 mode();$('#low').onclick=()=>{soft=!soft;mode();draw(seconds)}
-$('#sound').onclick=()=>{audio.muted=!audio.muted;$('#sound').textContent=audio.muted?'소리 끔':'소리 켬'}
+$('#sound').onclick=()=>{const mute=$('#sound').textContent==='소리 켬';audio.muted=solo===5||mute;if(mute)mix65?.stop();$('#sound').textContent=mute?'소리 끔':'소리 켬'}
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 if(!document.fullscreenEnabled)$('#full').hidden=true
 addEventListener('pointermove',wake);addEventListener('pointerdown',wake);addEventListener('resize',resize)
 document.onvisibilitychange=()=>{if(document.hidden&&!audio.paused)stop()}
-addEventListener('keydown',e=>{if(e.code==='Space'&&act&&e.target.tagName!=='BUTTON'){e.preventDefault();$('#intro').hidden?btn.click():enter()}})
+addEventListener('keydown',e=>{if(e.code==='Space'&&act&&e.target.tagName!=='BUTTON'){e.preventDefault();$('#intro').hidden?btn.click():enter(5)}})
 resize()
-init().then(fn=>{act=fn;solo=2;draw(2.28);draw(7.9);draw(13.79);draw(15.17);draw(17.23);solo=true;draw(2.57);draw(6.86);draw(12.15);solo=false;draw(5.37);draw(8.67);solo=3;draw(4.13);draw(10.24);draw(12.08);draw(13.39);draw(8.2);draw(18.89);draw(20.09);draw(20.6);draw(24.65);draw(32.8);draw(34.23);draw(36.95);draw(38.48);draw(48);draw(54.4);draw(54.1);draw(57.1);solo=false;draw(4.66);$('#front').disabled=$('#red').disabled=$('#solo').disabled=go.disabled=false;go.textContent='기존 전장 비행 · 15초'}).catch(e=>{console.error(e);go.textContent='불러오기 실패'})
+init().then(fn=>{act=fn;solo=2;draw(2.28);draw(7.9);draw(13.79);draw(15.17);draw(17.23);solo=true;draw(2.57);draw(6.86);draw(12.15);solo=false;draw(5.37);draw(8.67);solo=3;draw(4.13);draw(10.24);draw(12.08);draw(13.39);draw(8.2);draw(18.89);draw(20.09);draw(20.6);draw(24.65);draw(32.8);draw(34.23);draw(36.95);draw(38.48);draw(48);draw(54.4);draw(54.1);draw(57.1);solo=false;draw(4.66);$('#auto').disabled=$('#front').disabled=$('#red').disabled=$('#solo').disabled=go.disabled=false;go.textContent='기존 전장 비행 · 15초'}).catch(e=>{console.error(e);go.textContent='불러오기 실패'})

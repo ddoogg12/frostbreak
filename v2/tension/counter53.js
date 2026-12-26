@@ -1,7 +1,7 @@
 import {MathUtils,Vector3,Quaternion} from 'three'
 import clips from './motion53.json' with {type:'json'}
 const S=MathUtils.smoothstep
-function bind(actor,clip){
+export function bind(actor,clip){
  const nodes=[actor,...clip.names.map(n=>actor.getObjectByName(n))]
  const saved=nodes.map(()=>({p:new Vector3(),q:new Quaternion()}))
  const q=new Quaternion(),r=new Quaternion(),v=new Vector3()
@@ -21,7 +21,7 @@ function bind(actor,clip){
   }
   active=false
  }
- function apply(t,w){
+ function apply(t,w,blend=1){
   if(w<=0)return
   prepare()
   const f=MathUtils.clamp((t-51)*30,0,660),k=Math.min(659,Math.floor(f)),a=f-k
@@ -29,8 +29,13 @@ function bind(actor,clip){
    const b=nodes[i],o=k*stride+7*i,h=o+stride
    saved[i].q.copy(b.quaternion);saved[i].p.copy(b.position)
    q.fromArray(frames,o+3).normalize();r.fromArray(frames,h+3).normalize()
-   b.quaternion.slerp(q.slerp(r,a),w)
+   q.slerp(r,a)
+   // Blend back to the airborne guard without scrubbing intermediate attacks.
+   const guard=164*stride+7*i
+   if(blend<1)q.slerp(r.fromArray(frames,guard+3).normalize(),1-blend)
+   b.quaternion.slerp(q,w)
    for(let j=0;j<3;j++)v.setComponent(j,MathUtils.lerp(frames[o+j],frames[h+j],a)/(i?8000:480))
+   if(blend<1)for(let j=0;j<3;j++)v.setComponent(j,MathUtils.lerp(frames[guard+j]/(i?8000:480),v.getComponent(j),blend))
    b.position.lerp(v,w)
   }
   active=true

@@ -1,0 +1,138 @@
+import * as T from 'three'
+import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js'
+import {bind} from './counter53.js'
+import data from './motion53.json' with {type:'json'}
+import {castLayer} from './cast52.js'
+import {battle65,skills65,clamp,smooth} from './combat65.js'
+import {effects65} from './effects65.js'
+const V=T.Vector3, S=T.MathUtils.smoothstep, mix=T.MathUtils.lerp
+const cast={bird:2.14,spear:1.56,ice:2.04,hound:1.85,meteor:1.31,eruption:1.77}
+function fighter(root,i){
+ const actor=clone(root),bones={}
+ actor.visible=true;actor.scale.setScalar(1)
+ actor.traverse(o=>{
+  if(o.isBone)bones[o.name]=o
+  if(o.name.startsWith('FX_')||o.name.startsWith('FrostSkin'))o.visible=false
+ })
+ const keyed=bind(actor,i?data.Akainu:data.Kuzan),skills=castLayer(actor,!!i)
+ const hand=i?bones.WristR:bones.HandL,head=i?bones.Skull:bones.Head,hips=i?bones.Pelvis:bones.Hips
+ const arm=i?{UpperArmR:bones.ArmR,ForearmR:bones.ElbowR,HandR:hand}:bones
+ return {actor,bones,head,hips,hand,arm,skills,keyed,face:new V(),wrist:new V(),pos:new V(),aim:new V(),toe:new V(),sign:i?1:-1}
+}
+export function arena65(source,cam,water,port){
+ const scene=new T.Scene(),rig=source.userData.rigs65
+ scene.fog=source.fog
+ for(const o of source.children)if(o.isLight)scene.add(o.clone())
+ const harbour=port.clone()
+ harbour.children.at(-1).visible=false
+ harbour.children[0].position.x=16;harbour.children[1].position.x=-16
+ scene.add(water.clone(),harbour)
+ const actors=[fighter(rig.model,0),fighter(rig.red,1)]
+ for(const a of actors)scene.add(a.actor)
+ const fx=effects65(scene,rig)
+ const axis=new V(),offset=new V(),goal=new V(),pole=new V(),center=new V(),eye=new V(),focus=new V()
+ const look=new V(),oldEye=new V()
+ let sim,last=-10,orbit=0,zoom=0,back=0
+ function start(seed){
+  sim=battle65(seed);last=-10;orbit=(seed%997)*.00628
+ }
+ function draw(t,soft){
+  const state=sim.advance(t),{agents,gap,previous}=state
+  const height=1.4+3.8*smooth(.5+.54*Math.sin(t*.54+orbit))
+  const lateral=Math.sin(t*.65+orbit)*1.29
+  for(let i=0;i<2;i++){
+   const a=actors[i],s=agents[i],m=s.move,d=s.defense,sign=a.sign
+   const name=m?.name,beat=m?S(t,m.start,m.launch):0,travel=m?S(t,m.launch,m.at):0
+   const relax=m?S(t,m.at,m.end):0,wind=beat*(1-travel),strike=travel*(1-relax)
+   const hold=d?S(t,d.start,d.at-.035)-S(t,d.at,d.end):0
+   const age=s.hit?t-s.hit.t:10
+   const hit=age<.85?s.hit.force*(S(age,0,.15)-S(age,.16,.85)):0
+   const lean=d?.type==='evade'?hold:0
+   const melee=m&&skills65[name][4]<3.6
+   const rush=melee?Math.max(0,gap-1.44)*strike*(agents[1-i].move?.at===m.at?.5:1):0
+   const drift=.35*Math.sin(t*2.6+s.phase)
+   a.pos.set(lateral-sign*(gap*.5+.23*wind+.97*hit-rush),height+drift+.28*hit-.38*lean+(name==='meteor'?1.26*wind:name==='upper'?.48*strike:-.18*wind),58)
+   a.pos.z=58+1.26*Math.sin(.81*t)+sign*.19+lean*(d?.side||1)*1.72
+   a.skills.reset();a.keyed.reset()
+   // Sample the actor's own Blender action independently of the opponent.
+   let frame=56.46+.047*Math.sin(3*t+s.phase)
+   if(name==='kick')frame=mix(53.87,54.22,beat*.27+travel*.73)
+   else if(m)frame=56.46+.18*beat+.39*travel
+   a.keyed.apply(frame,1,(name==='kick'?S(beat,0,.53):1)*(1-relax))
+   if(cast[name])a.skills.sample(({bird:0,spear:5,ice:10,hound:5,meteor:10,eruption:0})[name]+cast[name]*(.26+.74*beat)+.38*travel,.59*(beat-strike*.18)*(1-relax))
+   const root=a.actor
+   root.rotation.set(.05*Math.sin(t*3+s.phase),i?0:-Math.PI/2,sign*(.17*wind-.24*strike+.36*hit-.38*lean),'ZXY')
+   root.position.copy(a.pos)
+   a.hips.getWorldPosition(offset)
+   root.position.add(a.pos).sub(offset);root.position.y+=.98
+   const chest=i?a.bones.Torso:a.bones.Chest
+   chest.rotateY(.22*wind-.16*strike)
+   a.head.rotateZ(sign*(.24*hit-.12*wind))
+   a.head.getWorldPosition(a.face)
+   a.strike=strike;a.travel=travel;a.wind=wind;a.hold=hold;a.hit=hit
+  }
+  for(let i=0;i<2;i++){
+   const a=actors[i],other=actors[1-i],s=agents[i],m=s.move,name=m?.name
+   a.aim.copy(other.face);a.aim.y-=.25
+   a.hand.getWorldPosition(a.wrist)
+   const w=clamp((a.wind*.46+a.strike)*(name==='kick'?.1:1)+a.hold*.7)
+   if(w>.002){
+    const upper=i?a.bones.ArmR:a.bones.UpperArmL
+    upper.getWorldPosition(offset)
+    axis.subVectors(a.aim,offset).normalize()
+    goal.copy(offset).addScaledVector(axis,.76)
+    goal.y+=a.wind*(name==='meteor'?1:name==='upper'?-.59:.12)
+    if(s.defense)goal.lerp(a.face,.49)
+    rig.arm(a.arm,i?'R':'L',goal.lerp(a.wrist,1-w),pole.set(0,-1,.34),axis)
+    a.hand.getWorldPosition(a.wrist)
+   }
+   a.bones[i?'BootL':'FootL'].getWorldPosition(a.toe)
+  }
+  rig.details.apply(53.57+.09*Math.sin(t*1.9))
+  for(const [i,f] of [rig.details.cold,rig.details.hot].entries()){
+   const a=actors[i]
+   f.face.x=clamp(.14+.6*a.wind+.65*a.strike+.7*a.hit)
+   f.face.y=clamp(a.hit*.87)
+   f.gaze.set(.43*a.sign,clamp(actors[1-i].face.y-a.face.y,-.65,.65))
+  }
+  rig.illuminate(-1)
+  fx(state,actors,soft)
+  // Dynamic two-shot with a lead towards the attacking side and a damped horizon.
+  center.lerpVectors(actors[0].face,actors[1].face,.5);center.y-=.55
+  const width=actors[0].face.distanceTo(actors[1].face)
+  const angle=Math.min(cam.aspect*.42,soft?.18:.58)*Math.sin(t*.75+orbit)
+  const weight=(actors[1].wind-actors[0].wind)*.33
+  center.x-=weight
+  const impulse=previous?previous.force*Math.exp(-6*(t-previous.t)):0
+  const fov=soft?53:51+6*Math.sin(t*.9)+6*impulse
+  const dist=Math.max(2.14,(width*.5+1.24)/cam.aspect)/Math.tan(fov*Math.PI/360)
+  eye.set(Math.sin(angle)*dist,(soft?.36:1.05)*Math.cos(t*1.4+orbit),Math.cos(angle)*dist).add(center)
+  const dt=t-last,reset=dt<0||dt>.2
+  if(reset){oldEye.copy(eye);look.copy(center);zoom=fov}
+  const follow=1-Math.exp(-Math.max(0,dt)*10)
+  oldEye.lerp(eye,follow);look.lerp(center,follow);zoom=mix(zoom,fov,follow)
+  cam.position.copy(oldEye)
+  cam.lookAt(look)
+  if(!soft){
+   cam.translateZ(.57*impulse)
+   cam.rotateZ(.085*Math.sin(t*.95+orbit)+.05*impulse*Math.sin(t*42))
+  }
+  cam.fov=zoom;cam.updateProjectionMatrix()
+  // Fit both silhouettes in camera space, including during a lateral evade.
+  cam.updateMatrixWorld(true)
+  let required=0
+  const half=Math.tan(zoom*Math.PI/360)
+  for(const a of actors){
+   for(const p of [a.face,a.pos,a.toe,a.wrist]){
+    offset.copy(p).applyMatrix4(cam.matrixWorldInverse)
+    required=Math.max(required,offset.z+(Math.abs(offset.x)+.39)/(.9*half*cam.aspect),
+      offset.z+(Math.abs(offset.y)+.3)/(.88*half))
+   }
+  }
+  back=reset?required:Math.max(required,back*Math.exp(-dt*3.7))
+  cam.translateZ(back)
+  last=t
+  return state
+ }
+ return {scene,start,draw,actors}
+}
