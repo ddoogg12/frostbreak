@@ -24,6 +24,7 @@ export function effects65(scene,rig){
  const lamps=[new T.PointLight(0x4ccaff,0,6),new T.PointLight(0xff390a,0,6)]
  scene.add(fist,dog,bird,shell,shield,...lamps)
  const point=new V(),d=new V(),target=new V(),src=new V(),Y=new V(0,1,0),X=new V(1,0,0),Z=new V(0,0,1)
+ const hotArm={a:new V(),b:new V(),radius:0}
  const impacts=[new V(),new V()]
  function add(mesh,x,y,z,tint){
   if(mesh.count>=mesh.instanceMatrix.count)return
@@ -37,6 +38,7 @@ export function effects65(scene,rig){
   add(streak,r,a.distanceTo(b),r,c)
  }
  return ({t,agents,previous},actors,soft)=>{
+  hotArm.radius=0
   fx.time.value=t
   for(const m of batches)m.count=0
   fist.visible=dog.visible=bird.visible=shell.visible=shield.visible=false
@@ -105,6 +107,8 @@ export function effects65(scene,rig){
     fist.visible=true;fist.position.copy(src);fist.quaternion.setFromUnitVectors(X,d)
     const w=life*(name==='eruption'?.84:.32)
     fist.scale.set(w+u*life*Math.max(0,gap-.46)*.69,w,w)
+    hotArm.a.copy(src);hotArm.b.copy(src).addScaledVector(d,Math.min(gap,fist.scale.x*1.38))
+    hotArm.radius=.65*w
    }else{
     shell.visible=true
     rig.clad(shell,src,name==='kick'?a.pos:a.bones.ForearmL.getWorldPosition(point),d,.6+life*.97)
@@ -160,5 +164,6 @@ export function effects65(scene,rig){
    m.visible=m.count>0
    if(m.visible){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
   }
+  return hotArm
  }
 }

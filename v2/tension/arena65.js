@@ -1,3 +1,4 @@
+import {rider67,approach67} from './rider67.js'
 import {combo66} from './combo66.js'
 import {passes66} from './ride66.js'
 import * as T from 'three'
@@ -32,11 +33,13 @@ export function arena65(source,cam,water,port){
  const actors=[fighter(rig.model,0),fighter(rig.red,1)]
  for(const a of actors)scene.add(a.actor)
  const fx=effects65(scene,rig)
+ const rider=rider67(),near={},shock={},from=new V(),to=new V(),blast=new V()
+ const attitude=new T.Quaternion(),base=new T.Quaternion(),angle67=new T.Euler()
  const axis=new V(),offset=new V(),goal=new V(),pole=new V(),center=new V(),eye=new V(),focus=new V()
  const look=new V(),oldEye=new V(),lane=new V(),aim=new V()
  let sim,last=-10,orbit=0,zoom=0,back=0
  function start(seed){
-  sim=battle65(seed);last=-10;orbit=(seed%997)*.00628
+  rider.reset();sim=battle65(seed);last=-10;orbit=(seed%997)*.00628
  }
  function draw(t,soft){
   const state=sim.advance(t),{agents,gap,previous}=state
@@ -102,7 +105,7 @@ export function arena65(source,cam,water,port){
    f.gaze.set(.43*a.sign,clamp(actors[1-i].face.y-a.face.y,-.65,.65))
   }
   rig.illuminate(-1)
-  fx(state,actors,soft)
+  const hot=fx(state,actors,soft)
   // Dynamic two-shot with a lead towards the attacking side and a damped horizon.
   center.lerpVectors(actors[0].face,actors[1].face,.5);center.y-=.55
   const width=actors[0].face.distanceTo(actors[1].face)
@@ -110,10 +113,9 @@ export function arena65(source,cam,water,port){
   const weight=(actors[1].wind-actors[0].wind)*.33
   center.x-=weight
   const {side,pass}=soft?{side:1,pass:null}:passes66(state.log,t)
-  const age=previous?t-previous.t:10
-  const impulse=age<1.2?previous.force*S(age,0,.115)*(1-S(age,.14,1.2)):0
+
   let fly=0,bank=0,slip=0
-  let fov=soft?53:51+5*Math.sin(t*.9)+6*impulse
+  let fov=soft?53:51+5*Math.sin(t*.9)
   const dist=Math.max(2.14,(width*.5+1.24)/cam.aspect)/Math.tan(fov*Math.PI/360)
   eye.set(Math.sin(angle)*dist,(soft?.36:1.05)*Math.cos(t*1.4+orbit),side*Math.cos(angle)*dist).add(center)
   if(pass){
@@ -128,6 +130,11 @@ export function arena65(source,cam,water,port){
    lane.lerpVectors(source.wrist,victim.face,.5)
    lane.y+=rise*(name==='hound'?1.13:.85)*evade
    lane.x+=dir*.24*evade
+   // Leave room for the defender's body and raised guard as the two rigs converge.
+   if(name==='eruption'||name==='cross'){
+    lane.x=mix(lane.x,(source.face.x+victim.face.x)*.5-dir*.19,evade)
+    lane.y-=.2*evade
+   }
    lane.z+=side*(mid-t)*3.5
    if(t>=mid)eye.z=center.z-side*Math.cos(angle)*dist
    eye.lerp(lane,fly)
@@ -145,9 +152,7 @@ export function arena65(source,cam,water,port){
   cam.position.copy(oldEye)
   cam.lookAt(look)
   if(!soft){
-   cam.translateZ((1.5+.8*fly)*impulse)
-   cam.translateY(.14*slip-.18*impulse)
-   cam.rotateZ(bank+.065*Math.sin(t*.95+orbit)+.05*impulse*Math.sin(t*42))
+   cam.rotateZ(.52*bank+.055*Math.sin(t*.95+orbit))
   }
   cam.fov=zoom;cam.updateProjectionMatrix()
   // Fit both silhouettes in camera space, including during a lateral evade.
@@ -164,8 +169,42 @@ export function arena65(source,cam,water,port){
   back=reset?required:Math.max(required,back*Math.exp(-dt*3.7))
   cam.translateZ(back*(1-S(fly,0,.58)))
   cam.updateMatrixWorld(true)
+  if(soft)rider.reset(t)
+  else{
+   let hazard=null
+   if(hot.radius>.045){
+    from.copy(hot.a).applyMatrix4(cam.matrixWorldInverse)
+    to.copy(hot.b).applyMatrix4(cam.matrixWorldInverse)
+    hazard=approach67(from,to,hot.radius,rider.out,near)
+   }
+   if(previous){
+    blast.copy(actors[1-previous.who].face)
+    if(previous.type==='clash')blast.lerp(actors[previous.who].face,.5)
+    blast.applyMatrix4(cam.matrixWorldInverse)
+    shock.t=previous.t;shock.distance=blast.length()
+    shock.side=blast.x>0?-1:1
+    shock.force=previous.force*(previous.type==='clash'?1.36:1)
+   }
+   const body=rider.advance(t,previous?shock:null,hazard,fly,bank)
+   base.copy(cam.quaternion)
+   cam.translateX(body.x);cam.translateY(body.y);cam.translateZ(body.z)
+   if(fly>.1){
+    for(const a of actors){
+     offset.copy(cam.position).sub(a.face);offset.y=0
+     const len=offset.length()
+     if(len>0&&len<.64)cam.position.addScaledVector(offset,(.64-len)*fly/len)
+    }
+   }
+   // Keep the fight within sight as the rider climbs past the original flight plane.
+   cam.lookAt(look)
+   base.slerp(cam.quaternion,clamp(.38+.25*body.y,.26,.91))
+   attitude.setFromEuler(angle67.set(body.pitch*.39,body.yaw*.53,body.roll*.84,'YXZ'))
+   cam.quaternion.copy(base).multiply(attitude)
+   cam.fov+=Math.min(8,body.speed*.69);cam.updateProjectionMatrix()
+   cam.updateMatrixWorld(true)
+  }
   state.pan=actors.map(a=>clamp(offset.copy(a.face).project(cam).x,-.82,.82))
-  state.wind=fly*(.42+.58*Math.abs(slip))
+  state.wind=clamp(fly*(.42+.58*Math.abs(slip))+rider.out.speed*.042)
   state.sweep=pass?clamp(side*(pass.who?1:-1)*(t-mix(pass.launch,pass.at,.55))*4,-1,1):0
   last=t
   return state
