@@ -1,3 +1,4 @@
+import {zone77} from './combat65.js'
 import {filaments75,shards75} from './plasma75.js'
 import * as T from 'three'
 const V=T.Vector3,S=T.MathUtils.smoothstep
@@ -46,6 +47,19 @@ export function effects65(scene,rig){
   for(let i=0;i<2;i++){
    const a=actors[i],b=actors[1-i],s=agents[i],m=s.move
    const hue=i?0xff4b12:0x58ddff
+   if(a.press>0){
+    const w=.34*a.press
+    obj.position.copy(a.plant);obj.position.y-=.09;obj.position.x+=.074*a.sign
+    obj.rotation.set(0,i,0)
+    add(bits,w,.16*w,w*.65,hue)
+    for(let k=0;k<6;k++){
+     const theta=k*1.047
+     obj.position.copy(a.plant)
+     obj.position.x+=w*Math.cos(theta);obj.position.y-=.103;obj.position.z+=w*Math.sin(theta)
+     obj.rotation.set(.12,-theta,0)
+     add(bits,w*.43,w*.064,w*.13,k%2?hue:i?0xffb451:0xc3faff)
+    }
+   }
    const lamp=lamps[i]
    lamp.position.copy(a.wrist);lamp.intensity=(soft?.46:1)*(a.wind*2.2+a.strike*3)
    if(s.defense?.type==='shield'){
@@ -66,7 +80,10 @@ export function effects65(scene,rig){
    const {name,at,launch,start}=m
    const u=S(t,launch,at),life=S(t,start,launch)*(1-S(t,at,at+.31))
    const clash=agents[1-i].move?.at===at
-   target.copy(b.face);target.y-=.28
+   target.copy(b.face)
+   if(!clash&&zone77(name)==='jaw')target.y-=.048
+   else if(!clash&&name==='cross')target.lerp(b.pos,.25)
+   else target.y-=.28
    if(clash)target.lerp(a.face,.5)
    else if(agents[1-i].defense?.type==='evade')target.z-=1.75*agents[1-i].defense.side*b.hold
    src.copy(name==='kick'?a.toe:a.wrist)
@@ -107,7 +124,8 @@ export function effects65(scene,rig){
    }else if(i){
     fist.visible=true;fist.position.copy(src);fist.quaternion.setFromUnitVectors(X,d)
     const w=life*(name==='eruption'?.44+.44*S(t,launch-.08,at-.03):.32)
-    fist.scale.set(w+u*life*Math.max(0,gap-.46)*.69,w,w)
+    const reach=u*life*Math.max(0,gap-.46)*.69
+    fist.scale.set(w+reach*(clash?1:1-S(t,at,at+.084)),w,w)
     hotArm.a.copy(src);hotArm.b.copy(src).addScaledVector(d,Math.min(gap,fist.scale.x*1.38))
     hotArm.radius=.65*w
    }else{
@@ -132,7 +150,10 @@ export function effects65(scene,rig){
    if(age<.61&&force){
     const at=impacts[who]
     if(at.when!==when||at.seed!==agents){
-     at.copy(actors[1-who].face);at.y-=.22
+     at.copy(actors[1-who].face)
+     if(type!=='clash'&&zone77(previous.name)==='jaw')at.y-=.048
+     else if(type!=='clash'&&previous.name==='cross')at.lerp(actors[1-who].pos,.25)
+     else at.y-=.22
      if(type==='clash')at.lerp(actors[who].face,.5)
      at.when=when;at.seed=agents
     }

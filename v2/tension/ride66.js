@@ -5,7 +5,7 @@ export function passes66(log,t){
   if(e.type!=='cast')continue
   const hot=e.name==='eruption'||e.name==='cross'
   const priority=hot&&e.t-lastHot>5&&e.t>lastEnd+.35&&e.t>1.3
-  if(priority?e.at-e.t<.59:e.t<ready||e.at-e.t<1.08)continue
+  if(priority?e.at-e.t<.48:e.t<ready||e.at-e.t<1.08)continue
   if(t<e.t)break
   if(hot)lastHot=e.t
   lastEnd=e.at+1.4

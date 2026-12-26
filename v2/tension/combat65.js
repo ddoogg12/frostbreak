@@ -6,6 +6,7 @@ export const skills65={
  hound:['견신홍련',.89,.61,.64,5,28],meteor:['유성화산',1.13,.92,.74,6,34],
  eruption:['대분화',.8,.41,.76,3.4,30],cross:['마그마 주먹',.41,.27,.53,2,14]
 }
+export const zone77=name=>name==='upper'||name==='punch'||name==='kick'?'jaw':'body'
 const moves=[['bird','spear','ice','punch','kick','upper'],['hound','meteor','eruption','cross']]
 export const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n))
 export const smooth=x=>{x=clamp(x);return x*x*(3-2*x)}
@@ -86,11 +87,16 @@ export function battle65(seed){
   const force=type==='evade'?0:clash?.71:type==='shield'||type==='block'?.29:1
   if(!clash&&force===1)a.score++
   if(clash)a.hit={t,force,name:b.move.name,type}
-  b.hit={t,force,name:m.name,type}
+  b.hit={t,force,name:m.name,type,zone:zone77(m.name)}
+  if(!clash&&b.move&&!b.move.resolved)b.hit.interrupted={...b.move}
   b.energy=Math.max(0,b.energy-(clash?4:type==='evade'?12:7))
   if(!clash){
    b.ready=t+(force===1?.71:.22)
    if(force<1)b.counter=t+.92
+   else if(b.energy>=12){
+    b.ready=t+.59
+    b.counter=t+1.26
+   }
    if(b.move&&!b.move.resolved)b.move=null
   }
   log.push(previous={t,who:a.i,name:m.name,type,force})

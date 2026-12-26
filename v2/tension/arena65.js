@@ -1,15 +1,14 @@
 import {tempo75} from './tempo75.js'
 import {acting73} from './form73.js'
 import {visuals72} from './visuals72.js'
-import {motion71} from './motion71.js'
 import {rider67,approach67} from './rider67.js'
 import {combo66} from './combo66.js'
 import {camera74,shots74,shotAt74} from './director74.js'
 import * as T from 'three'
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js'
 import data from './motion53.json' with {type:'json'}
-import {action76} from './action76.js'
-import {battle65,skills65,clamp,smooth} from './combat65.js'
+import {action77} from './action77.js'
+import {battle65,zone77,skills65,clamp,smooth} from './combat65.js'
 import {effects65} from './effects65.js'
 const V=T.Vector3, S=T.MathUtils.smoothstep, mix=T.MathUtils.lerp
 
@@ -21,7 +20,7 @@ function fighter(root,i){
   if(o.isBone)bones[o.name]=o
   if(o.name.startsWith('FX_')||o.name.startsWith('FrostSkin'))o.visible=false
  })
- const guard=i?data.Akainu:data.Kuzan,perform=action76(actor,bones,i)
+ const guard=i?data.Akainu:data.Kuzan,perform=action77(actor,bones,i)
  // Guard translations are fixed. Avoid decoding and resampling the full V53 fight per frame.
  const frame=164*20*14,skip=frame%3
  const ascii=atob(guard.stream.slice((frame-skip)/3*4,((frame-skip)/3+94)*4))
@@ -35,7 +34,7 @@ function fighter(root,i){
  function stand(){for(const {bone,q} of rest)bone.quaternion.copy(q)}
  const hand=i?bones.WristR:bones.HandL,head=i?bones.Skull:bones.Head,hips=i?bones.Pelvis:bones.Hips
  const arm=i?{UpperArmR:bones.ArmR,ForearmR:bones.ElbowR,HandR:hand}:bones
- return {faceMesh:actor.getObjectByName(i?'Face':'sculpted'),mouth73,combo:combo66(bones,i),saved:[new T.Quaternion(),new T.Quaternion(),new T.Quaternion()],actor,bones,head,hips,hand,arm,perform,stand,face:new V(),wrist:new V(),pos:new V(),aim:new V(),toe:new V(),sign:i?1:-1}
+ return {faceMesh:actor.getObjectByName(i?'Face':'sculpted'),mouth73,combo:combo66(bones,i),saved:[new T.Quaternion(),new T.Quaternion(),new T.Quaternion()],actor,bones,head,hips,hand,arm,perform,stand,face:new V(),wrist:new V(),pos:new V(),aim:new V(),toe:new V(),plant:new V(),sign:i?1:-1}
 }
 export function arena65(source,cam,water,port){
  const scene=new T.Scene(),rig=source.userData.rigs65
@@ -81,25 +80,58 @@ export function arena65(source,cam,water,port){
    const relax=m?S(t,m.at,m.end):0,wind=beat*(1-travel),strike=travel*(1-relax)
    const hold=d?S(t,d.start,d.at-.035)-S(t,d.at,d.end):0
    const age=s.hit?t-s.hit.t:10
-   const hit=age<.85?s.hit.force*(S(age,0,.15)-S(age,.16,.85)):0
+   const hit=age<.8?s.hit.force*(S(age,0,.205)-S(age,.25,.79)):0
    const lean=d?.type==='evade'?hold:0
    const melee=m&&skills65[name][4]<3.6
-   const rush=melee?Math.max(0,gap-(name==="eruption"?2.23:1.44))*strike*(agents[1-i].move?.at===m.at?.5:1):0
-   const drift=.35*Math.sin(t*2.6+s.phase)
-   a.pos.set(lateral-sign*(gap*.5+.97*hit-rush),height+drift+.28*hit-.38*lean+(name==='meteor'?1.26*wind:name==='upper'?.48*strike:0),58)
+   const carry=s.hit?.interrupted,linger=carry&&age<.22?1-S(age,0,.22):0
+   const carried=linger&&skills65[carry.name][4]<3.6?linger*S(s.hit.t,carry.launch,carry.at)*Math.max(0,gap-(carry.name==='eruption'?2.23:1.44)):0
+   const rush=carried+(melee?Math.max(0,gap-(name==="eruption"?2.23:1.44))*strike*(agents[1-i].move?.at===m.at?.5:1):0)
+   const drift=.18*Math.sin(t*2.6+s.phase)
+   const recoil=m?.resolved&&previous?.who===i&&previous.name===name&&previous.force?
+     previous.force*(S(t,m.at,m.at+.067)-S(t,m.at+.09,m.at+.29)):0
+   a.pos.set(lateral-sign*(gap*.5+1.24*hit-rush+.15*recoil),height+drift+(s.hit?.zone==="jaw"?.32:.10)*hit-.38*lean+(name==='meteor'?1.26*wind:name==='upper'?.22*strike:linger&&carry.name==='meteor'?1.26*linger*S(s.hit.t,carry.start,carry.launch)*(1-S(s.hit.t,carry.launch,carry.at)):0),58)
    a.pos.z=58+1.26*Math.sin(.81*t)+sign*.19+lean*(d?.side||1)*1.72
    if(!m)a.stand()
-   a.drive=a.perform(m,t,a.pos)
+   a.drive=a.perform.play(m,t,a.pos,s.hit)
    a.combo(state,t)
-   motion71(a,s,t,i,0,0,lean,age)
+   // Breath and evasive lean remain additive. Reaction waves are already baked.
+   const bones=a.bones
+   ;(i?bones.Torso:bones.Chest).rotateX(.033*Math.sin(3*t+s.phase)+.14*lean)
+   if(lean){
+    a.hips.rotateY(sign*.17*lean)
+    a.head.rotateY(sign*.12*lean)
+    ;(i?bones.ElbowL:bones.ForearmR).rotateZ(sign*.28*lean)
+    if(name!=='kick')(i?bones.ThighL:bones.UpperLegR).rotateZ(-sign*.18*lean)
+   }
+   a.perform.recoil(s.hit,t,a.pos)
+   if(recoil){
+    const b=a.bones
+    ;(i?b.Torso:b.Chest).rotateZ(sign*.103*recoil)
+    ;(i?b.ShoulderR:b.ClavicleL).rotateY(-sign*.16*recoil)
+   }
    const root=a.actor
-   root.rotation.set(.05*Math.sin(t*3+s.phase),i?0:-Math.PI/2,sign*(.36*hit-.38*lean),'ZXY')
+   root.rotation.set(.05*Math.sin(t*3+s.phase),i?0:-Math.PI/2,sign*(.12*hit-.38*lean),'ZXY')
    root.position.copy(a.pos)
    a.hips.getWorldPosition(offset)
    root.position.add(a.pos).sub(offset);root.position.y+=.98
-   a.head.rotateZ(sign*(.24*hit-.12*wind))
+   a.head.rotateZ(sign*(-.12*wind))
    a.head.getWorldPosition(a.face)
    a.strike=strike;a.travel=travel;a.wind=wind;a.hold=hold;a.hit=hit
+  }
+  // Fit a flying melee approach to the actual animated target, never pull a missed strike onto a dodging opponent.
+  for(let i=0;i<2;i++){
+   const m=agents[i].move,b=actors[1-i],def=agents[1-i]
+   if(!m||(m.name!=='upper'&&m.name!=='punch'&&m.name!=='cross')||def.move?.at===m.at||def.defense?.type==='evade')continue
+   const weight=S(t,m.launch,m.at-.016)*(1-S(t,m.at,m.at+.132))
+   if(!weight)continue
+   const a=actors[i],jaw=zone77(m.name)==='jaw'
+   a.hand.getWorldPosition(offset)
+   goal.copy(b.face)
+   if(!jaw)goal.lerp(b.pos,.25)
+   goal.y-=jaw?.048:.02
+   goal.x-=a.sign*(def.defense&&def.defense.type!=='brace'?.56:i?.40:.22)
+   goal.sub(offset).clampLength(0,1.14).multiplyScalar(weight)
+   a.actor.position.add(goal);a.face.add(goal);a.pos.add(goal)
   }
   for(let i=0;i<2;i++){
    const a=actors[i],other=actors[1-i],s=agents[i],m=s.move,name=m?.name
@@ -129,6 +161,14 @@ export function arena65(source,cam,water,port){
     a.wrist.lerp(offset,a.drive)
    }
    a.bones[i?'BootL':'FootL'].getWorldPosition(a.toe)
+   const age=s.hit?t-s.hit.t:10
+   const catchStep=(s.hit?.force||0)*(S(age,.24,.317)-S(age,.344,.49))
+   const step=m&&name!=='kick'?S(t,m.start+.82*(m.launch-m.start),m.launch)-S(t,m.launch,m.launch+.16):0
+   a.press=Math.max(step,catchStep)
+   if(a.press>0){
+    const foot=catchStep>step?(i?'BootL':'FootR'):(i?'BootR':'FootL')
+    a.bones[foot].getWorldPosition(a.plant)
+   }
   }
   for(let i=0;i<2;i++)acting73(actors[i],agents[i],actors[1-i],t,i?rig.details.hot:rig.details.cold,rig.forms[i],i)
   rig.illuminate(-1)
