@@ -53,7 +53,7 @@ export function battle65(seed){
   a.energy-=cost;a.last=name;a.cool[name]=at+1.1+cost*.067
   a.move={name,start:t,launch,at,end:at+recovery*speed,counter,side:random()<.5?-1:1}
   a.ready=a.move.end+.07+random()*.49;a.counter=0
-  log.push({t,who:a.i,name,type:'cast',at,counter})
+  log.push({t,who:a.i,name,type:'cast',at,launch,counter})
   return true
  }
  function decide(a,b,t){

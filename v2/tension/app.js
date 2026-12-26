@@ -66,7 +66,7 @@ function draw(t){
   seconds=t;clock.value=6.3+t*.06
   const state=arena.draw(t,soft)
   r.render(arena.scene,cam)
-  mix65?.sync(t,state.log,audio.paused||$('#sound').textContent==='소리 끔')
+  mix65?.sync(t,state,audio.paused||$('#sound').textContent==='소리 끔')
   seek.value=t;$('#stamp').textContent=t.toFixed(1)+' / 80'
   for(const a of state.agents){
    const node=$('#duel65').children[2*a.i]

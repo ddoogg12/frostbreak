@@ -1,3 +1,5 @@
+import {combo66} from './combo66.js'
+import {passes66} from './ride66.js'
 import * as T from 'three'
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js'
 import {bind} from './counter53.js'
@@ -17,7 +19,7 @@ function fighter(root,i){
  const keyed=bind(actor,i?data.Akainu:data.Kuzan),skills=castLayer(actor,!!i)
  const hand=i?bones.WristR:bones.HandL,head=i?bones.Skull:bones.Head,hips=i?bones.Pelvis:bones.Hips
  const arm=i?{UpperArmR:bones.ArmR,ForearmR:bones.ElbowR,HandR:hand}:bones
- return {actor,bones,head,hips,hand,arm,skills,keyed,face:new V(),wrist:new V(),pos:new V(),aim:new V(),toe:new V(),sign:i?1:-1}
+ return {combo:combo66(bones,i),saved:[new T.Quaternion(),new T.Quaternion(),new T.Quaternion()],actor,bones,head,hips,hand,arm,skills,keyed,face:new V(),wrist:new V(),pos:new V(),aim:new V(),toe:new V(),sign:i?1:-1}
 }
 export function arena65(source,cam,water,port){
  const scene=new T.Scene(),rig=source.userData.rigs65
@@ -31,7 +33,7 @@ export function arena65(source,cam,water,port){
  for(const a of actors)scene.add(a.actor)
  const fx=effects65(scene,rig)
  const axis=new V(),offset=new V(),goal=new V(),pole=new V(),center=new V(),eye=new V(),focus=new V()
- const look=new V(),oldEye=new V()
+ const look=new V(),oldEye=new V(),lane=new V(),aim=new V()
  let sim,last=-10,orbit=0,zoom=0,back=0
  function start(seed){
   sim=battle65(seed);last=-10;orbit=(seed%997)*.00628
@@ -60,6 +62,7 @@ export function arena65(source,cam,water,port){
    else if(m)frame=56.46+.18*beat+.39*travel
    a.keyed.apply(frame,1,(name==='kick'?S(beat,0,.53):1)*(1-relax))
    if(cast[name])a.skills.sample(({bird:0,spear:5,ice:10,hound:5,meteor:10,eruption:0})[name]+cast[name]*(.26+.74*beat)+.38*travel,.59*(beat-strike*.18)*(1-relax))
+   a.combo(state,t)
    const root=a.actor
    root.rotation.set(.05*Math.sin(t*3+s.phase),i?0:-Math.PI/2,sign*(.17*wind-.24*strike+.36*hit-.38*lean),'ZXY')
    root.position.copy(a.pos)
@@ -83,7 +86,10 @@ export function arena65(source,cam,water,port){
     goal.copy(offset).addScaledVector(axis,.76)
     goal.y+=a.wind*(name==='meteor'?1:name==='upper'?-.59:.12)
     if(s.defense)goal.lerp(a.face,.49)
+    const joints=[upper,i?a.bones.ElbowR:a.bones.ForearmL,a.hand]
+    for(let j=0;j<3;j++)a.saved[j].copy(joints[j].quaternion)
     rig.arm(a.arm,i?'R':'L',goal.lerp(a.wrist,1-w),pole.set(0,-1,.34),axis)
+    for(let j=0;j<3;j++)joints[j].quaternion.slerp(a.saved[j],1-S(w,0,.45))
     a.hand.getWorldPosition(a.wrist)
    }
    a.bones[i?'BootL':'FootL'].getWorldPosition(a.toe)
@@ -103,19 +109,45 @@ export function arena65(source,cam,water,port){
   const angle=Math.min(cam.aspect*.42,soft?.18:.58)*Math.sin(t*.75+orbit)
   const weight=(actors[1].wind-actors[0].wind)*.33
   center.x-=weight
-  const impulse=previous?previous.force*Math.exp(-6*(t-previous.t)):0
-  const fov=soft?53:51+6*Math.sin(t*.9)+6*impulse
+  const {side,pass}=soft?{side:1,pass:null}:passes66(state.log,t)
+  const age=previous?t-previous.t:10
+  const impulse=age<1.2?previous.force*S(age,0,.115)*(1-S(age,.14,1.2)):0
+  let fly=0,bank=0,slip=0
+  let fov=soft?53:51+5*Math.sin(t*.9)+6*impulse
   const dist=Math.max(2.14,(width*.5+1.24)/cam.aspect)/Math.tan(fov*Math.PI/360)
-  eye.set(Math.sin(angle)*dist,(soft?.36:1.05)*Math.cos(t*1.4+orbit),Math.cos(angle)*dist).add(center)
-  const dt=t-last,reset=dt<0||dt>.2
+  eye.set(Math.sin(angle)*dist,(soft?.36:1.05)*Math.cos(t*1.4+orbit),side*Math.cos(angle)*dist).add(center)
+  if(pass){
+   const {who,at,name}=pass,source=actors[who],victim=actors[1-who]
+   const launch=pass.launch,mid=mix(launch,at,.55)
+   const dir=who?1:-1
+   const u=S(t,pass.t,mid),exit=S(t,mid,at+1.4)
+   const evade=S(t,launch-.2,mid+.025)-S(t,mid+.05,at+.58)
+   fly=u-exit
+   // Cross the attack plane below the line of fire, or climb above ground ice.
+   const rise=name==='ice'||name==='upper'?1:-1
+   lane.lerpVectors(source.wrist,victim.face,.5)
+   lane.y+=rise*(name==='hound'?1.13:.85)*evade
+   lane.x+=dir*.24*evade
+   lane.z+=side*(mid-t)*3.5
+   if(t>=mid)eye.z=center.z-side*Math.cos(angle)*dist
+   eye.lerp(lane,fly)
+   aim.lerpVectors(source.face,source.wrist,.27)
+   aim.x-=dir*.48
+   center.lerp(aim,fly)
+   bank=side*dir*(.32*evade-.19*exit*(1-exit)*4)
+   slip=rise*evade
+   fov+=fly*31
+  }
+  const dt=t-last,reset=dt<0||dt>.35
   if(reset){oldEye.copy(eye);look.copy(center);zoom=fov}
-  const follow=1-Math.exp(-Math.max(0,dt)*10)
+  const follow=1-Math.exp(-Math.max(0,dt)*(9+fly*9))
   oldEye.lerp(eye,follow);look.lerp(center,follow);zoom=mix(zoom,fov,follow)
   cam.position.copy(oldEye)
   cam.lookAt(look)
   if(!soft){
-   cam.translateZ(.57*impulse)
-   cam.rotateZ(.085*Math.sin(t*.95+orbit)+.05*impulse*Math.sin(t*42))
+   cam.translateZ((1.5+.8*fly)*impulse)
+   cam.translateY(.14*slip-.18*impulse)
+   cam.rotateZ(bank+.065*Math.sin(t*.95+orbit)+.05*impulse*Math.sin(t*42))
   }
   cam.fov=zoom;cam.updateProjectionMatrix()
   // Fit both silhouettes in camera space, including during a lateral evade.
@@ -130,7 +162,11 @@ export function arena65(source,cam,water,port){
    }
   }
   back=reset?required:Math.max(required,back*Math.exp(-dt*3.7))
-  cam.translateZ(back)
+  cam.translateZ(back*(1-S(fly,0,.58)))
+  cam.updateMatrixWorld(true)
+  state.pan=actors.map(a=>clamp(offset.copy(a.face).project(cam).x,-.82,.82))
+  state.wind=fly*(.42+.58*Math.abs(slip))
+  state.sweep=pass?clamp(side*(pass.who?1:-1)*(t-mix(pass.launch,pass.at,.55))*4,-1,1):0
   last=t
   return state
  }

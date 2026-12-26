@@ -6,7 +6,14 @@ export function sound65(){
   const bytes=Uint8Array.from(atob(document.getElementById(id).src.split(',')[1]),v=>v.charCodeAt(0))
   ctx.decodeAudioData(bytes.buffer).then(b=>bank[id]=b)
  }
- function stop(){for(const n of active)n.stop();active.clear()}
+ // Filtered air noise follows the pass continuously, independent of render rate.
+ const air=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),level=ctx.createGain(),stereo=ctx.createStereoPanner()
+ air.buffer=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate)
+ const noise=air.buffer.getChannelData(0)
+ for(let i=0;i<noise.length;i++)noise[i]=Math.random()*2-1
+ level.gain.value=0;filter.type='bandpass';filter.Q.value=.69;air.loop=true
+ air.connect(filter).connect(stereo).connect(level).connect(ctx.destination);air.start()
+ function stop(){level.gain.setTargetAtTime(0,ctx.currentTime,.024);for(const n of active)n.stop();active.clear()}
  function play(id,start,len,level,pan){
   if(!bank[id]||len<.08)return
   const n=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner(),at=ctx.currentTime
@@ -15,15 +22,21 @@ export function sound65(){
   active.add(n);n.onended=()=>active.delete(n);n.start(at,start,len)
  }
  const cues={bird:2.14,spear:6.56,ice:12.04,hound:6.85,meteor:11.31,eruption:1.77}
- function sync(t,log,quiet){
+ function sync(t,{log,wind,sweep,pan:positions},quiet){
+  const now=ctx.currentTime
+  if(!quiet){
+   level.gain.setTargetAtTime(.36*wind,now,.047)
+   filter.frequency.setTargetAtTime(180+wind*870,now,.055)
+   stereo.pan.setTargetAtTime(sweep*.78,now,.045)
+  }
   if(t<last||t-last>.45||quiet){stop();index=log.length}
   last=t
   while(index<log.length){
-   const e=log[index++],pan=e.who?.32:-.32
+   const e=log[index++],pan=positions[e.who]
    if(e.type==='cast'){
     const duration=Math.min(cues[e.name]%5,e.at-t)
     if(duration>.55)play(e.who?'rumble':'voice',cues[e.name]-duration,duration+.41,.66,pan)
-   }else if(e.force)play('score',e.type==='clash'?46.8:e.force<.4?19.98:18.87,.54,.84,-pan)
+   }else if(e.force)play('score',e.type==='clash'?46.8:e.force<.4?19.98:18.87,.54,.84,e.type==='clash'?0:positions[1-e.who])
   }
  }
  return {stop,sync,resume:()=>ctx.resume()}
