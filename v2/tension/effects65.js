@@ -122,7 +122,7 @@ export function effects65(scene,rig){
     obj.position.copy(lamp.position);obj.position.x-=a.sign*f*.87
     obj.position.y+=Math.cos(k*5)*r;obj.position.z+=Math.sin(k*5)*r
     obj.rotation.set(k,t,k*2)
-    const w=.042*life*(1-f)
+    const w=.022*life*(1-f)
     add(bits,w,w*1.53,w,k%3?hue:0xffedc2)
    }
   }

@@ -76,7 +76,7 @@ export function acting73(a,s,other,t,detail,form,red){
  detail.gaze.set(MathUtils.clamp(a.sign*(.19+.43*dz),-.8,.8),MathUtils.clamp(dy*.62,-.7,.7))
  detail.cape.set(.28*load+.34*fire,.42*fire+.13*Math.sin(t*5),.39*a.strike+.12*Math.sin(t*5-1))
  const jaw=.025+.03*breath+effort
- const face=a.actor.getObjectByName(red?'Face':'sculpted')
+ const face=a.faceMesh||a.actor.getObjectByName(red?'Face':'sculpted')
  const w=face.morphTargetInfluences
  if(red){
   w[0]=sat(.19+.73*exert);w[1]=sat(.1+.61*load+.36*hit);w[2]=sat(.18+.65*load+.49*fire)

@@ -58,18 +58,23 @@ function resize(){
 }
 const freeze=front(scene,port,water)
 let stampTick=-1,skyActive=false,late=false,held=false
+const hud74=$('#duel65').children,stamp74=$('#stamp'),sound74=$('#sound')
 function draw(t){
- scene.userData.folds57?.(solo===3?t:-1)
- scene.userData.cloth56?.(solo===3?t:-1)
- if(solo!==3)impact(-1)
+ if(solo!==5){
+  scene.userData.folds57?.(solo===3?t:-1)
+  scene.userData.cloth56?.(solo===3?t:-1)
+  if(solo!==3)impact(-1)
+ }
  if(solo===5){
   seconds=t;clock.value=6.3+t*.06
   const state=arena.draw(t,soft)
   r.render(arena.scene,cam)
-  mix65?.sync(t,state,audio.paused||$('#sound').textContent==='소리 끔')
-  seek.value=t;$('#stamp').textContent=t.toFixed(1)+' / 80'
+  mix65?.sync(t,state,audio.paused||sound74.textContent==='소리 끔')
+  seek.value=t
+  const label74=t.toFixed(1)+' / 80'
+  if(stamp74.textContent!==label74)stamp74.textContent=label74
   for(const a of state.agents){
-   const node=$('#duel65').children[2*a.i]
+   const node=hud74[2*a.i]
    const action=a.move?(a.move.counter?'반격 · ':'')+skills65[a.move.name][0]:defense65[a.defense?.type]
    const label=(a.i?'아카이누':'쿠잔')+(action?'　'+action:'')
    if(node.textContent!==label)node.textContent=label

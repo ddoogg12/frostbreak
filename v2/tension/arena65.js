@@ -3,7 +3,7 @@ import {visuals72} from './visuals72.js'
 import {motion71} from './motion71.js'
 import {rider67,approach67} from './rider67.js'
 import {combo66} from './combo66.js'
-import {passes66} from './ride66.js'
+import {camera74,shots74,shotAt74} from './director74.js'
 import * as T from 'three'
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js'
 import {bind} from './counter53.js'
@@ -24,7 +24,7 @@ function fighter(root,i){
  const keyed=bind(actor,i?data.Akainu:data.Kuzan),skills=castLayer(actor,!!i)
  const hand=i?bones.WristR:bones.HandL,head=i?bones.Skull:bones.Head,hips=i?bones.Pelvis:bones.Hips
  const arm=i?{UpperArmR:bones.ArmR,ForearmR:bones.ElbowR,HandR:hand}:bones
- return {mouth73,combo:combo66(bones,i),saved:[new T.Quaternion(),new T.Quaternion(),new T.Quaternion()],actor,bones,head,hips,hand,arm,skills,keyed,face:new V(),wrist:new V(),pos:new V(),aim:new V(),toe:new V(),sign:i?1:-1}
+ return {faceMesh:actor.getObjectByName(i?'Face':'sculpted'),mouth73,combo:combo66(bones,i),saved:[new T.Quaternion(),new T.Quaternion(),new T.Quaternion()],actor,bones,head,hips,hand,arm,skills,keyed,face:new V(),wrist:new V(),pos:new V(),aim:new V(),toe:new V(),sign:i?1:-1}
 }
 export function arena65(source,cam,water,port){
  const scene=new T.Scene(),rig=source.userData.rigs65
@@ -33,7 +33,18 @@ export function arena65(source,cam,water,port){
  const harbour=port.clone()
  harbour.children.at(-1).visible=false
  harbour.children[0].position.x=16;harbour.children[1].position.x=-16
- const sea=water.clone();scene.add(sea,harbour)
+ const sea=water.clone()
+ // Keep full resolution near the flight corridor while reducing the distant grid.
+ const surface=new T.PlaneGeometry(400,420,144,152)
+ const grid=surface.attributes.position
+ for(let i=0;i<grid.count;i++){
+  const x=grid.getX(i)/200,y=grid.getY(i)/210
+  grid.setXY(i,200*x*(.36+.64*x*x),-96+210*y*(.49+.51*y*y)+96*y*y)
+ }
+ sea.children[1].geometry=surface
+ const wall=new T.PlaneGeometry(1,1,196,68)
+ for(const o of sea.children.slice(2))o.geometry=wall
+ scene.add(sea,harbour)
  const actors=[fighter(rig.model,0),fighter(rig.red,1)]
  for(const a of actors)scene.add(a.actor)
  const fx=effects65(scene,rig)
@@ -41,10 +52,11 @@ export function arena65(source,cam,water,port){
  const render72=visuals72(scene,sea,rider)
  const attitude=new T.Quaternion(),base=new T.Quaternion(),angle67=new T.Euler()
  const axis=new V(),offset=new V(),goal=new V(),pole=new V(),center=new V(),eye=new V(),focus=new V()
- const look=new V(),oldEye=new V(),lane=new V(),aim=new V()
+ const look=new V(),oldEye=new V(),direct=camera74()
+ let shots=[]
  let sim,last=-10,orbit=0,zoom=0,back=0
  function start(seed){
-  rider.reset();sim=battle65(seed);last=-10;orbit=(seed%997)*.00628
+  rider.reset();sim=battle65(seed);shots=shots74(sim.advance(80).log);sim.advance(0);last=-10;orbit=(seed%997)*.00628
  }
  function draw(t,soft){
   const state=sim.advance(t),{agents,gap,previous}=state
@@ -117,42 +129,19 @@ export function arena65(source,cam,water,port){
   const angle=Math.min(cam.aspect*.42,soft?.18:.58)*Math.sin(t*.75+orbit)
   const weight=(actors[1].wind-actors[0].wind)*.33
   center.x-=weight
-  const {side,pass}=soft?{side:1,pass:null}:passes66(state.log,t)
+  const {side,pass}=soft?{side:1,pass:null}:shotAt74(shots,t)
 
-  let fly=0,bank=0,slip=0
+  let fly=0,bank=0,slip=0,close=0
   let fov=soft?53:51+5*Math.sin(t*.9)
   const dist=Math.max(2.14,(width*.5+1.24)/cam.aspect)/Math.tan(fov*Math.PI/360)
   eye.set(Math.sin(angle)*dist,(soft?.36:1.05)*Math.cos(t*1.4+orbit),side*Math.cos(angle)*dist).add(center)
   if(pass){
-   const {who,at,name}=pass,source=actors[who],victim=actors[1-who]
-   const launch=pass.launch,mid=mix(launch,at,.55)
-   const dir=who?1:-1
-   const u=S(t,pass.t,mid),exit=S(t,mid,at+1.4)
-   const evade=S(t,launch-.2,mid+.025)-S(t,mid+.05,at+.58)
-   fly=u-exit
-   // Cross the attack plane below the line of fire, or climb above ground ice.
-   const rise=name==='ice'||name==='upper'?1:-1
-   lane.lerpVectors(source.wrist,victim.face,.5)
-   lane.y+=rise*(name==='hound'?1.13:.85)*evade
-   lane.x+=dir*.24*evade
-   // Leave room for the defender's body and raised guard as the two rigs converge.
-   if(name==='eruption'||name==='cross'){
-    lane.x=mix(lane.x,(source.face.x+victim.face.x)*.5-dir*.19,evade)
-    lane.y-=.2*evade
-   }
-   lane.z+=side*(mid-t)*3.5
-   if(t>=mid)eye.z=center.z-side*Math.cos(angle)*dist
-   eye.lerp(lane,fly)
-   aim.lerpVectors(source.face,source.wrist,.27)
-   aim.x-=dir*.48
-   center.lerp(aim,fly)
-   bank=side*dir*(.32*evade-.19*exit*(1-exit)*4)
-   slip=rise*evade
-   fov+=fly*31
+   const shot=direct(t,pass,actors,cam.aspect,eye,center,fov)
+   fly=shot.fly;close=shot.close;bank=shot.bank;slip=shot.slip;fov=shot.fov
   }
   const dt=t-last,reset=dt<0||dt>.35
   if(reset){oldEye.copy(eye);look.copy(center);zoom=fov}
-  const follow=1-Math.exp(-Math.max(0,dt)*(9+fly*9))
+  const follow=1-Math.exp(-Math.max(0,dt)*(10+fly*18+close*11))
   oldEye.lerp(eye,follow);look.lerp(center,follow);zoom=mix(zoom,fov,follow)
   cam.position.copy(oldEye)
   cam.lookAt(look)
@@ -164,7 +153,7 @@ export function arena65(source,cam,water,port){
   cam.updateMatrixWorld(true)
   let required=0
   const half=Math.tan(zoom*Math.PI/360)
-  for(const a of actors){
+  if(fly+close<.94)for(const a of actors){
    for(const p of [a.face,a.pos,a.toe,a.wrist]){
     offset.copy(p).applyMatrix4(cam.matrixWorldInverse)
     required=Math.max(required,offset.z+(Math.abs(offset.x)+.39)/(.9*half*cam.aspect),
@@ -172,12 +161,12 @@ export function arena65(source,cam,water,port){
    }
   }
   back=reset?required:Math.max(required,back*Math.exp(-dt*3.7))
-  cam.translateZ(back*(1-S(fly,0,.58)))
+  cam.translateZ(back*(1-S(fly+close,0,.78)))
   cam.updateMatrixWorld(true)
   if(soft){rider.reset(t);render72(state,actors,cam,soft)}
   else{
    let hazard=null
-   if(hot.radius>.045){
+   if(hot.radius>.045&&close<.12&&!pass?.clash){
     from.copy(hot.a).applyMatrix4(cam.matrixWorldInverse)
     to.copy(hot.b).applyMatrix4(cam.matrixWorldInverse)
     hazard=approach67(from,to,hot.radius,rider.out,near)
@@ -188,14 +177,15 @@ export function arena65(source,cam,water,port){
     blast.applyMatrix4(cam.matrixWorldInverse)
     shock.origin=blast;shock.hot=previous.who===1
     shock.mixed=previous.type==='clash'||previous.type==='shield'
-    shock.t=previous.t;shock.distance=blast.length()
+    shock.t=previous.t+(previous.type==='clash'?.095:0);shock.distance=blast.length()
     shock.side=blast.x>0?-1:1
     shock.force=previous.force*(previous.type==='clash'?1.36:1)
    }
    const body=rider.advance(t,previous?shock:null,hazard,fly,bank)
    render72(state,actors,cam,soft)
    base.copy(cam.quaternion)
-   cam.translateX(body.x);cam.translateY(body.y);cam.translateZ(body.z)
+   const mixBody=1-.92*close
+   cam.translateX(body.x*mixBody);cam.translateY(body.y*mixBody);cam.translateZ(body.z*mixBody)
    cam.position.y=Math.max(-.56,cam.position.y)
    if(fly>.1){
     for(const a of actors){
@@ -207,9 +197,9 @@ export function arena65(source,cam,water,port){
    // Keep the fight within sight as the rider climbs past the original flight plane.
    cam.lookAt(look)
    base.slerp(cam.quaternion,clamp(.42+.22*Math.abs(body.y)+.14*fly,.42,.93))
-   attitude.setFromEuler(angle67.set(body.pitch*.39,body.yaw*.53,body.roll*.84,'YXZ'))
+   attitude.setFromEuler(angle67.set(body.pitch*.39*mixBody,body.yaw*.53*mixBody,body.roll*.84*mixBody,'YXZ'))
    cam.quaternion.copy(base).multiply(attitude)
-   cam.fov+=Math.min(8,body.speed*.69);cam.updateProjectionMatrix()
+   cam.fov+=mixBody*Math.min(8,body.speed*.69);cam.updateProjectionMatrix()
    cam.updateMatrixWorld(true)
   }
   state.contact=rider.debris.state
