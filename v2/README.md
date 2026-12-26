@@ -1,4 +1,4 @@
-# Frostbreak II · 망토 천 시뮬레이션 56
+# Frostbreak II · 소매와 옷자락 57
 
 [브라우저에서 실행](https://ddoogg12.github.io/frostbreak/v2/)
 
@@ -411,5 +411,26 @@ blender -b --python-exit-code 1 -P cloth56.py -- iceRide56
 blender -b --python-exit-code 1 -P cloth56.py -- redRide56
 node pack56.cjs
 node test56.mjs
+node build.cjs
+```
+
+## V57 소매와 옷자락
+
+80초 어트랙션에서 팔을 굽히면 소매가 접히고, 주먹이 충돌하면 어깨에 걸친 코트의 빈 소매와 재킷 밑단이 바람에 움직인다. 공중 반격전의 64초와 빙쇄 반격전의 72~73초에 볼 수 있다. 마그마로 변한 오른쪽 전완과 주먹에는 천 변형을 적용하지 않는다. 개별 기술 미리보기는 기존 애니메이션을 사용한다.
+
+- `frost57.json`과 `fire57.json`은 30Hz로 수집한 가슴 움직임, 팔꿈치 각도, 손목 위치다.
+- `weave57.py`는 이 값으로 블렌더에서 천 계산용 메시와 팔 충돌체를 움직인다. 주먹 충돌 시점에 맞춰 바람을 가하며 초당 20개 자세를 계산한다. 출력 .blend에는 천과 충돌체가 있는 계산용 장면이 저장된다.
+- `pack57.py`는 팔의 전체 이동을 제거하고 소매 단면 변화와 빈 소매·밑단 변위를 압축한다. `folds57.js`는 재생 시점을 기준으로 보간해 원래 메시와 소매 장식에 적용한다.
+
+게임을 빌드할 때는 저장된 `folds57.json`을 사용한다. 재계산하려면 Blender 4.5와 NumPy가 설치된 환경에서 v2/tension 폴더로 이동해 실행한다.
+
+```sh
+for actor in fire frost; do
+  for part in arms hems; do
+    blender -b --python-exit-code 1 -P weave57.py -- "$actor" "$part"
+  done
+done
+python3 pack57.py
+node test57.mjs
 node build.cjs
 ```
