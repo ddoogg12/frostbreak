@@ -105,6 +105,9 @@ export function finaleCamera(t,cam,soft){
  aim47.lerp(path47.set(-2.74,6.48,58.14),approach62*.73)
  eye.lerp(path47.set(3.67,2.18,62.9+2.4*narrow),rush62*(soft?.54:.91))
  aim47.lerp(path47.set(.77,2.44,58.15),rush62)
+ const counter63=S(t,7.38,7.59)-S(t,7.67,8.045)
+ eye.lerp(path47.set(1.44,3.37,61.95+narrow*2.6),counter63*(soft?.47:.88))
+ aim47.lerp(path47.set(.05,3.43,58.25),counter63)
  cam.lookAt(aim47)
  cam.rotateZ(ease*(.22*bank*chase+.21*skim*chase+.19*Math.sin(t*5)*focus-.175*duck+.11*p.air-.28*skim+.072*kick-.09*zoom))
  cam.fov=Math.min(105,55-10*close-6*cheek55+7*rise54+12*surge*chase+11*focus+10*duck+13*pull+14*p.air-12*zoom+17*narrow)
@@ -139,6 +142,25 @@ export function finaleFX({trace,meteor,cuff,obj,put,chip,ring,spear,cloud,glow,e
     obj.rotation.set(a,0,-.91)
     const w=.044*(1-u)*power
     put(chip,w*2.2,w,w,j%3?0xff3910:0xffaf26)
+   }
+  }
+  const ai=reply?.ai
+  if(ai?.strike>0){
+   eruption.scale.multiplyScalar(1-.77*ai.strike)
+   eruption.position.z+=.25*ai.strike
+  }
+  if(ai?.contact>=0&&ai.contact<.29){
+   const life=ai.contact/.29
+   glow.position.copy(ai.point);glow.color.setHex(0x73eaff);glow.intensity=(soft?1:3.8)*(1-life)**2
+   for(let j=0;j<54;j++){
+    const a=j*2.4,r=(.14+1.82*life)*(.58+.41*Math.sin(13*j))
+    obj.position.copy(ai.point)
+    obj.position.x+=r*Math.cos(a)-.48*life
+    obj.position.y+=r*Math.sin(a)+life*(.57-life)
+    obj.position.z+=r*Math.sin(9*j)
+    obj.rotation.set(3*life,a,a)
+    const w=.035*(1-life)
+    put(chip,w*2.65,w,w,j%4?0x90eaff:0xff5a1c)
    }
   }
   if(p.lock>0)eruption.position.x-=.35*p.lock*(1-p.end)

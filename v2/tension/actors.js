@@ -1,3 +1,4 @@
+import {duel63} from './duel63.js'
 import {response62} from './response62.js'
 import {attention61} from "./attention61.js"
 import {fabric58} from "./fabric58.js"
@@ -442,13 +443,16 @@ const focusOpponent=attention61(model,red,details)
 scene.userData.cloth56=await cloth56(model,red)
 scene.userData.folds57=await folds57(model,red)
 const response=response62(model,red,arm,fireArm)
+const decision=duel63(model,red,fighters[0].b,arm)
+response.state.ai=decision.state
+scene.userData.duel63=decision.state
 const illuminate=fabric58(model,red)
 const linked=counter53(model,red),transfer=impact54(model,red)
 let last=false
 return (seconds,solo,soft,battle=false,at=0,seeking=false)=>{
  illuminate(-1)
  details.apply(solo===4?contactTime(at):battle?at:seconds,solo===4||battle)
- response.reset();transfer.reset();linked.reset()
+ decision.reset();response.reset();transfer.reset();linked.reset()
  wall(battle&&solo===2?at:-1);compress(-1)
  red.scale.setScalar(1)
  hitHot(-1);hitCold(-1)
@@ -559,10 +563,12 @@ return (seconds,solo,soft,battle=false,at=0,seeking=false)=>{
     linked.apply(at)
     const phase62=response.clock(at,seeking)
     transfer.apply(phase62,response.weight(at));response.apply(at,phase62)
+    decision.apply(at,response.state,seeking)
     if(age>=0&&age<.18)compress(54.22+age,true)
     shells[0].visible=true
     const axis=new V(-1,1.16*p.hook+.56*p.frost,0).normalize()
-    clad(shells[0],wp(lead),wp(b.ForearmL),axis,1-.22*p.pursuit+.58*p.hook+.36*p.lock-.35*(smooth(-.17,-.02,age)-smooth(.09,.24,age)))
+    axis.lerp(decision.state.axis,decision.state.strike).normalize()
+    clad(shells[0],wp(lead),wp(b.ForearmL),axis,1+.84*decision.state.strike-.22*p.pursuit+.58*p.hook+.36*p.lock-.35*(smooth(-.17,-.02,age)-smooth(.09,.24,age)))
     erupt(p.fire,true)
     light.intensity=0
    }else if(final){

@@ -1,3 +1,4 @@
+import {choose63} from './duel63.js'
 import {Vector3,MathUtils} from 'three'
 const S=MathUtils.smoothstep
 // Closest approach in the defender's moving frame, including between-frame crossings.
@@ -76,7 +77,8 @@ export function response62(ice,red,arm,fire){
    const k=dt>0&&dt<=.32?MathUtils.clamp(-previous.dot(sweep)/Math.max(1e-9,sweep.lengthSq()),0,1):1
    closest.lerpVectors(previous,b,k)
    const hit=t-dt*(1-k)
-   if(closest.length()<.49&&hit>=65.13&&hit<65.37)launch=hit
+   const answer=choose63(0,head.getWorldPosition(d).distanceTo(p),0,closest.length()<.49,5,true)
+   if(answer==='counter'&&hit>=65.13&&hit<65.37)launch=hit
   }
   previous.copy(b)
   const cross=S(t,63.69,64.04)-S(t,64.31,64.61)
@@ -85,11 +87,13 @@ export function response62(ice,red,arm,fire){
   const air=S(t,52.4,52.7)-S(t,56.6,56.92)
   // Commit to the sidestep through the closest pass, even as the fist slows.
   evade=drive>0?Math.max(risk,evade):0
-  const avoid=risk*cross+evade*drive
+  const move=choose63(risk,a.length(),0,false,2,true)
+  const defense=choose63(incoming,b.length(),0,false,2,true)
+  const avoid=risk*cross*(move==='evade'?1:.4)+evade*drive
   ice.position.y-=.145*avoid
   ice.position.z-=avoid*(.21+.56*drive)
   ice.position.x+=.57*drive*avoid-.17*returnHit
-  red.position.z+=.29*incoming*guard
+  red.position.z+=(defense==='evade'?.29:.08)*incoming*guard
   red.position.x-=.095*incoming*guard
   // Counter towards the exposed jaw, then yield to the authored hit pose.
   if(returnHit>0)ice.position.addScaledVector(d.copy(b).normalize(),-.12*returnHit)

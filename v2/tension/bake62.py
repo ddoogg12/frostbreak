@@ -45,4 +45,4 @@ def sight(t,hot):
  if t<=65.35 or t>=67.1:return eyes(t,hot)
  return (.31 if hot else -.39,-.52 if hot else .51,W(t,65.52,65.88,66.65,67.09))
 
-bake('62',recovery,path,sight,units=8000)
+if __name__=='__main__':bake('62',recovery,path,sight,units=8000)
