@@ -71,7 +71,7 @@ function draw(t){
   }
   skyActive=t>=24
   clock.value=5.6+t*.1+Math.max(0,t-7.04)*.22
-  if(skyActive)act(0,4,soft,true,t)
+  if(skyActive)act(0,4,soft,true,t,audio.paused)
   else if(t>=19.6)act(3+Math.min(4.08,t-19.6),false,soft)
   else if(t<13.25)act(Math.min(14.96,10+Math.max(0,t-5)),true,soft,true,t)
   else if(!held||t>=16)act(Math.min(4.96,Math.max(0,t-16)),2,soft,true,elapsed)

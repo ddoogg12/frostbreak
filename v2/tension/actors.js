@@ -1,3 +1,4 @@
+import {response62} from './response62.js'
 import {attention61} from "./attention61.js"
 import {fabric58} from "./fabric58.js"
 import {folds57} from './folds57.js'
@@ -440,13 +441,14 @@ const details=detail55(model,red)
 const focusOpponent=attention61(model,red,details)
 scene.userData.cloth56=await cloth56(model,red)
 scene.userData.folds57=await folds57(model,red)
+const response=response62(model,red,arm,fireArm)
 const illuminate=fabric58(model,red)
 const linked=counter53(model,red),transfer=impact54(model,red)
 let last=false
-return (seconds,solo,soft,battle=false,at=0)=>{
+return (seconds,solo,soft,battle=false,at=0,seeking=false)=>{
  illuminate(-1)
  details.apply(solo===4?contactTime(at):battle?at:seconds,solo===4||battle)
- transfer.reset();linked.reset()
+ response.reset();transfer.reset();linked.reset()
  wall(battle&&solo===2?at:-1);compress(-1)
  red.scale.setScalar(1)
  hitHot(-1);hitCold(-1)
@@ -554,7 +556,9 @@ return (seconds,solo,soft,battle=false,at=0)=>{
     const exert=p.lock*p.lock*(1-p.end)
     if(exert)red.position.addScaledVector(new V(.14+p.thrust,1.54+p.height,58.28).sub(wp(hotPalm)),exert)
     hitHot(-1,-1,u);hitCold(-1,-1,u)
-    linked.apply(at);transfer.apply(at)
+    linked.apply(at)
+    const phase62=response.clock(at,seeking)
+    transfer.apply(phase62,response.weight(at));response.apply(at,phase62)
     if(age>=0&&age<.18)compress(54.22+age,true)
     shells[0].visible=true
     const axis=new V(-1,1.16*p.hook+.56*p.frost,0).normalize()
@@ -579,7 +583,9 @@ return (seconds,solo,soft,battle=false,at=0)=>{
      reactHot(at-54.22);reactCold(at-55.38)
 
     }
-    linked.apply(at);transfer.apply(at)
+    linked.apply(at)
+    const phase62=response.clock(at,seeking)
+    transfer.apply(phase62,response.weight(at));response.apply(at,phase62)
     compress(at)
     {
      shells[0].position.set(0,0,0)
@@ -678,7 +684,7 @@ return (seconds,solo,soft,battle=false,at=0)=>{
    if(second){if(!final)erupt(hot%5,true);castBatch(0)}
    else{erupt(at<29?guard(at).clip-5:guard(at).clip-15,true);castBatch(0)}
   }
-  sky(at,soft,coldOrigin,hotOrigin);return
+  sky(at,soft,coldOrigin,hotOrigin,response.state);return
  }
  sky(-1,soft)
  iceFloor.position.y=-.075

@@ -174,7 +174,7 @@ export function skyBattle(scene,cam,model,fx,steam,press){
  batches.push(cuff)
  const plates47=ice47(root)
  const encore=finaleFX({trace,meteor,cuff,obj,put,chip,ring,spear,cloud,glow,eruption,arcs,radiance})
- return (now,soft,cold,hot)=>{
+ return (now,soft,cold,hot,reply)=>{
   const t=now-10-Math.min(3,Math.max(0,now-46.35))
   if(now<24){
    if(root.visible){root.visible=false}
@@ -281,7 +281,7 @@ export function skyBattle(scene,cam,model,fx,steam,press){
    }
   }
   plates47(now-59)
-  if(now>=59)encore(now-59,hot,cold,soft)
+  if(now>=59)encore(now-59,hot,cold,soft,reply)
   for(const m of batches){
    m.visible=m.count>0
    if(m.visible){

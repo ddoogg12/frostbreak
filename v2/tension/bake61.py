@@ -71,4 +71,4 @@ def eyes(t,hot):
  guard=sum(window(t,h-.41,h-.27,h-.14,h-.035) for h in (53.03,54.22,55.38,57.03,60.37,60.93,61.49,71.18,72.04))
  return side*(.52+.34*watch+.19*guard),(-.16-.59*watch-.16*chin if hot else -.12+.33*watch+.7*chin),max(target,.72*guard)
 
-bake('61',pose,travel,eyes)
+if __name__=='__main__':bake('61',pose,travel,eyes)

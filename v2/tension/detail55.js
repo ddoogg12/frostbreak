@@ -1,5 +1,5 @@
 import {BufferAttribute,MathUtils,ShaderChunk,Vector4,Vector3,Vector2} from 'three'
-import focus61 from './impact61.json' with {type:'json'}
+import focus61 from './impact62.json' with {type:'json'}
 import data from './detail55.json' with {type:'json'}
 function bytes(s){
  const raw=atob(s),out=new Uint8Array(raw.length)

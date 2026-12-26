@@ -68,7 +68,7 @@ def motion(t,hot):
   turn(14,-.51*openArm)
   turn(2,-.057*slip,.1*slip);turn(4,.054*slip,-.072*slip)
  return d
-def bake(version,motion,shift=None,eyes=None):
+def bake(version,motion,shift=None,eyes=None,units=24000):
  rag=json.load(open('rag54.json'))
  out={};convert=Q(X,pi/2)
  for hot,name in enumerate(['Kuzan','Akainu']):
@@ -122,7 +122,7 @@ def bake(version,motion,shift=None,eyes=None):
    if eyes:targets.append([round(arm[n],5) for n in ('FocusX','FocusY','Attention')])
    if shift:
     delta=convert.inverted()@(arm.location-origin)
-    travel.extend(struct.pack('<3h',*(round(x*24000) for x in delta)))
+    travel.extend(struct.pack('<3h',*(round(x*units) for x in delta)))
    for i,b in enumerate(bones):
     if i==0:continue
     basis=offsets[i]
@@ -136,7 +136,7 @@ def bake(version,motion,shift=None,eyes=None):
    active=[i for i,v in enumerate(targets) if v[2]>0]
    start=max(0,min(active)-1)
    out[name]['focus']=dict(start=start,keys=targets[start:max(active)+2])
-  if shift:out[name]['travel']=base64.b64encode(travel).decode()
+  if shift:out[name]["units"]=units;out[name]["travel"]=base64.b64encode(travel).decode()
   sc.frame_set(859);bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(name+version+'.blend'),compress=True)
  json.dump(out,open('impact'+version+'.json','w'),separators=(',',':'))
 if __name__=='__main__':bake('54',motion)

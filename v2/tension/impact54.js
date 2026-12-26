@@ -1,5 +1,5 @@
 import {MathUtils,Quaternion,Vector3} from 'three'
-import data from './impact61.json' with {type:'json'}
+import data from './impact62.json' with {type:'json'}
 const S=MathUtils.smoothstep
 // Ease through impact without moving the audio cue or changing the next attack.
 export function contactTime(t){
@@ -33,14 +33,14 @@ function layer(actor,clip){
   for(let j=0;j<joints.length;j++)joints[j].quaternion.copy(saved[j])
   active=false
  }
- function apply(t){
+ function apply(t,weight){
   if(t<51||t>73)return
   prepare()
   const f=(t-51)*60,k=Math.floor(f),a=lookup[k],b=lookup[k+1]
   shift.fromArray(travel,k*3).lerp(next.fromArray(travel,Math.min(1320,k+1)*3),f-k)
   if(shift.lengthSq()>0){
    baseline.copy(actor.position)
-   actor.position.addScaledVector(shift,1/24000)
+   actor.position.addScaledVector(shift,weight/(clip.units||24000))
    translated=true
   }
   if(a<0&&b<0)return
@@ -49,7 +49,9 @@ function layer(actor,clip){
    saved[j].copy(dst)
    if(a<0)q.identity();else q.fromArray(frames,72*a+4*j).normalize()
    if(b<0)r.identity();else r.fromArray(frames,72*b+4*j).normalize()
-   dst.multiply(q.slerp(r,f-k)).normalize()
+   q.slerp(r,f-k)
+   if(weight<1)q.slerp(r.identity(),1-weight)
+   dst.multiply(q).normalize()
   }
   active=true
  }
@@ -63,8 +65,9 @@ export function impact54(ice,hot){
  return {
   prepare(){a.prepare();b.prepare()},
   reset(){if(moved)ice.position.copy(saved);moved=false;a.reset();b.reset()},
-  apply(t){
-   a.apply(t);b.apply(t)
+  apply(t,weight=1){
+   if(weight<=0)return
+   a.apply(t,weight);b.apply(t,weight)
    const u=t-65.23
    if(u<=-.31||u>=.235)return
    saved.copy(ice.position);moved=true

@@ -99,6 +99,12 @@ export function finaleCamera(t,cam,soft){
  eye.z+=(.81*evade-2.22*inside)*(1-.42*narrow)
  aim47.x+=.24*evade-.34*inside
  aim47.y+=.24*evade-.05*inside
+ const rush62=S(t,6.94,7.38)-S(t,7.44,8.04)
+ const approach62=S(t,6.69,7.04)-S(t,7.15,7.48)
+ eye.lerp(path47.set(-1.05,6.54,62.3+2*narrow),approach62*.71)
+ aim47.lerp(path47.set(-2.74,6.48,58.14),approach62*.73)
+ eye.lerp(path47.set(3.67,2.18,62.9+2.4*narrow),rush62*(soft?.54:.91))
+ aim47.lerp(path47.set(.77,2.44,58.15),rush62)
  cam.lookAt(aim47)
  cam.rotateZ(ease*(.22*bank*chase+.21*skim*chase+.19*Math.sin(t*5)*focus-.175*duck+.11*p.air-.28*skim+.072*kick-.09*zoom))
  cam.fov=Math.min(105,55-10*close-6*cheek55+7*rise54+12*surge*chase+11*focus+10*duck+13*pull+14*p.air-12*zoom+17*narrow)
@@ -107,7 +113,7 @@ export function finaleCamera(t,cam,soft){
 export function finaleFX({trace,meteor,cuff,obj,put,chip,ring,spear,cloud,glow,eruption,arcs,radiance}){
  const steps=steps46({obj,meteor,cuff,trace,chip,put})
  const q=new Vector3(),d=new Vector3(),origin=new Vector3()
- return (t,hot,cold,soft)=>{
+ return (t,hot,cold,soft,reply)=>{
   const p=pose45(t)
   steps(t,hot,cold)
   const crush=S(t,12.18,12.38)-S(t,12.99,13.22)
@@ -117,6 +123,24 @@ export function finaleFX({trace,meteor,cuff,obj,put,chip,ring,spear,cloud,glow,e
   eruption.scale.set(size*(1-.36*crush),size,size)
   eruption.rotation.set(-1.35+.57*p.lean,0,p.lean*.52-.64*p.plunge)
   eruption.position.copy(hot)
+  if(reply?.power>0){
+   const {power,drive,target}=reply
+   const swell=power*(.34+.60*drive+.036*Math.sin(t*34))
+   eruption.scale.set(size+1.24*swell,size+swell,size+swell)
+   d.subVectors(target,hot).normalize()
+   eruption.rotateOnWorldAxis(Z,drive*Math.atan2(d.y,d.x))
+   eruption.position.addScaledVector(d,.23*swell)
+   glow.position.copy(hot);glow.color.setHex(0xff480c);glow.intensity=(soft?1.4:4.1)*power
+   for(let j=0;j<46;j++){
+    const u=(j*.618+t*2.6)%1,a=j*2.4,r=(.28+.61*u)*swell
+    obj.position.copy(hot).addScaledVector(d,-u*1.33*drive)
+    obj.position.y+=r*Math.cos(a)-.43*u*u
+    obj.position.z+=r*Math.sin(a)
+    obj.rotation.set(a,0,-.91)
+    const w=.044*(1-u)*power
+    put(chip,w*2.2,w,w,j%3?0xff3910:0xffaf26)
+   }
+  }
   if(p.lock>0)eruption.position.x-=.35*p.lock*(1-p.end)
   for(let i=0;i<3;i++){
    const dt=t-parries[i],form=S(dt,-1,-.59)
