@@ -77,9 +77,15 @@ export function finaleCamera(t,cam,soft){
  aim47.x-=.94*close
  aim47.y+=.43*close+.88*rise54
  if(!soft)eye.z+=.105*Math.sin(impulse*39)*Math.exp(-impulse*10)
+ // Move around the outside of the ice gauntlet, staying on the same side of the action.
+ const cheek55=(S(t,5.72,6.18)-S(t,6.33,6.68))*(soft?.27:1)*(1-.8*narrow)
+ eye.x+=.55*cheek55
+ eye.z-=.42*cheek55
+ aim47.x-=.21*cheek55
+ aim47.y+=.041*cheek55
  cam.lookAt(aim47)
  cam.rotateZ(ease*(.22*bank*chase+.21*skim*chase+.19*Math.sin(t*5)*focus-.37*duck+.11*p.air-.28*skim+.072*kick-.09*zoom))
- cam.fov=Math.min(105,55-10*close+7*rise54+12*surge*chase+11*focus+24*duck+13*pull+14*p.air-12*zoom+17*narrow)
+ cam.fov=Math.min(105,55-10*close-6*cheek55+7*rise54+12*surge*chase+11*focus+24*duck+13*pull+14*p.air-12*zoom+17*narrow)
  cam.updateProjectionMatrix()
 }
 export function finaleFX({trace,meteor,cuff,obj,put,chip,ring,spear,cloud,glow,eruption,arcs,radiance}){

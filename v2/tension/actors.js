@@ -1,3 +1,4 @@
+import {detail55} from './detail55.js'
 import {impact54,contactTime} from './impact54.js'
 import {counter53} from './counter53.js'
 import {castLayer} from './cast52.js'
@@ -431,9 +432,11 @@ function pullFist51(t){
 }
 let reaching=false
 let struck=false
+const details=detail55(model,red)
 const linked=counter53(model,red),transfer=impact54(model,red)
 let last=false
 return (seconds,solo,soft,battle=false,at=0)=>{
+ details.apply(solo===4?contactTime(at):battle?at:seconds,solo===4||battle)
  transfer.reset();linked.reset()
  wall(battle&&solo===2?at:-1);compress(-1)
  red.scale.setScalar(1)
@@ -546,7 +549,7 @@ return (seconds,solo,soft,battle=false,at=0)=>{
     if(age>=0&&age<.18)compress(54.22+age,true)
     shells[0].visible=true
     const axis=new V(-1,1.16*p.hook+.56*p.frost,0).normalize()
-    clad(shells[0],wp(lead),wp(b.ForearmL),axis,1-.22*p.pursuit+.58*p.hook+.36*p.lock)
+    clad(shells[0],wp(lead),wp(b.ForearmL),axis,1-.22*p.pursuit+.58*p.hook+.36*p.lock-.35*(smooth(-.17,-.02,age)-smooth(.09,.24,age)))
     erupt(p.fire,true)
     light.intensity=0
    }else if(final){

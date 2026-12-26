@@ -1,4 +1,4 @@
-# Frostbreak II · 공중전과 빙쇄 반격전 54
+# Frostbreak II · 피격 표정과 망토 관성 55
 
 [브라우저에서 실행](https://ddoogg12.github.io/frostbreak/v2/)
 
@@ -379,5 +379,19 @@ V52, V53 베이크 후 tension 폴더에서 실행한다.
 ```sh
 blender -b --python-exit-code 1 -P bake54.py
 node test54.mjs
+node build.cjs
+```
+
+## V55 표정·시선과 망토 관성
+
+두 대장의 격돌에서 빙쇄 반격전을 선택하면 약 71.18초에 회피, 72.23초에 턱을 올려치는 동작이 이어진다. V54의 뼈 동작에 Blender 셰이프 키를 더해 눈꺼풀과 볼, 턱의 압축과 복원을 표현한다. 쿠잔의 눈동자는 얼굴 텍스처 좌표를 조절하고 아카이누는 눈동자 정점을 움직인다. 기존 입 모양 애니메이션은 유지한다.
+
+`tension/targets55.json`에는 V54 전투 중 초당 30회 측정한 두 모델의 시선 목표와 가슴 위치가 담겨 있다. `bake55.py`는 두 모델의 .blend 작업본에 표정과 망토의 셰이프 키를 만들고 초당 60개 표본으로 제어값을 기록한다. 망토는 가속도와 타격 시점에 반응하는 세 구간의 감쇠 스프링을 사용한다. `detail55.js`는 마지막 22초에 이 값을 보간하고 앞선 시전 구간은 기술 타이밍에 맞춰 같은 변형을 사용한다. 게임에 추가로 필요한 데이터는 `detail55.json`에 들어 있다.
+
+V54 작업본을 만든 뒤 tension 폴더에서 다음을 실행한다.
+
+```sh
+blender -b --python-exit-code 1 -P bake55.py
+node test55.mjs
 node build.cjs
 ```

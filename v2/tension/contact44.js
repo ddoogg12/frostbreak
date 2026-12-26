@@ -34,7 +34,7 @@ export function dent44(red){
  return (t,rising=false)=>{
   upper.value=rising?1:0
   const age=t-54.22-clips.red.contact
-  strength.value=S(age,0,.033)-S(age,.038,.117)
+  strength.value=(rising?.28:.46)*(S(age,0,.033)-S(age,.038,.117))
   if(strength.value>0){
    anchor.getWorldPosition(center.value)
    center.value.add(rising?p.set(.097,-.018,-.019):p.set(.101,.007,-.035))
