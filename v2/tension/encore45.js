@@ -1,3 +1,4 @@
+import {windows} from './tactics64.js'
 import {contacts} from './contact59.js'
 import {salvo,height46,steps46,fallTimes} from './switch46.js'
 // Seconds after landing. The same beat sheet drives poses, camera and contact effects.
@@ -108,17 +109,81 @@ export function finaleCamera(t,cam,soft){
  const counter63=S(t,7.38,7.59)-S(t,7.67,8.045)
  eye.lerp(path47.set(1.44,3.37,61.95+narrow*2.6),counter63*(soft?.47:.88))
  aim47.lerp(path47.set(.05,3.43,58.25),counter63)
+ const chase64=S(t,7.6,7.85)-S(t,7.95,8.3)
+ eye.lerp(path47.set(2.78,2.47,62.16+2*narrow),chase64*.72)
+ aim47.lerp(path47.set(.1,2.53,58.13),chase64*.78)
+ const exchange64=S(t,.08,.81)-S(t,2.6,3.42)
+ eye.lerp(path47.set(-1.15*Math.cos(t*2),1.39+.29*Math.sin(4*t),62.94+5.45*narrow),exchange64)
+ aim47.lerp(path47.set(.04,1.4,58.1),exchange64)
  cam.lookAt(aim47)
  cam.rotateZ(ease*(.22*bank*chase+.21*skim*chase+.19*Math.sin(t*5)*focus-.175*duck+.11*p.air-.28*skim+.072*kick-.09*zoom))
  cam.fov=Math.min(105,55-10*close-6*cheek55+7*rise54+12*surge*chase+11*focus+10*duck+13*pull+14*p.air-12*zoom+17*narrow)
  cam.updateProjectionMatrix()
 }
-export function finaleFX({trace,meteor,cuff,obj,put,chip,ring,spear,cloud,glow,eruption,arcs,radiance}){
+export function finaleFX({hound,phoenix,trace,meteor,cuff,obj,put,chip,ring,spear,cloud,glow,eruption,arcs,radiance}){
+ const X=new Vector3(1,0,0),source=new Vector3(),dest=new Vector3(),axis=new Vector3()
+ function dog(from,to,flight,size,bite){
+  hound.visible=true
+  axis.subVectors(to,from).normalize()
+  hound.position.lerpVectors(from,to,flight).addScaledVector(axis,.29*size)
+  hound.scale.setScalar(size)
+  hound.quaternion.setFromUnitVectors(X,axis)
+  hound.children[1].rotation.z=-.13-.82*bite
+  const len=hound.position.distanceTo(from)
+  if(len>.1){
+   obj.position.copy(hound.position);obj.quaternion.setFromUnitVectors(Z,axis)
+   put(trace,.43*size,.43*size,len,0xff4214)
+  }
+ }
  const steps=steps46({obj,meteor,cuff,trace,chip,put})
  const q=new Vector3(),d=new Vector3(),origin=new Vector3()
  return (t,hot,cold,soft,reply)=>{
+  const fight=reply?.fight
+  for(let i=0;i<windows.length;i++){
+   const dt=(t+59-windows[i])*(i<2?1.42:1),move=fight?.plan.picks[i]
+   if(!move||dt<-.55||dt>=.19)continue
+   if(dt>=0){
+    if(i<2){
+     const life=dt/.19
+     dest.copy(move.red?cold:hot)
+     if(!move.guard)dest.z+=move.red?.65:-.65
+     for(let k=0;k<26;k++){
+      const theta=k*2.4,r=(.18+.84*life)*(.7+.25*Math.sin(k*9))
+      obj.position.copy(dest)
+      obj.position.x+=r*Math.cos(theta)
+      obj.position.y+=r*Math.sin(theta)-.22*life*life
+      obj.position.z+=r*Math.cos(11*k)
+      obj.rotation.set(life*6,theta,theta)
+      const w=.034*(1-life)
+      put(chip,w*2.6,w,w,move.red?0xff531c:0x78efff)
+     }
+    }
+    continue
+   }
+   const flight=S(dt,-.38,0),scale=S(dt,-.55,-.35)*(1-S(dt,-.054,0))
+   source.copy(move.red?hot:cold);dest.copy(move.red?cold:hot)
+   if(!move.guard)dest.z+=move.red?.65:-.65
+   axis.subVectors(dest,source).normalize()
+   obj.position.lerpVectors(source,dest,flight)
+   if(move.skill==='hound')dog(source,dest,flight,.55*scale,S(dt,-.39,-.08))
+   if(move.skill==='bird'){
+    phoenix.visible=true;phoenix.position.copy(obj.position)
+    phoenix.quaternion.setFromUnitVectors(Z,axis);phoenix.scale.setScalar(.47*scale)
+    for(let n=1;n<3;n++)phoenix.children[n].rotation.z=(n===1?-1:1)*(.25+.67*Math.sin(flight*5))
+   }
+   if(move.skill==='spear'){
+    obj.quaternion.setFromUnitVectors(Z,axis)
+    put(spear,scale,scale,.77*scale)
+   }
+   if(move.skill==='meteor'){
+    obj.position.y+=1.12*Math.sin(flight*P)
+    obj.quaternion.setFromUnitVectors(X,axis)
+    put(meteor,.48*scale,.48*scale,.48*scale,0x000000)
+   }
+  }
+  if(t<0)return
   const p=pose45(t)
-  steps(t,hot,cold)
+  steps(t,hot,cold,reply?.fight?.blocked?S(reply.fight.age,.37,.54):1)
   const crush=S(t,12.18,12.38)-S(t,12.99,13.22)
   const burn=S(t,4.04,4.56)-S(t,5.37,5.96)
   const size=.13+.34*p.block+.10*p.bind+(.92-.55*(S(t,4.65,5.08)-S(t,5.78,6.04)))*burn+.47*p.firePulse+1.47*p.plunge+.64*p.lock-.61*p.end
@@ -145,16 +210,28 @@ export function finaleFX({trace,meteor,cuff,obj,put,chip,ring,spear,cloud,glow,e
    }
   }
   const ai=reply?.ai
+  if(fight?.blocked){
+   const age=fight.age
+   const build=S(age,.018,.205)-S(age,.41,.625)
+   const rush=S(age,.136,.403)
+   const bite=S(age,.06,.29)-S(age,.35,.45)
+   if(build>0){
+    dest.copy(fight.target)
+    dog(hot,dest,.76*rush,build*(.34+.47*rush),bite)
+    glow.position.copy(hound.position);glow.color.setHex(0xff4b17);glow.intensity=build*(soft?1:4)
+    eruption.scale.multiplyScalar(1-.84*build)
+   }
+  }
   if(ai?.strike>0){
    eruption.scale.multiplyScalar(1-.77*ai.strike)
    eruption.position.z+=.25*ai.strike
   }
   if(ai?.contact>=0&&ai.contact<.29){
    const life=ai.contact/.29
-   glow.position.copy(ai.point);glow.color.setHex(0x73eaff);glow.intensity=(soft?1:3.8)*(1-life)**2
+   glow.position.copy(fight?.blocked&&fight.age<.085?fight.point:ai.point);glow.color.setHex(0x73eaff);glow.intensity=(soft?1:3.8)*(1-life)**2
    for(let j=0;j<54;j++){
     const a=j*2.4,r=(.14+1.82*life)*(.58+.41*Math.sin(13*j))
-    obj.position.copy(ai.point)
+    obj.position.copy(fight?.blocked&&fight.age<.085?fight.point:ai.point)
     obj.position.x+=r*Math.cos(a)-.48*life
     obj.position.y+=r*Math.sin(a)+life*(.57-life)
     obj.position.z+=r*Math.sin(9*j)
@@ -164,29 +241,6 @@ export function finaleFX({trace,meteor,cuff,obj,put,chip,ring,spear,cloud,glow,e
    }
   }
   if(p.lock>0)eruption.position.x-=.35*p.lock*(1-p.end)
-  for(let i=0;i<3;i++){
-   const dt=t-parries[i],form=S(dt,-1,-.59)
-   if(dt< -1)continue
-   origin.set(2.72,2.28+.51*i,57.18+i*.78)
-   if(dt<0){
-    q.copy(cold).lerp(origin,form)
-    d.subVectors(hot,q).normalize()
-    obj.position.copy(q).lerp(hot,S(dt,-.59,0)).addScaledVector(d,-.92*form)
-    obj.quaternion.setFromUnitVectors(Z,d);put(spear,form,form,.86*form)
-   }else if(t<5.36){
-    // Shattered tips retain their initial angular distribution as they form a cuff.
-    const back=S(t,2.56,3.59),blast=Math.max(0,t-4.56)
-    for(let j=0;j<42;j++){
-     const a=j*2.4+2.1*i+(3.2+3*back)*Math.min(t,3.78)
-     const r=(.26+.13*Math.sin(j*4)**2)+(1-back)*(1-Math.exp(-6*dt))*(.85+.57*Math.cos(j)**2)+blast*(3+5*Math.sin(j)**2)
-     obj.position.set(hot.x+(1-back)*Math.sin(j*17)*r-.14*back+blast*Math.cos(j*13)*6,
-      hot.y+r*Math.sin(a)-blast*blast*5,hot.z+r*Math.cos(a))
-     obj.rotation.set(a,.7*i,j+blast*6)
-     const w=(.025+.087*back+.023*Math.sin(j)**2)*(1-S(blast,.23,.78))
-     put(cuff,w,w*(1.7+.6*Math.sin(j)),w*.68,j%3?0x8eefff:0xffffff)
-    }
-   }
-  }
   if(t>12.55&&t<13.04){
    const intensity=S(t,12.55,12.89)
    arcs(t-12.18,.5+p.thrust,.52,soft,.14+.094*intensity,1.54+p.height,58.28)
@@ -198,7 +252,9 @@ export function finaleFX({trace,meteor,cuff,obj,put,chip,ring,spear,cloud,glow,e
    const u=t-b
    if(u<0||u>.69)continue
    const end=b>=12,contact=b===6.23?cold:hot
-   q.copy(contact)
+   const move=b<3?fight?.plan.picks[2+parries.indexOf(b)]:null
+   q.copy(move?.red?cold:contact)
+   if(move&&!move.guard)q.z+=move.red?.65:-.65
    if(end)q.copy(contacts[b===12.18?5:6].origin)
    if(b===5.18){
     // A missed cross sheds embers along its path, without a contact flash.

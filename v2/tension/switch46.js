@@ -30,7 +30,7 @@ export function foot47(v,i,side,t){
 }
 export function steps46({obj,meteor,cuff,trace,chip,put}){
  const normal=new Vector3(),x=new Vector3(1,0,0),z=new Vector3(0,0,1),from=new Vector3(),to=new Vector3(),dir=new Vector3(),tint=new Color()
- return (t,hot,cold)=>{
+ return (t,hot,cold,visibility=1)=>{
   if(t<7.49||t>11.77)return
   for(let i=0;i<3;i++){
    const dt=t-fallTimes[i]
@@ -45,7 +45,7 @@ export function steps46({obj,meteor,cuff,trace,chip,put}){
    obj.position.y+=1.29*Math.sin(Math.PI*u)
    obj.position.z+=(i===1?2.55:-2.48)*Math.sin(Math.PI*u)
    obj.quaternion.setFromUnitVectors(x,dir)
-   const w=(.89-.35*S(dt,-.41,-.21))*form*(1-S(shatter,0,.15))
+   const w=visibility*(.89-.35*S(dt,-.41,-.21))*form*(1-S(shatter,0,.15))
    put(meteor,w,w,w,tint.setRGB(freeze,0,0))
    if(dt<0){
     obj.quaternion.setFromUnitVectors(z,dir)

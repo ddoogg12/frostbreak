@@ -173,8 +173,12 @@ export function skyBattle(scene,cam,model,fx,steam,press){
  const cuff=batch(new T.IcosahedronGeometry(1,0),plumage,126)
  batches.push(cuff)
  const plates47=ice47(root)
- const encore=finaleFX({trace,meteor,cuff,obj,put,chip,ring,spear,cloud,glow,eruption,arcs,radiance})
+ const hound=fx.h.clone(),phoenix=bird.clone()
+ hound.traverse(o=>{if(o.isInstancedMesh)o.visible=false})
+ root.add(hound,phoenix)
+ const encore=finaleFX({hound,phoenix,trace,meteor,cuff,obj,put,chip,ring,spear,cloud,glow,eruption,arcs,radiance})
  return (now,soft,cold,hot,reply)=>{
+  hound.visible=phoenix.visible=false
   const t=now-10-Math.min(3,Math.max(0,now-46.35))
   if(now<24){
    if(root.visible){root.visible=false}
@@ -281,7 +285,7 @@ export function skyBattle(scene,cam,model,fx,steam,press){
    }
   }
   plates47(now-59)
-  if(now>=59)encore(now-59,hot,cold,soft,reply)
+  if(now>=59||(now>54.43&&now<56.18))encore(now-59,hot,cold,soft,reply)
   for(const m of batches){
    m.visible=m.count>0
    if(m.visible){

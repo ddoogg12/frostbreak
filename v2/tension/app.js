@@ -108,6 +108,7 @@ function tick(){if(audio.paused)return;draw(audio.currentTime);raf=requestAnimat
 function stop(){audio.pause();cancelAnimationFrame(raf);btn.textContent='재생';wake()}
 async function run(){cancelAnimationFrame(raf);try{await audio.play();btn.textContent='정지';wake();tick()}catch{stop()}}
 function enter(tech=false){
+ if(tech===3)scene.userData.begin64()
  if(tech===2)rider.unlock()
  seek.max=tech===3?80:tech===2?19:15;solo=tech;audio=tech===3?$('#score'):tech===2?$('#rumble'):tech?$('#voice'):ride
  audio.muted=$('#sound').textContent==='소리 끔'

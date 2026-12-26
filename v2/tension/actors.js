@@ -1,3 +1,4 @@
+import {tactics64} from './tactics64.js'
 import {duel63} from './duel63.js'
 import {response62} from './response62.js'
 import {attention61} from "./attention61.js"
@@ -444,6 +445,9 @@ scene.userData.cloth56=await cloth56(model,red)
 scene.userData.folds57=await folds57(model,red)
 const response=response62(model,red,arm,fireArm)
 const decision=duel63(model,red,fighters[0].b,arm)
+const choices=tactics64(model,red,fighters[0].b,fireArm,arm)
+scene.userData.begin64=choices.begin
+scene.userData.fight64=response.state.fight=choices.state
 response.state.ai=decision.state
 scene.userData.duel63=decision.state
 const illuminate=fabric58(model,red)
@@ -452,7 +456,7 @@ let last=false
 return (seconds,solo,soft,battle=false,at=0,seeking=false)=>{
  illuminate(-1)
  details.apply(solo===4?contactTime(at):battle?at:seconds,solo===4||battle)
- decision.reset();response.reset();transfer.reset();linked.reset()
+ choices.reset();decision.reset();response.reset();transfer.reset();linked.reset()
  wall(battle&&solo===2?at:-1);compress(-1)
  red.scale.setScalar(1)
  hitHot(-1);hitCold(-1)
@@ -564,6 +568,7 @@ return (seconds,solo,soft,battle=false,at=0,seeking=false)=>{
     const phase62=response.clock(at,seeking)
     transfer.apply(phase62,response.weight(at));response.apply(at,phase62)
     decision.apply(at,response.state,seeking)
+    choices.step(at,decision.state,seeking)
     if(age>=0&&age<.18)compress(54.22+age,true)
     shells[0].visible=true
     const axis=new V(-1,1.16*p.hook+.56*p.frost,0).normalize()
@@ -592,6 +597,7 @@ return (seconds,solo,soft,battle=false,at=0,seeking=false)=>{
     linked.apply(at)
     const phase62=response.clock(at,seeking)
     transfer.apply(phase62,response.weight(at));response.apply(at,phase62)
+    choices.step(at,decision.state,seeking)
     compress(at)
     {
      shells[0].position.set(0,0,0)

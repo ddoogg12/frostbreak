@@ -9,7 +9,7 @@ export function choose63(threat,range,commit,opening,reach,ready){
  if(threat>.24||range<1.65)return 'guard'
  return 'track'
 }
-function layer(root,clip){
+export function layer(root,clip){
  const joints=clip.names.map(n=>root.getObjectByName(n))
  const pose=joints.map(()=>new Quaternion()),base=new Vector3()
  const q=new Quaternion(),r=new Quaternion(),delta=new Vector3(),next=new Vector3()
@@ -24,7 +24,7 @@ function layer(root,clip){
   },
   apply(u,w){
    active=true;base.copy(root.position)
-   const f=MathUtils.clamp(u*60,0,28),k=Math.min(27,Math.floor(f)),i=k*75
+   const end=data.length/75-1,f=MathUtils.clamp(u*60,0,end),k=Math.min(end-1,Math.floor(f)),i=k*75
    delta.fromArray(data,i).lerp(next.fromArray(data,i+75),f-k)
    root.position.addScaledVector(delta,w/10000)
    for(let j=0;j<joints.length;j++){
