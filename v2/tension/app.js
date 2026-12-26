@@ -54,6 +54,7 @@ function resize(){
 const freeze=front(scene,port,water)
 let stampTick=-1,skyActive=false,late=false,held=false
 function draw(t){
+ scene.userData.cloth56?.(solo===3?t:-1)
  if(solo!==3)impact(-1)
  seconds=t;oldIce.visible=solo!==3
  if(solo===3){

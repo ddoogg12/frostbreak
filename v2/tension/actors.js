@@ -1,3 +1,4 @@
+import {cloth56} from './cape56.js'
 import {detail55} from './detail55.js'
 import {impact54,contactTime} from './impact54.js'
 import {counter53} from './counter53.js'
@@ -433,6 +434,7 @@ function pullFist51(t){
 let reaching=false
 let struck=false
 const details=detail55(model,red)
+scene.userData.cloth56=await cloth56(model,red)
 const linked=counter53(model,red),transfer=impact54(model,red)
 let last=false
 return (seconds,solo,soft,battle=false,at=0)=>{

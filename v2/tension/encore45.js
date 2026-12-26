@@ -83,6 +83,13 @@ export function finaleCamera(t,cam,soft){
  eye.z-=.42*cheek55
  aim47.x-=.21*cheek55
  aim47.y+=.041*cheek55
+ // Follow the lifted shoulder until the hem clears the hip, then widen for the counter.
+ const capeFollow=(S(t,6.32,6.68)-S(t,6.99,7.67))*(soft?.26:1)
+ if(capeFollow){
+  const rise=S(t,6.27,6.99),drift=S(t,6.31,7.17)
+  eye.lerp(path47.set(-.62-3.44*drift,1.38+4.55*rise,61.15+1.3*narrow),capeFollow)
+  aim47.lerp(path47.set(-1.24-2.46*drift,1.74+4.52*rise,57.86),capeFollow)
+ }
  cam.lookAt(aim47)
  cam.rotateZ(ease*(.22*bank*chase+.21*skim*chase+.19*Math.sin(t*5)*focus-.37*duck+.11*p.air-.28*skim+.072*kick-.09*zoom))
  cam.fov=Math.min(105,55-10*close-6*cheek55+7*rise54+12*surge*chase+11*focus+24*duck+13*pull+14*p.air-12*zoom+17*narrow)

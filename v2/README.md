@@ -1,4 +1,4 @@
-# Frostbreak II · 피격 표정과 망토 관성 55
+# Frostbreak II · 망토 천 시뮬레이션 56
 
 [브라우저에서 실행](https://ddoogg12.github.io/frostbreak/v2/)
 
@@ -393,5 +393,23 @@ V54 작업본을 만든 뒤 tension 폴더에서 다음을 실행한다.
 ```sh
 blender -b --python-exit-code 1 -P bake55.py
 node test55.mjs
+node build.cjs
+```
+
+## V56 망토 천 시뮬레이션
+
+80초 어트랙션 전체에서 두 캐릭터의 등 뒤 망토가 Blender Cloth 계산 결과를 사용한다. 빙쇄 반격전에서 72.23초의 올려치기 직후 망토가 몸 쪽으로 밀렸다가 뒤로 펴진다. 어깨 장식과 소매, 개별 기술 미리보기에는 기존 애니메이션이 유지된다.
+
+- `tension/iceRide56.json`과 `redRide56.json`에는 원래 망토에서 추린 19×13 격자와 30Hz로 측정한 몸통·팔다리 위치가 들어 있다.
+- `cloth56.py`는 가슴 기준으로 큰 이동을 완화하고 올려치기 구간에 추가 가속을 준다. 어깨 고정, 자체 충돌, 가슴·골반·양팔·양 허벅지의 충돌용 타원체를 사용한다. 출력 .blend는 계산용 장면이다.
+- `pack56.cjs`는 각 2,401프레임을 1mm 단위로 양자화하고 프레임 간 차이를 압축한다. `cape56.js`는 재생 시간으로 좌표를 보간하고 원래 메시의 표면과 법선을 갱신한다. 브라우저에서 물리 계산을 다시 실행할 필요가 없다.
+
+재계산은 tension 폴더에서 아래 순서로 실행한다. 게임 빌드만 필요하면 저장된 `cape56.json`으로 마지막 명령만 실행하면 된다.
+
+```sh
+blender -b --python-exit-code 1 -P cloth56.py -- iceRide56
+blender -b --python-exit-code 1 -P cloth56.py -- redRide56
+node pack56.cjs
+node test56.mjs
 node build.cjs
 ```
