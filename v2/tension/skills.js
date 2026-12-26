@@ -1,5 +1,5 @@
 import * as T from 'three'
-export async function technique(scene,camera,model,mixer){
+export async function technique(scene,camera,model,mixer,cast){
  let skill=0,t=0,area=5,angle=0
  const fx=[]
  model.traverse(o=>{if(o.name.startsWith("FX_")||o.name.startsWith("FrostSkin"))fx.push(o)})
@@ -194,8 +194,8 @@ function director(){
  focus.set(-.1-.18*u,1.62-.13*u,.22+.38*u)
  if(bird)focus.lerp(bird.position,v)
  const build=smooth(59,72,f)-smooth(74,84,f)
- focus.z+=.23*build;focus.y-=.046*build
- let dist=(3.36-.25*u+13.35*s+3.2*(v-s)-.24*build)*wide
+ focus.z+=.23*build;focus.y-=.046*build+.1*u*(1-v)
+ let dist=(3.56+.48*u+13.35*s+3.2*(v-s)-.24*build)*wide
  let a=.26+.61*u-.68*s+.32*(smooth(71,81,f)-smooth(81,94,f))
  eye.set(dist*Math.sin(a),.22+1.75*s,dist*Math.cos(a))
  const pass=smooth(102,120,f)
@@ -246,6 +246,7 @@ function mist(f){
  if(at<0){vapor.visible=shards.visible=false;gasFlow(0);for(const a of fx)a.visible=false;return}
  camera.fov=28;camera.updateProjectionMatrix()
  const atOffset=Math.min(14.99999,skill*5+t+1/30);if(atOffset>=mixer.time)mixer.update(atOffset-mixer.time);else mixer.setTime(atOffset);
+ cast.clip(at)
  for(let o of fx){
   o.visible=o.name.startsWith('FrostSkin')?o.morphTargetInfluences.some(v=>v>.02):o.scale.x>.001
   if(o===bird&&area===2)o.visible=false

@@ -122,8 +122,8 @@ export function inferno(layer,red,cam,film,boil,cast,thaw,steamIce,crust){
   shatter(id===0,dt,battle)
   if(id===0){
    const baseSize=.26+.53*s(.57,1.61)+2.87*(battle?.175*s(1.61,1.78)+.825*s(1.986,2.19):s(1.59,2.03))-3.46*s(2.26,3.34)
-   const swell=s(1.15,1.78)*(1-s(2.18,2.84))
-   const size=baseSize*(1+(battle?1.75:1.55)*swell)
+   const swell=s(1.49,1.96)*(1-s(2.18,2.84))
+   const size=baseSize*(1+(battle?1.75:1.55)*swell)*(.65+.35*s(1.41,1.72))
    wrist.getWorldQuaternion(fist.quaternion);fist.rotateX(1.45)
    armDir.copy(X).applyQuaternion(fist.quaternion)
    const drive=s(1.54,2.01)-s(2.42,3.24),crush=s(1.995,2.095)-s(2.095,2.33)
@@ -146,7 +146,7 @@ export function inferno(layer,red,cam,film,boil,cast,thaw,steamIce,crust){
    const attack=s(.69,1.93),escape=s(2.27,4.65)
    aim.set(-1.22+attack*1.72+escape*7,1.65+.48*attack+1.81*escape,.1)
    eye.set(-.21+1.54*attack+escape*4.3,1.77+.33*attack+escape*5.75,1.52+2.58*attack-.24*escape)
-   const wide=s(1.54,2.27)*(1-s(2.59,3.85))
+   const wide=s(1.42,2.18)*(1-s(2.59,3.85))
    eye.z+=10.4*wide;eye.y+=1.64*wide;aim.x+=.97*wide
    aim.y+=.63*wide+2.95*escape;eye.x+=2.36*escape
    roll=-.15*attack+.32*escape;fov+=11*attack
@@ -170,7 +170,7 @@ export function inferno(layer,red,cam,film,boil,cast,thaw,steamIce,crust){
    h.visible=h.visible&&t<3.68;if(h.visible){drip(t);molten(t)}
    fov+=35*chase+6*approach;roll=.12*Math.sin(t*4)*u*(1-.84*approach)
   }else{
-   const up=s(1.22,2.07),dive=s(2.07,3.31)
+   const up=s(1.45,2.07),dive=s(2.07,3.31)
    hit.set(18.98,2.89,11.4)
    for(let i=0;i<16;i++){
     const [a,b,c,d]=seeds[i],rise=i<5
@@ -227,8 +227,17 @@ export function inferno(layer,red,cam,film,boil,cast,thaw,steamIce,crust){
   if(id===0){
    const coil=s(.38,.93)*(1-s(1.16,1.83))
    skull.getWorldPosition(local);local.y+=.055;aim.lerp(local,coil*.92)
-   local.add(new V(1.88,.32,-.47));eye.lerp(local,coil)
+   local.add(new V(1.92,.32,1.47));eye.lerp(local,coil)
+   const stage=s(.82,1.28)*(1-s(1.49,1.92))
+   skull.getWorldPosition(local)
+   aim.lerp(local,stage*.75)
+   eye.lerp(local.add(new V(1.36,.44,3.84)),stage)
    fov+=coil*8
+  }
+  if(id===2){
+   const launch=s(.49,.97)*(1-s(1.32,1.73))
+   eye.lerp(local.set(1.68,1.09,3.52),launch)
+   aim.lerp(local.set(-1.01,1.38,.1),launch)
   }
   if(t<1.1){
    const close=1-s(.32,1.1)

@@ -1,3 +1,4 @@
+import {castLayer} from './cast51.js'
 import {aerial50} from './aerial50.js'
 import {foot47,fallTimes} from './switch46.js'
 import {pose45} from './encore45.js'
@@ -380,7 +381,8 @@ const castBatch=(()=>{
  submit()
  }
 })()
-const preview=await technique(scene,camera,model,mixer)
+const frost51=castLayer(model,false,stance),fire51=castLayer(red,true,stance)
+const preview=await technique(scene,camera,model,mixer,frost51)
 preview(-1)
 const tracking=new T.PerspectiveCamera()
 const sky=skyBattle(scene,camera,model,volcano.fx,steam,press)
@@ -415,6 +417,16 @@ const reactHot=reaction(red,'red'),reactCold=reaction(model,'cold')
 const skull=red.getObjectByName('Skull'),lead=fighters[0].b.HandL
 const fireArm={UpperArmR:red.getObjectByName('ArmR'),ForearmR:red.getObjectByName('ElbowR'),HandR:hotPalm}
 const armReset=Object.values(fireArm).map(b=>[b,new Q()])
+function pullFist51(t){
+ const weight=smooth(.43,1.19,t)-smooth(1.31,1.715,t)
+ if(!weight)return
+ const start=wp(fireArm.UpperArmR),orientation=hotPalm.getWorldQuaternion(new Q())
+ const dest=start.add(new V(-.16,-.235,.36))
+ for(const [b,q] of armReset)q.copy(b.quaternion)
+ arm(fireArm,'R',dest,new V(-1,-.61,.09),X)
+ for(const [b,q] of armReset)b.quaternion.slerp(q,1-weight)
+ hotPalm.quaternion.copy(hotPalm.parent.getWorldQuaternion(new Q()).invert().multiply(orientation))
+}
 let reaching=false
 let struck=false
 let last=false
@@ -435,6 +447,7 @@ return (seconds,solo,soft,battle=false,at=0)=>{
   for(const [bone,q] of resetAfterHit)bone.quaternion.copy(q)
   struck=false
  }
+ frost51.reset();fire51.reset()
  if(solo!==last){
   light.color.setHex(0xd9faff);light.distance=4
   red.position.set(0,0,0);red.rotation.z=0;resetPose();model.position.set(0,0,0);model.rotation.set(0,0,0)
@@ -464,6 +477,7 @@ return (seconds,solo,soft,battle=false,at=0)=>{
     redMixer.setTime(5+p.fire)
     red.rotation.z=p.lean
     red.position.set(p.rx,p.ry,p.rz)
+    if(u>7.1&&u<9.78)fire51.pose('meteor',1.31*(u-7.1)/.84,.62)
     if(u>7.1&&u<12.18){
      const fly=smooth(7.1,7.66,u)-smooth(11.65,12.18,u)
      for(const [bone,q] of dodgeJoints)q.copy(bone.quaternion)
@@ -561,9 +575,12 @@ return (seconds,solo,soft,battle=false,at=0)=>{
     model.rotation.z=-.24*lean;red.rotation.z=.21*lean
     mixer.setTime(cold*(1-recover)+.34*recover)
     redMixer.setTime(hot*(1-recover)+5.28*recover)
+    frost51.pose('bird',at-36.15)
+    const eruptTime=at<39.63?(at-37.81)*.69:1.2558+.5142*(at-39.63)/3.53
     if(at>39.63&&at<50.94){
      const {load,drive:push,x,y,z}=punch44(at)
      redMixer.setTime(hot+(6.18+.64*push-hot)*load)
+     fire51.pose('eruption',eruptTime)
      red.scale.setScalar(1+3.62*load)
      red.rotation.z+=load*(.23-.38*push)
      for(const [b,q] of armReset)q.copy(b.quaternion)
@@ -572,12 +589,14 @@ return (seconds,solo,soft,battle=false,at=0)=>{
      const dest=start.add(new V(.35+.43*push,.26-.3*push,.4-.34*push).multiplyScalar(red.scale.x))
      arm(fireArm,'R',hand.lerp(dest,load),new V(-.12,-.95,.4),X)
      red.position.addScaledVector(new V(x,y,z).sub(wp(hotPalm)),load)
-    }
+    }else if(at<=39.63)fire51.pose('eruption',eruptTime)
    }else{
     const block=guard(at)
     red.position.set(block.x,block.y,block.z)
     red.rotation.z=-.29*block.slip
     redMixer.setTime(block.clip)
+    if(at>=29.04)fire51.pose('meteor',(at-29.04)*1.53)
+    else if(at>26.31)fire51.pose('eruption',(at-(at<27.52?26.31:27.74))*2.6,.58)
     if(block.slip>0){
      const s=block.slip
      dodging=true
@@ -588,6 +607,8 @@ return (seconds,solo,soft,battle=false,at=0)=>{
      chest[0].rotateX(.37*s);head[0].rotateX(-.24*s)
     }
     mixer.setTime(at<29.5?cold:9.41-2.48*smooth(29.6,30.33,at)+1.83*smooth(33.22,34.2,at))
+    if(at<29.5)frost51.pose('spear',cold-5)
+    else frost51.pose('ice',(at-29.5)*1.8,.66)
     const cast=smooth(29.77,30.53,at)-smooth(33.19,34.13,at)
     if(cast>0){
      for(const [bone,q] of resetAfterHit)q.copy(bone.quaternion)
@@ -638,6 +659,7 @@ return (seconds,solo,soft,battle=false,at=0)=>{
    model.position.set(1.22+.16*rise,0,.42+.16*rise)
    model.rotation.set(0,-1.31-.14*rise,0,'XYZ')
    preview(14.96)
+   if(at>22.4)frost51.pose("spear",(at-22.4)*1.03,.73)
    const b=fighters[0].b
    for(const [bone,q] of resetAfterHit)q.copy(bone.quaternion)
    struck=true
@@ -663,6 +685,8 @@ return (seconds,solo,soft,battle=false,at=0)=>{
    }
   }
   redMixer.setTime(Math.min(19.999,5+seconds))
+  fire51.clip(seconds)
+  if(seconds<2)pullFist51(seconds)
   erupt(1.64,true);volcano(seconds,soft,battle);castBatch(seconds,4);return
  }
  volcano(-1)
