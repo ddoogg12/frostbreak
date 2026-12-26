@@ -1,0 +1,46 @@
+import rest76 from './fingers76.json' with {type:'json'}
+import {Quaternion,Vector3,MathUtils} from 'three'
+import data from './actions76.json' with {type:'json'}
+export function action76(actor,bones,hot){
+ const {names,clips}=data[hot?'Akainu':'Kuzan']
+ const nodes=names.map(n=>bones[n]),channels={},stride=3+4*nodes.length
+ const fingers=hot?[]:rest76.map(([local])=>new Quaternion().fromArray(local))
+ for(const [id,[keys,raw]] of Object.entries(clips)){
+  const bytes=atob(raw),u=new Uint8Array(bytes.length)
+  for(let i=0;i<u.length;i++)u[i]=bytes.charCodeAt(i)
+  const samples=new Int16Array(u.buffer)
+  // Transform the Blender hand-space offsets into each digit's own local axes once.
+  if(!hot){
+   const q=new Quaternion()
+   for(let j=0;j<rest76.length;j++){
+    const basis=new Quaternion().fromArray(rest76[j][1]),inv=basis.clone().invert()
+    for(let offset=3+4*(18+j);offset<samples.length;offset+=stride){
+     q.fromArray(samples,offset).normalize().premultiply(inv).multiply(basis)
+     samples[offset]=Math.round(q.x*32766);samples[offset+1]=Math.round(q.y*32766)
+     samples[offset+2]=Math.round(q.z*32766);samples[offset+3]=Math.round(q.w*32766)
+    }
+   }
+  }
+  channels[id]={keys,samples}
+ }
+ const a=new Quaternion(),b=new Quaternion(),p=new Vector3()
+ return (m,t,pos)=>{
+  for(let i=0;i<fingers.length;i++)nodes[i+18].quaternion.copy(fingers[i])
+  if(!m)return 0
+  const {keys,samples}=channels[m.name]
+  const phase=t<m.launch?0:t<m.at?1:2
+  const left=phase===0?m.start:phase===1?m.launch:m.at
+  const right=phase===0?m.launch:phase===1?m.at:m.end
+  const f=MathUtils.lerp(keys[phase],keys[phase+1],MathUtils.clamp((t-left)/(right-left),0,1))
+  const k=Math.min(Math.floor(f),keys[3]-1),alpha=f-k
+  let o=k*stride
+  for(let j=0;j<3;j++,o++)p.setComponent(j,MathUtils.lerp(samples[o],samples[o+stride],alpha)/16000)
+  pos.add(p)
+  for(let i=0;i<nodes.length;i++,o+=4){
+   a.fromArray(samples,o).normalize().slerp(b.fromArray(samples,o+stride).normalize(),alpha)
+   if(i<18)nodes[i].quaternion.copy(a)
+   else nodes[i].quaternion.multiply(a)
+  }
+  return MathUtils.smoothstep(f,0,keys[1]*.51)*(1-MathUtils.smoothstep(f,keys[2],keys[3]))
+ }
+}

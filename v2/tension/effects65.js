@@ -74,7 +74,7 @@ export function effects65(scene,rig){
    const gap=src.distanceTo(target)
    point.lerpVectors(src,target,u)
    if(name==='bird'){
-    bird.visible=true;bird.scale.setScalar(life*(.19+.47*u))
+    bird.visible=true;bird.scale.setScalar(life*(.052+.138*S(t,launch-.21,launch+.04)+.47*u))
     bird.position.copy(point);bird.position.y+=.61*Math.sin(Math.PI*u)
     bird.quaternion.setFromUnitVectors(Z,d)
     for(let j=1;j<=2;j++)bird.children[j].rotation.z=(j===1?-1:1)*(.38+.67*Math.sin(12*t))
@@ -106,7 +106,7 @@ export function effects65(scene,rig){
     }
    }else if(i){
     fist.visible=true;fist.position.copy(src);fist.quaternion.setFromUnitVectors(X,d)
-    const w=life*(name==='eruption'?.84:.32)
+    const w=life*(name==='eruption'?.44+.44*S(t,launch-.08,at-.03):.32)
     fist.scale.set(w+u*life*Math.max(0,gap-.46)*.69,w,w)
     hotArm.a.copy(src);hotArm.b.copy(src).addScaledVector(d,Math.min(gap,fist.scale.x*1.38))
     hotArm.radius=.65*w

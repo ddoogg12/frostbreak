@@ -7,13 +7,12 @@ import {combo66} from './combo66.js'
 import {camera74,shots74,shotAt74} from './director74.js'
 import * as T from 'three'
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js'
-import {bind} from './counter53.js'
 import data from './motion53.json' with {type:'json'}
-import {castLayer} from './cast52.js'
+import {action76} from './action76.js'
 import {battle65,skills65,clamp,smooth} from './combat65.js'
 import {effects65} from './effects65.js'
 const V=T.Vector3, S=T.MathUtils.smoothstep, mix=T.MathUtils.lerp
-const cast={bird:2.14,spear:1.56,ice:2.04,hound:1.85,meteor:1.31,eruption:1.77}
+
 function fighter(root,i){
  const actor=clone(root),bones={},mouth73=[]
  actor.visible=true;actor.scale.setScalar(1)
@@ -22,10 +21,21 @@ function fighter(root,i){
   if(o.isBone)bones[o.name]=o
   if(o.name.startsWith('FX_')||o.name.startsWith('FrostSkin'))o.visible=false
  })
- const keyed=bind(actor,i?data.Akainu:data.Kuzan),skills=castLayer(actor,!!i)
+ const guard=i?data.Akainu:data.Kuzan,perform=action76(actor,bones,i)
+ // Guard translations are fixed. Avoid decoding and resampling the full V53 fight per frame.
+ const frame=164*20*14,skip=frame%3
+ const ascii=atob(guard.stream.slice((frame-skip)/3*4,((frame-skip)/3+94)*4))
+ const raw=new Int16Array(Uint8Array.from(ascii.slice(skip,skip+280),c=>c.charCodeAt(0)).buffer)
+ const rest=guard.names.map((name,j)=>{
+  const bone=bones[name],o=(j+1)*7
+  bone.position.fromArray(raw,o).multiplyScalar(1/8000)
+  return {bone,q:new T.Quaternion().fromArray(raw,o+3).normalize()}
+ })
+ bones.Root.quaternion.copy(rest[0].q)
+ function stand(){for(const {bone,q} of rest)bone.quaternion.copy(q)}
  const hand=i?bones.WristR:bones.HandL,head=i?bones.Skull:bones.Head,hips=i?bones.Pelvis:bones.Hips
  const arm=i?{UpperArmR:bones.ArmR,ForearmR:bones.ElbowR,HandR:hand}:bones
- return {faceMesh:actor.getObjectByName(i?'Face':'sculpted'),mouth73,combo:combo66(bones,i),saved:[new T.Quaternion(),new T.Quaternion(),new T.Quaternion()],actor,bones,head,hips,hand,arm,skills,keyed,face:new V(),wrist:new V(),pos:new V(),aim:new V(),toe:new V(),sign:i?1:-1}
+ return {faceMesh:actor.getObjectByName(i?'Face':'sculpted'),mouth73,combo:combo66(bones,i),saved:[new T.Quaternion(),new T.Quaternion(),new T.Quaternion()],actor,bones,head,hips,hand,arm,perform,stand,face:new V(),wrist:new V(),pos:new V(),aim:new V(),toe:new V(),sign:i?1:-1}
 }
 export function arena65(source,cam,water,port){
  const scene=new T.Scene(),rig=source.userData.rigs65
@@ -74,26 +84,19 @@ export function arena65(source,cam,water,port){
    const hit=age<.85?s.hit.force*(S(age,0,.15)-S(age,.16,.85)):0
    const lean=d?.type==='evade'?hold:0
    const melee=m&&skills65[name][4]<3.6
-   const rush=melee?Math.max(0,gap-1.44)*strike*(agents[1-i].move?.at===m.at?.5:1):0
+   const rush=melee?Math.max(0,gap-(name==="eruption"?2.23:1.44))*strike*(agents[1-i].move?.at===m.at?.5:1):0
    const drift=.35*Math.sin(t*2.6+s.phase)
-   a.pos.set(lateral-sign*(gap*.5+.23*wind+.97*hit-rush),height+drift+.28*hit-.38*lean+(name==='meteor'?1.26*wind:name==='upper'?.48*strike:-.18*wind),58)
+   a.pos.set(lateral-sign*(gap*.5+.97*hit-rush),height+drift+.28*hit-.38*lean+(name==='meteor'?1.26*wind:name==='upper'?.48*strike:0),58)
    a.pos.z=58+1.26*Math.sin(.81*t)+sign*.19+lean*(d?.side||1)*1.72
-   a.skills.reset();a.keyed.reset()
-   // Sample the actor's own Blender action independently of the opponent.
-   let frame=56.46+.047*Math.sin(3*t+s.phase)
-   if(name==='kick')frame=mix(53.87,54.22,beat*.27+travel*.73)
-   else if(m)frame=56.46+.18*beat+.39*travel
-   a.keyed.apply(frame,1,(name==='kick'?S(beat,0,.53):1)*(1-relax))
-   if(cast[name])a.skills.sample(({bird:0,spear:5,ice:10,hound:5,meteor:10,eruption:0})[name]+cast[name]*(.26+.74*beat)+.38*travel,.59*(beat-strike*.18)*(1-relax))
+   if(!m)a.stand()
+   a.drive=a.perform(m,t,a.pos)
    a.combo(state,t)
-   motion71(a,s,t,i,wind,strike,lean,age)
+   motion71(a,s,t,i,0,0,lean,age)
    const root=a.actor
-   root.rotation.set(.05*Math.sin(t*3+s.phase),i?0:-Math.PI/2,sign*(.17*wind-.24*strike+.36*hit-.38*lean),'ZXY')
+   root.rotation.set(.05*Math.sin(t*3+s.phase),i?0:-Math.PI/2,sign*(.36*hit-.38*lean),'ZXY')
    root.position.copy(a.pos)
    a.hips.getWorldPosition(offset)
    root.position.add(a.pos).sub(offset);root.position.y+=.98
-   const chest=i?a.bones.Torso:a.bones.Chest
-   chest.rotateY(.22*wind-.16*strike)
    a.head.rotateZ(sign*(.24*hit-.12*wind))
    a.head.getWorldPosition(a.face)
    a.strike=strike;a.travel=travel;a.wind=wind;a.hold=hold;a.hit=hit
@@ -103,7 +106,7 @@ export function arena65(source,cam,water,port){
    a.aim.copy(other.face);a.aim.y-=.25
    a.hand.getWorldPosition(a.wrist)
    const w=clamp((a.wind*.46+a.strike)*(name==='kick'?.1:1)+a.hold*.7)
-   if(i||w>.002){
+   if((i&&a.drive<.999)||a.hold>.002){
     const upper=i?a.bones.ArmR:a.bones.UpperArmL
     upper.getWorldPosition(offset)
     axis.subVectors(a.aim,offset).normalize()
@@ -118,8 +121,12 @@ export function arena65(source,cam,water,port){
      goal.lerp(focus,1-w)
     }else goal.lerp(a.wrist,1-w)
     rig.arm(a.arm,i?'R':'L',goal,pole.set(0,-1,.34),axis)
-    for(let j=0;j<3;j++)joints[j].quaternion.slerp(a.saved[j],i?.14*(1-w):1-S(w,0,.45))
+    for(let j=0;j<3;j++)joints[j].quaternion.slerp(a.saved[j],i?1-(1-a.drive)*(.86+.14*w):1-S(a.hold,0,.56))
     a.hand.getWorldPosition(a.wrist)
+   }
+   if(name==='bird'){
+    a.bones.Middle3L.getWorldPosition(offset)
+    a.wrist.lerp(offset,a.drive)
    }
    a.bones[i?'BootL':'FootL'].getWorldPosition(a.toe)
   }

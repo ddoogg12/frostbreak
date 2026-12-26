@@ -70,7 +70,8 @@ export function acting73(a,s,other,t,detail,form,red){
  const exert=sat(load*.73+.5*fire+.29*a.hold+.26*hit)
  const blink=Math.max(hit*.91,pulse((t+s.phase)%4.37,2.35,2.41,2.44,2.53)*(1-exert))
  const effort=fire*(red?.87:.68)
- form.pose(t,load+.26*a.hold,fire+.29*a.strike,hit)
+ const compression=m?.name==='eruption'?pulse(t-m.at,-.19,-.025,.03,.19):0
+ form.pose(t,load+.26*a.hold+.25*compression,Math.min(1,fire+.29*a.strike+.64*compression),hit)
  detail.face.set(.09+.53*exert,blink,.56*hit,.49*effort+.2*hit)
  const dy=other.face.y-a.face.y,dz=other.face.z-a.face.z
  detail.gaze.set(MathUtils.clamp(a.sign*(.19+.43*dz),-.8,.8),MathUtils.clamp(dy*.62,-.7,.7))

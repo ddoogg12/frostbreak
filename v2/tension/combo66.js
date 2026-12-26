@@ -21,9 +21,9 @@ export function combo66(bones,hot){
    const e=state.log[i]
    if(t-e.t>3.6)break
    if(e.who!==hot)continue
-   if(e.type==='cast')layer(0,(t-e.at)/1.04,m&&m.start>e.at?.58:.9)
+
    if(e.type==='defense')layer(e.name==='evade'?1:2,(t-e.t)/1.08,.84)
   }
-  if(m)layer(3,(t-m.start)/(m.launch-m.start+.19),m.counter?.74:.88)
+
  }
 }
