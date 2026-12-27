@@ -1,3 +1,4 @@
+import {flight79,dash79,travel79} from './flight79.js'
 import {accents78} from './impact78.js'
 import {tempo75} from './tempo75.js'
 import {acting73} from './form73.js'
@@ -8,8 +9,8 @@ import {camera74,shots74,shotAt74} from './director74.js'
 import * as T from 'three'
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js'
 import data from './motion53.json' with {type:'json'}
-import {action77} from './action77.js'
-import {battle65,zone77,skills65,clamp,smooth} from './combat65.js'
+import {action79} from './action79.js'
+import {battle65,zone77,skills65,clamp} from './combat65.js'
 import {effects65} from './effects65.js'
 const V=T.Vector3, S=T.MathUtils.smoothstep, mix=T.MathUtils.lerp
 
@@ -21,7 +22,7 @@ function fighter(root,i){
   if(o.isBone)bones[o.name]=o
   if(o.name.startsWith('FX_')||o.name.startsWith('FrostSkin'))o.visible=false
  })
- const guard=i?data.Akainu:data.Kuzan,perform=action77(actor,bones,i)
+ const guard=i?data.Akainu:data.Kuzan,perform=action79(actor,bones,i)
  // Guard translations are fixed. Avoid decoding and resampling the full V53 fight per frame.
  const frame=164*20*14,skip=frame%3
  const ascii=atob(guard.stream.slice((frame-skip)/3*4,((frame-skip)/3+94)*4))
@@ -56,6 +57,7 @@ export function arena65(source,cam,water,port){
  const wall=new T.PlaneGeometry(1,1,168,56)
  for(const o of sea.children.slice(2))o.geometry=wall
  scene.add(sea,harbour)
+ const pan79=[0,0]
  const actors=[fighter(rig.model,0),fighter(rig.red,1)]
  for(const a of actors)scene.add(a.actor)
  const fx=effects65(scene,rig)
@@ -64,18 +66,17 @@ export function arena65(source,cam,water,port){
  const attitude=new T.Quaternion(),base=new T.Quaternion(),angle67=new T.Euler()
  const axis=new V(),offset=new V(),goal=new V(),pole=new V(),center=new V(),eye=new V(),focus=new V()
  const look=new V(),oldEye=new V(),direct=camera74()
- let shots=[],tempo,accents
+ let shots=[],tempo,accents,flight
  let sim,last=-10,orbit=0,zoom=0,back=0
  function start(seed){
-  rider.reset();sim=battle65(seed);const events=sim.advance(80).log;shots=shots74(events);tempo=tempo75(shots);accents=accents78(events,shots);sim.advance(0);last=-10;orbit=(seed%997)*.00628
+  rider.reset();sim=battle65(seed);const events=sim.advance(80).log;flight=flight79(events);shots=shots74(events);tempo=tempo75(shots);accents=accents78(events,shots);sim.advance(0);last=-10;orbit=(seed%997)*.00628
  }
  function draw(elapsed,soft){
   const clock=tempo(elapsed),accent=accents(clock.time)
   const t=accent.time,rate=clock.rate*accent.rate,boost=clock.boost
   const state=sim.advance(t),{agents,gap,previous}=state
   state.hush=accent.hush;state.rate=rate;state.boost=soft?0:boost
-  const height=1.4+3.8*smooth(.5+.54*Math.sin(t*.54+orbit))
-  const lateral=Math.sin(t*.65+orbit)*1.29
+  const height=2.62
   for(let i=0;i<2;i++){
    const a=actors[i],s=agents[i],m=s.move,d=s.defense,sign=a.sign
    const name=m?.name,beat=m?S(t,m.start,m.launch):0,travel=m?S(t,m.launch,m.at):0
@@ -86,15 +87,27 @@ export function arena65(source,cam,water,port){
    const lean=d?.type==='evade'?hold:0
    const melee=m&&skills65[name][4]<3.6
    const carry=s.hit?.interrupted,linger=carry&&age<.22?1-S(age,0,.22):0
-   const carried=linger&&skills65[carry.name][4]<3.6?linger*S(s.hit.t,carry.launch,carry.at)*Math.max(0,gap-(carry.name==='eruption'?2.23:1.44)):0
-   const rush=carried+(melee?Math.max(0,gap-(name==="eruption"?2.23:1.44))*strike*(agents[1-i].move?.at===m.at?.5:1):0)
-   const drift=.18*Math.sin(t*2.6+s.phase)
+   const carried=linger&&skills65[carry.name][4]<3.6?linger*travel79(s.hit.t,carry)*Math.max(0,gap-(carry.name==='eruption'?2.23:1.44)):0
+   const rush=carried+(melee?Math.max(0,gap-(name==="eruption"?2.23:1.44))*travel79(t,m)*(agents[1-i].move?.at===m.at?.5:1):0)
+   const path=flight(t,i)
+   const opponent=agents[1-i].move
+   const reading=opponent?S(t,opponent.start,opponent.launch)*(1-S(t,opponent.at,opponent.end)):0
+   const free=m?1-S(t,m.start,m.launch)+S(t,m.at,m.end):1-linger
+   const balance=free*(1-Math.min(1,hit))*(1-lean)
+   const pressure=path.press
+   a.landing=pressure
+   a.support=.56*balance*(.77+.23*reading)
+   a.brace=m?S(t,m.start,m.launch-.045)*(1-S(t,m.launch,m.launch+.08)):0
    const recoil=m?.resolved&&previous?.who===i&&previous.name===name&&previous.force?
      previous.force*(S(t,m.at,m.at+.067)-S(t,m.at+.09,m.at+.29)):0
-   a.pos.set(lateral-sign*(gap*.5+1.24*hit-rush+.15*recoil),height+drift+(s.hit?.zone==="jaw"?.32:.10)*hit-.38*lean+(name==='meteor'?1.26*wind:name==='upper'?.22*strike:linger&&carry.name==='meteor'?1.26*linger*S(s.hit.t,carry.start,carry.launch)*(1-S(s.hit.t,carry.launch,carry.at)):0),58)
-   a.pos.z=58+1.26*Math.sin(.81*t)+sign*.19+lean*(d?.side||1)*1.72
+   a.pos.set(path.x-sign*(gap*.5+1.24*hit-rush+.15*recoil),height+path.y-.063*pressure+(s.hit?.zone==="jaw"?.32:.10)*hit-.38*lean,58)
+   if(name==='upper')a.pos.y-=.19*beat*(1-travel)
+   a.pos.z=58+path.z+sign*.19+lean*(d?.side||1)*1.72
    if(!m)a.stand()
    a.drive=a.perform.play(m,t,a.pos,s.hit)
+   // Blend a shallow version of the baked gather into the guard as a threat approaches.
+   a.perform.balance(balance*(.24+.44*reading+.14*pressure))
+   a.pos.y-=balance*(.025+.062*reading)
    a.combo(state,t)
    // Breath and evasive lean remain additive. Reaction waves are already baked.
    const bones=a.bones
@@ -112,7 +125,7 @@ export function arena65(source,cam,water,port){
     ;(i?b.ShoulderR:b.ClavicleL).rotateY(-sign*.16*recoil)
    }
    const root=a.actor
-   root.rotation.set(.05*Math.sin(t*3+s.phase),i?0:-Math.PI/2,sign*(.12*hit-.38*lean),'ZXY')
+   root.rotation.set(.024*Math.sin(t*3+s.phase),i?0:-Math.PI/2,sign*(.12*hit-.38*lean),'ZXY')
    root.position.copy(a.pos)
    a.hips.getWorldPosition(offset)
    root.position.add(a.pos).sub(offset);root.position.y+=.98
@@ -124,7 +137,7 @@ export function arena65(source,cam,water,port){
   for(let i=0;i<2;i++){
    const m=agents[i].move,b=actors[1-i],def=agents[1-i]
    if(!m||(m.name!=='upper'&&m.name!=='punch'&&m.name!=='cross')||def.move?.at===m.at||def.defense?.type==='evade')continue
-   const weight=S(t,m.launch,m.at-.016)*(1-S(t,m.at,m.at+.132))
+   const weight=dash79(t,m)*(1-S(t,m.at,m.at+.132))
    if(!weight)continue
    const a=actors[i],jaw=zone77(m.name)==='jaw'
    a.hand.getWorldPosition(offset)
@@ -171,9 +184,9 @@ export function arena65(source,cam,water,port){
    const age=s.hit?t-s.hit.t:10
    const catchStep=(s.hit?.force||0)*(S(age,.24,.317)-S(age,.344,.49))
    const step=m&&name!=='kick'?S(t,m.start+.82*(m.launch-m.start),m.launch)-S(t,m.launch,m.launch+.16):0
-   a.press=Math.max(step,catchStep)
+   a.press=Math.max(.65*step,catchStep,a.landing,.87*a.brace,a.support)
    if(a.press>0){
-    const foot=catchStep>step?(i?'BootL':'FootR'):(i?'BootR':'FootL')
+    const foot=Math.max(catchStep,a.landing,a.brace,a.support)>.65*step?(i?'BootL':'FootR'):(i?'BootR':'FootL')
     a.bones[foot].getWorldPosition(a.plant)
    }
   }
@@ -196,6 +209,8 @@ export function arena65(source,cam,water,port){
    const shot=direct(t,pass,actors,cam.aspect,eye,center,fov)
    fly=shot.fly;close=shot.close;bank=shot.bank+side*.105*boost;slip=shot.slip;fov=shot.fov+10*boost
   }
+  // Keep the pushing leg in shot until the attacker clears the takeoff point.
+  let framing=0
   if(!soft&&accent.close>0){
    const beat=accent.beat,who=beat.who,victim=actors[1-who],jaw=beat.name!=='cross'
    focus.copy(victim.face)
@@ -207,12 +222,14 @@ export function arena65(source,cam,water,port){
    offset.z+=side*reach
    offset.x-=actors[who].sign*.44*reach
    offset.y+=.074
-   eye.lerp(offset,accent.close);center.lerp(focus,accent.close)
-   close=accent.close;fov=mix(fov,43,close)
+   const u=S(t,beat.t-.234,beat.t-.014)
+   framing=accent.close*(.08+.92*u)
+   eye.lerp(offset,framing);center.lerp(focus,framing)
+   close=framing;fov=mix(fov,43,close)
   }
   const dt=t-last,reset=dt<0||dt>.35
   if(reset){oldEye.copy(eye);look.copy(center);zoom=fov}
-  const follow=1-Math.exp(-Math.max(0,dt)*(10+fly*18+close*11+accent.close*35))
+  const follow=1-Math.exp(-Math.max(0,dt)*(10+fly*18+close*11+framing*35))
   oldEye.lerp(eye,follow);look.lerp(center,follow);zoom=mix(zoom,fov,follow)
   cam.position.copy(oldEye)
   cam.lookAt(look)
@@ -274,7 +291,8 @@ export function arena65(source,cam,water,port){
    cam.updateMatrixWorld(true)
   }
   state.contact=rider.debris.state
-  state.pan=actors.map(a=>clamp(offset.copy(a.face).project(cam).x,-.82,.82))
+  for(let j=0;j<2;j++)pan79[j]=clamp(offset.copy(actors[j].face).project(cam).x,-.82,.82)
+  state.pan=pan79
   state.wind=clamp(fly*(.42+.58*Math.abs(slip))*Math.min(1,rate)+rider.out.speed*.042+.69*state.boost)
   state.sweep=pass?clamp(side*(pass.who?1:-1)*(t-mix(pass.launch,pass.at,.55))*4,-1,1):0
   last=t

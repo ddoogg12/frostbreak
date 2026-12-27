@@ -1,4 +1,4 @@
-# Frostbreak II · 타격 순간과 피부 압축 78
+# Frostbreak II · 공중 균형과 돌진 79
 
 [브라우저에서 실행](https://ddoogg12.github.io/frostbreak/v2/)
 
@@ -557,3 +557,11 @@ Blender 4.5에서 두 배우의 공중전과 빙쇄 반격전 8개 동작을 60H
 - tension/bake78.py는 V77 Blender 파일에서 턱, 볼, 몸통, 어깨, 망토와 끝자락의 변형을 키프레임으로 만든다. 60Hz 기준 각 부위의 최대 변형은 접촉 후 2, 4, 5, 8, 10, 15프레임이다.
 - impact78.json의 변위와 곡선을 impact78.js에서 GPU 정점 속성과 셰이더 입력으로 변환한다. 실제 근육 조직 시뮬레이션은 사용하지 않는다.
 - tension에서 node test78.mjs로 재생 시간, 국소 감속, 음량 제어, 변형과 원상 복구를 확인한다.
+
+## V79 · 공중 균형과 돌진
+
+[쿠잔 올려치기](https://ddoogg12.github.io/frostbreak/v2/?v=79flight&demo=upper) 또는 [아카이누 반격](https://ddoogg12.github.io/frostbreak/v2/?v=79flight&demo=cross)에서 AI 자율 전투를 누르면 각각 시드 171과 63으로 시작한다. 일반 주소는 무작위 전투다.
+
+- tension/bake79.py는 V73 원본과 V52 골격, V53 기본 자세로 공격 10종과 피격 4종을 베이크한다. 무릎이 펴질 때의 감속과 앞뒤 다리의 비대칭, 골반과 흉곽의 회전을 조정했다. V78 피부와 의상 변형은 웹에서 별도로 합성한다.
+- tension/flight79.js는 AI 이벤트에 맞춰 각 캐릭터의 도약과 착지, 피격 뒤 관성 이동을 60Hz로 미리 계산한다. 공중 경로는 연출용 포물선이며 접지점의 얼음과 마그마는 시각 효과다.
+- tension에서 node test79.mjs로 관절 변화량과 도약 취소, 착지, 시간 탐색을 검증한다.

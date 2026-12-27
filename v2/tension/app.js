@@ -137,7 +137,8 @@ function enter(tech=false){
  if(tech===5){
   freeze(-1);fleet(5.3)
   arena??=arena65(scene,cam,water,port)
-  arena.start(new URLSearchParams(location.search).get('demo')==='upper'?171:crypto.getRandomValues(new Uint32Array(1))[0])
+  const demo=new URLSearchParams(location.search).get('demo')
+  arena.start(demo==='upper'?171:demo==='cross'?63:crypto.getRandomValues(new Uint32Array(1))[0])
   if(window.AudioContext)mix65??=sound65()
  }
  if(tech===3)scene.userData.begin64()
