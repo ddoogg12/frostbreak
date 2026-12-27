@@ -1,3 +1,4 @@
+import {surfaces78} from './impact78.js'
 import {BufferAttribute,Vector2,MathUtils} from 'three'
 import shapes from './form73.json' with {type:'json'}
 const smooth=MathUtils.smoothstep,sat=x=>MathUtils.clamp(x,0,1)
@@ -13,7 +14,7 @@ function expand(str,count){
 }
 export function anatomy73(root,red,detail){
  const groups=[new Vector2(),new Vector2(),new Vector2(),new Vector2()]
- const seen=new Set()
+ const seen=new Set(),skin=surfaces78()
  root.traverse(o=>{
   if(!o.isMesh||!Object.hasOwn(shapes,o.name))return
   const [count,base,load,release]=shapes[o.name],g=o.geometry,p=g.attributes.position
@@ -24,19 +25,26 @@ export function anatomy73(root,red,detail){
   if(!load&&!release)return
   const face=/^(Face|sculpted)$/.test(o.name)
   const id=face?0:/Sleeve|Hand|Lava/.test(o.name)?2:/Coat|Cape/.test(o.name)?3:1
+  const wave=skin.bind(o.name,g)
   const m=o.material
   g.setAttribute('load73',new BufferAttribute(expand(load,count),3,true))
   g.setAttribute('fire73',new BufferAttribute(expand(release,count),3,true))
   if(seen.has(m))return
   seen.add(m)
   const old=m.onBeforeCompile,key=m.customProgramCacheKey()
-  m.customProgramCacheKey=()=>key+'-73-'+id
+  m.customProgramCacheKey=()=>key+'-73-'+id+(wave?'-78':'')
   m.onBeforeCompile=function(shader,r){
    old.call(this,shader,r)
    shader.uniforms.flex73={value:groups[id]}
    shader.vertexShader='uniform vec2 flex73;attribute vec3 load73,fire73;\n'+shader.vertexShader.replace('#include <skinning_vertex>',`
     transformed+=.32767*(load73*flex73.x+fire73*flex73.y);
     #include <skinning_vertex>`)
+   if(wave){
+    shader.uniforms.wave78={value:wave}
+    shader.vertexShader='uniform vec2 wave78;attribute vec4 impact78;\n'+shader.vertexShader.replace('#include <skinning_vertex>',`
+     transformed+=.12*impact78.xyz*mix(wave78.x,wave78.y,impact78.w);
+     #include <skinning_vertex>`)
+   }
    shader.fragmentShader='uniform vec2 flex73;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
     vec3 geom73=cross(dFdx(vViewPosition),dFdy(vViewPosition));
     geom73*=inversesqrt(max(dot(geom73,geom73),1.e-20));
@@ -56,9 +64,10 @@ export function anatomy73(root,red,detail){
   groups[3].set(0,sat(.18+.67*fire+.34*bruise+.12*Math.sin(6*t)))
  }
  function story(t){
+  skin.apply(null,t)
   pose(t,detail.face.x,Math.abs(detail.cape.x)*.8+detail.face.w,detail.face.z)
  }
- return {pose,story}
+ return {pose,story,impact:skin.apply}
 }
 export function acting73(a,s,other,t,detail,form,red){
  const m=s.move,dt=m?t-m.launch:9,age=s.hit?t-s.hit.t:9
@@ -71,6 +80,7 @@ export function acting73(a,s,other,t,detail,form,red){
  const blink=Math.max(hit*.91,pulse((t+s.phase)%4.37,2.35,2.41,2.44,2.53)*(1-exert))
  const effort=fire*(red?.87:.68)
  const compression=m?.name==='eruption'?pulse(t-m.at,-.19,-.025,.03,.19):0
+ form.impact(s.hit,t)
  form.pose(t,load+.26*a.hold+.25*compression,Math.min(1,fire+.29*a.strike+.64*compression),hit)
  detail.face.set(.09+.53*exert,blink,.56*hit,.49*effort+.2*hit)
  const dy=other.face.y-a.face.y,dz=other.face.z-a.face.z

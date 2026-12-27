@@ -1,4 +1,4 @@
-# Frostbreak II · 디딤과 피격 반동 77
+# Frostbreak II · 타격 순간과 피부 압축 78
 
 [브라우저에서 실행](https://ddoogg12.github.io/frostbreak/v2/)
 
@@ -548,3 +548,12 @@ Blender 4.5에서 두 배우의 공중전과 빙쇄 반격전 8개 동작을 60H
 - tension/bake77.py는 V73 제작 원본과 V52 골격, V53 기본 자세에서 Blender 액션을 생성한다.
 - tension/action77.js는 actions77.json의 60Hz 표본을 읽어 재생한다. 프레임마다 별도의 물리 솔버를 실행하지 않는다.
 - tension에서 node test77.mjs로 관절 연속성, 턱과 몸통의 반응 순서, 회피와 방어의 감쇠, 피격 후 반격을 확인한다.
+
+## V78 · 타격 직전의 정적과 피격 변형
+
+[쿠잔 올려치기 재현](https://ddoogg12.github.io/frostbreak/v2/?v=78pulse&demo=upper)에서 자율전을 선택하면 시드 171로 시작한다. 일반 주소에서는 무작위 전투를 유지한다.
+
+- 정타로 판정된 올려치기와 주먹 공격에 짧은 감속과 음량 감쇠를 적용한다. 기존 기술 충돌 카메라와 겹치는 근접 촬영은 생략한다.
+- tension/bake78.py는 V77 Blender 파일에서 턱, 볼, 몸통, 어깨, 망토와 끝자락의 변형을 키프레임으로 만든다. 60Hz 기준 각 부위의 최대 변형은 접촉 후 2, 4, 5, 8, 10, 15프레임이다.
+- impact78.json의 변위와 곡선을 impact78.js에서 GPU 정점 속성과 셰이더 입력으로 변환한다. 실제 근육 조직 시뮬레이션은 사용하지 않는다.
+- tension에서 node test78.mjs로 재생 시간, 국소 감속, 음량 제어, 변형과 원상 복구를 확인한다.

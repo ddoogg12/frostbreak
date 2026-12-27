@@ -81,7 +81,8 @@ export function effects65(scene,rig){
    const u=S(t,launch,at),life=S(t,start,launch)*(1-S(t,at,at+.31))
    const clash=agents[1-i].move?.at===at
    target.copy(b.face)
-   if(!clash&&zone77(name)==='jaw')target.y-=.048
+   if(!clash&&name==='upper'){target.x+=.112;target.y-=.012}
+   else if(!clash&&zone77(name)==='jaw')target.y-=.048
    else if(!clash&&name==='cross')target.lerp(b.pos,.25)
    else target.y-=.28
    if(clash)target.lerp(a.face,.5)
@@ -130,7 +131,7 @@ export function effects65(scene,rig){
     hotArm.radius=.65*w
    }else{
     shell.visible=true
-    rig.clad(shell,src,name==='kick'?a.pos:a.bones.ForearmL.getWorldPosition(point),d,.6+life*.97)
+    rig.clad(shell,src,name==='kick'?a.pos:a.bones.ForearmL.getWorldPosition(point),d,.6+life*(name==="upper"?.26:.97))
    }
    if(name==='bird'||name==='hound'){
     line(src,point,2.1*life,hue)
@@ -151,13 +152,15 @@ export function effects65(scene,rig){
     const at=impacts[who]
     if(at.when!==when||at.seed!==agents){
      at.copy(actors[1-who].face)
-     if(type!=='clash'&&zone77(previous.name)==='jaw')at.y-=.048
+     if(type!=='clash'&&previous.name==='upper'){at.x+=.12;at.y-=.044}
+     else if(type!=='clash'&&zone77(previous.name)==='jaw')at.y-=.048
      else if(type!=='clash'&&previous.name==='cross')at.lerp(actors[1-who].pos,.25)
      else at.y-=.22
      if(type==='clash')at.lerp(actors[who].face,.5)
      at.when=when;at.seed=agents
     }
-    const fade=1-S(age,.08,.61),big=type==='clash'
+    const focusHit=previous.name==='upper'&&force===1
+    const fade=(1-S(age,.08,.61))*(focusHit?S(age,.022,.116):1),big=type==='clash'
     const lamp=lamps[who]
     lamp.position.copy(at);lamp.intensity+=(soft?2:10)*fade*Math.exp(-age*7)
     obj.position.copy(at);obj.rotation.set(.4,.9,0)
@@ -172,7 +175,7 @@ export function effects65(scene,rig){
      const w=fade*(.023+.041*Math.cos(k*13)**4)*(big?1.17:1)
      add(bits,w,w*(big?1.9+3*S(age,.15,.34):2.4),w,(big?k%2:who)?(k%3?0xff5613:0xffcc58):0x9aefff)
     }
-    if(age<(big?.46:.29))for(let k=0;k<(big?12:5);k++){
+    if((!focusHit||age>.072)&&age<(big?.46:.29))for(let k=0;k<(big?12:5);k++){
      src.copy(at)
      for(let j=1;j<=7;j++){
       const angle=k*2.4+(big?.14:.23)*Math.sin(k*13+j*11+age*14),r=j*(big?.46:.21)*S(age,0,big?.114:.081)

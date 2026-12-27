@@ -1,3 +1,4 @@
+import {accents78} from './impact78.js'
 import {tempo75} from './tempo75.js'
 import {acting73} from './form73.js'
 import {visuals72} from './visuals72.js'
@@ -63,15 +64,16 @@ export function arena65(source,cam,water,port){
  const attitude=new T.Quaternion(),base=new T.Quaternion(),angle67=new T.Euler()
  const axis=new V(),offset=new V(),goal=new V(),pole=new V(),center=new V(),eye=new V(),focus=new V()
  const look=new V(),oldEye=new V(),direct=camera74()
- let shots=[],tempo
+ let shots=[],tempo,accents
  let sim,last=-10,orbit=0,zoom=0,back=0
  function start(seed){
-  rider.reset();sim=battle65(seed);shots=shots74(sim.advance(80).log);tempo=tempo75(shots);sim.advance(0);last=-10;orbit=(seed%997)*.00628
+  rider.reset();sim=battle65(seed);const events=sim.advance(80).log;shots=shots74(events);tempo=tempo75(shots);accents=accents78(events,shots);sim.advance(0);last=-10;orbit=(seed%997)*.00628
  }
  function draw(elapsed,soft){
-  const {time:t,rate,boost}=tempo(elapsed)
+  const clock=tempo(elapsed),accent=accents(clock.time)
+  const t=accent.time,rate=clock.rate*accent.rate,boost=clock.boost
   const state=sim.advance(t),{agents,gap,previous}=state
-  state.rate=rate;state.boost=soft?0:boost
+  state.hush=accent.hush;state.rate=rate;state.boost=soft?0:boost
   const height=1.4+3.8*smooth(.5+.54*Math.sin(t*.54+orbit))
   const lateral=Math.sin(t*.65+orbit)*1.29
   for(let i=0;i<2;i++){
@@ -128,8 +130,8 @@ export function arena65(source,cam,water,port){
    a.hand.getWorldPosition(offset)
    goal.copy(b.face)
    if(!jaw)goal.lerp(b.pos,.25)
-   goal.y-=jaw?.048:.02
-   goal.x-=a.sign*(def.defense&&def.defense.type!=='brace'?.56:i?.40:.22)
+   goal.y-=jaw?(m.name==='upper'?.313+.105*(1-S(t,m.at-.095,m.at)):.053):.02
+   goal.x-=a.sign*(def.defense&&def.defense.type!=='brace'?.56:i?.40:m.name==="upper"?.222:.354)
    goal.sub(offset).clampLength(0,1.14).multiplyScalar(weight)
    a.actor.position.add(goal);a.face.add(goal);a.pos.add(goal)
   }
@@ -138,6 +140,7 @@ export function arena65(source,cam,water,port){
    a.aim.copy(other.face);a.aim.y-=.25
    a.hand.getWorldPosition(a.wrist)
    const w=clamp((a.wind*.46+a.strike)*(name==='kick'?.1:1)+a.hold*.7)
+   const guarding=i&&agents[0].move?.name==='upper'&&s.defense?.type!=='evade'
    if((i&&a.drive<.999)||a.hold>.002){
     const upper=i?a.bones.ArmR:a.bones.UpperArmL
     upper.getWorldPosition(offset)
@@ -151,6 +154,10 @@ export function arena65(source,cam,water,port){
      // Hold the heavy forearm below the sight line, then drive directly at the opponent.
      focus.copy(offset);focus.x+=.34;focus.y-=.18+.07*a.wind;focus.z+=.17
      goal.lerp(focus,1-w)
+     if(guarding){
+      const at=agents[0].move.at,drop=S(t,at-.24,at-.035)*(1-S(t,at+.055,at+.27))
+      goal.y-=drop*.42;goal.x-=drop*.13;goal.z+=drop*.165
+     }
     }else goal.lerp(a.wrist,1-w)
     rig.arm(a.arm,i?'R':'L',goal,pole.set(0,-1,.34),axis)
     for(let j=0;j<3;j++)joints[j].quaternion.slerp(a.saved[j],i?1-(1-a.drive)*(.86+.14*w):1-S(a.hold,0,.56))
@@ -189,9 +196,23 @@ export function arena65(source,cam,water,port){
    const shot=direct(t,pass,actors,cam.aspect,eye,center,fov)
    fly=shot.fly;close=shot.close;bank=shot.bank+side*.105*boost;slip=shot.slip;fov=shot.fov+10*boost
   }
+  if(!soft&&accent.close>0){
+   const beat=accent.beat,who=beat.who,victim=actors[1-who],jaw=beat.name!=='cross'
+   focus.copy(victim.face)
+   if(!jaw)focus.lerp(victim.pos,.23)
+   focus.x-=actors[who].sign*.14
+   focus.y+=jaw?.008:0
+   offset.copy(focus)
+   const reach=(jaw?.92:1.28)*Math.max(1,1.04/cam.aspect)
+   offset.z+=side*reach
+   offset.x-=actors[who].sign*.44*reach
+   offset.y+=.074
+   eye.lerp(offset,accent.close);center.lerp(focus,accent.close)
+   close=accent.close;fov=mix(fov,43,close)
+  }
   const dt=t-last,reset=dt<0||dt>.35
   if(reset){oldEye.copy(eye);look.copy(center);zoom=fov}
-  const follow=1-Math.exp(-Math.max(0,dt)*(10+fly*18+close*11))
+  const follow=1-Math.exp(-Math.max(0,dt)*(10+fly*18+close*11+accent.close*35))
   oldEye.lerp(eye,follow);look.lerp(center,follow);zoom=mix(zoom,fov,follow)
   cam.position.copy(oldEye)
   cam.lookAt(look)
