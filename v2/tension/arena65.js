@@ -1,3 +1,4 @@
+import {body80} from './body80.js'
 import {flight79,dash79,travel79} from './flight79.js'
 import {accents78} from './impact78.js'
 import {tempo75} from './tempo75.js'
@@ -36,7 +37,7 @@ function fighter(root,i){
  function stand(){for(const {bone,q} of rest)bone.quaternion.copy(q)}
  const hand=i?bones.WristR:bones.HandL,head=i?bones.Skull:bones.Head,hips=i?bones.Pelvis:bones.Hips
  const arm=i?{UpperArmR:bones.ArmR,ForearmR:bones.ElbowR,HandR:hand}:bones
- return {faceMesh:actor.getObjectByName(i?'Face':'sculpted'),mouth73,combo:combo66(bones,i),saved:[new T.Quaternion(),new T.Quaternion(),new T.Quaternion()],actor,bones,head,hips,hand,arm,perform,stand,face:new V(),wrist:new V(),pos:new V(),aim:new V(),toe:new V(),plant:new V(),sign:i?1:-1}
+ return {faceMesh:actor.getObjectByName(i?'Face':'sculpted'),mouth73,combo:combo66(bones,i),saved:[new T.Quaternion(),new T.Quaternion(),new T.Quaternion()],actor,bones,head,hips,hand,arm,perform,stand,face:new V(),wrist:new V(),strikeSource:new V(),pos:new V(),aim:new V(),toe:new V(),plant:new V(),sign:i?1:-1}
 }
 export function arena65(source,cam,water,port){
  const scene=new T.Scene(),rig=source.userData.rigs65
@@ -59,7 +60,7 @@ export function arena65(source,cam,water,port){
  scene.add(sea,harbour)
  const pan79=[0,0]
  const actors=[fighter(rig.model,0),fighter(rig.red,1)]
- for(const a of actors)scene.add(a.actor)
+ for(const a of actors){scene.add(a.actor);a.body80=body80(a,a.sign>0?1:0)}
  const fx=effects65(scene,rig)
  const rider=rider67(),near={},shock={},from=new V(),to=new V(),blast=new V()
  const render72=visuals72(scene,sea,rider)
@@ -69,6 +70,7 @@ export function arena65(source,cam,water,port){
  let shots=[],tempo,accents,flight
  let sim,last=-10,orbit=0,zoom=0,back=0
  function start(seed){
+  for(const a of actors)a.body80.reset()
   rider.reset();sim=battle65(seed);const events=sim.advance(80).log;flight=flight79(events);shots=shots74(events);tempo=tempo75(shots);accents=accents78(events,shots);sim.advance(0);last=-10;orbit=(seed%997)*.00628
  }
  function draw(elapsed,soft){
@@ -84,7 +86,7 @@ export function arena65(source,cam,water,port){
    const hold=d?S(t,d.start,d.at-.035)-S(t,d.at,d.end):0
    const age=s.hit?t-s.hit.t:10
    const hit=age<.8?s.hit.force*(S(age,0,.205)-S(age,.25,.79)):0
-   const lean=d?.type==='evade'?hold:0
+   const lean=d?.type==='evade'?S(t,Math.max(d.start,d.at-.196),d.at-.012)*(1-S(t,d.at+.028,d.end)):0
    const melee=m&&skills65[name][4]<3.6
    const carry=s.hit?.interrupted,linger=carry&&age<.22?1-S(age,0,.22):0
    const carried=linger&&skills65[carry.name][4]<3.6?linger*travel79(s.hit.t,carry)*Math.max(0,gap-(carry.name==='eruption'?2.23:1.44)):0
@@ -100,9 +102,9 @@ export function arena65(source,cam,water,port){
    a.brace=m?S(t,m.start,m.launch-.045)*(1-S(t,m.launch,m.launch+.08)):0
    const recoil=m?.resolved&&previous?.who===i&&previous.name===name&&previous.force?
      previous.force*(S(t,m.at,m.at+.067)-S(t,m.at+.09,m.at+.29)):0
-   a.pos.set(path.x-sign*(gap*.5+1.24*hit-rush+.15*recoil),height+path.y-.063*pressure+(s.hit?.zone==="jaw"?.32:.10)*hit-.38*lean,58)
+   a.pos.set(path.x-sign*(gap*.5+.08*hit-rush+.15*recoil),height+path.y-.063*pressure+(s.hit?.zone==="jaw"?.32:.10)*hit-.38*lean,58)
    if(name==='upper')a.pos.y-=.19*beat*(1-travel)
-   a.pos.z=58+path.z+sign*.19+lean*(d?.side||1)*1.72
+   a.pos.z=58+path.z+sign*.19+lean*(d?.side||1)*(opponent?.name==='upper'?.63:1.72)
    if(!m)a.stand()
    a.drive=a.perform.play(m,t,a.pos,s.hit)
    // Blend a shallow version of the baked gather into the guard as a threat approaches.
@@ -118,7 +120,12 @@ export function arena65(source,cam,water,port){
     ;(i?bones.ElbowL:bones.ForearmR).rotateZ(sign*.28*lean)
     if(name!=='kick')(i?bones.ThighL:bones.UpperLegR).rotateZ(-sign*.18*lean)
    }
-   a.perform.recoil(s.hit,t,a.pos)
+   // A small amount of keyed follow-through supplements the physical response.
+   if(s.hit&&age<.8){
+    a.lightHit??={}
+    a.lightHit.force=s.hit.force*.32;a.lightHit.zone=s.hit.zone;a.lightHit.t=s.hit.t;a.lightHit.type=s.hit.type
+    a.perform.recoil(a.lightHit,t,a.pos)
+   }
    if(recoil){
     const b=a.bones
     ;(i?b.Torso:b.Chest).rotateZ(sign*.103*recoil)
@@ -136,7 +143,8 @@ export function arena65(source,cam,water,port){
   // Fit a flying melee approach to the actual animated target, never pull a missed strike onto a dodging opponent.
   for(let i=0;i<2;i++){
    const m=agents[i].move,b=actors[1-i],def=agents[1-i]
-   if(!m||(m.name!=='upper'&&m.name!=='punch'&&m.name!=='cross')||def.move?.at===m.at||def.defense?.type==='evade')continue
+   const miss=def.defense?.type==='evade'
+   if(!m||(m.name!=='upper'&&m.name!=='punch'&&m.name!=='cross')||def.move?.at===m.at||(miss&&m.name!=='upper'))continue
    const weight=dash79(t,m)*(1-S(t,m.at,m.at+.132))
    if(!weight)continue
    const a=actors[i],jaw=zone77(m.name)==='jaw'
@@ -145,13 +153,19 @@ export function arena65(source,cam,water,port){
    if(!jaw)goal.lerp(b.pos,.25)
    goal.y-=jaw?(m.name==='upper'?.313+.105*(1-S(t,m.at-.095,m.at)):.053):.02
    goal.x-=a.sign*(def.defense&&def.defense.type!=='brace'?.56:i?.40:m.name==="upper"?.222:.354)
-   goal.sub(offset).clampLength(0,1.14).multiplyScalar(weight)
+   if(miss){
+    // The fist continues just outside the jaw instead of following the dodge.
+    goal.x=b.face.x-a.sign*.23
+    goal.y=b.face.y-.295+.33*S(t,m.at-.09,m.at+.11)
+    goal.z=b.face.z-.46*def.defense.side
+   }
+   goal.sub(offset).clampLength(0,miss?1.8:1.14).multiplyScalar(weight)
    a.actor.position.add(goal);a.face.add(goal);a.pos.add(goal)
   }
+  for(const a of actors){a.hand.getWorldPosition(a.wrist);a.strikeSource.copy(a.wrist)}
   for(let i=0;i<2;i++){
    const a=actors[i],other=actors[1-i],s=agents[i],m=s.move,name=m?.name
    a.aim.copy(other.face);a.aim.y-=.25
-   a.hand.getWorldPosition(a.wrist)
    const w=clamp((a.wind*.46+a.strike)*(name==='kick'?.1:1)+a.hold*.7)
    const guarding=i&&agents[0].move?.name==='upper'&&s.defense?.type!=='evade'
    if((i&&a.drive<.999)||a.hold>.002){
@@ -174,8 +188,14 @@ export function arena65(source,cam,water,port){
     }else goal.lerp(a.wrist,1-w)
     rig.arm(a.arm,i?'R':'L',goal,pole.set(0,-1,.34),axis)
     for(let j=0;j<3;j++)joints[j].quaternion.slerp(a.saved[j],i?1-(1-a.drive)*(.86+.14*w):1-S(a.hold,0,.56))
-    a.hand.getWorldPosition(a.wrist)
    }
+   // Re-evaluate visible anchors after applying the joint solver.
+   const displacement=a.body80.advance(t,s.hit,other.strikeSource,s.defense)
+   a.hips.getWorldPosition(offset)
+   a.pos.add(displacement)
+   a.actor.position.add(a.pos).sub(offset);a.actor.position.y+=.98
+   a.head.getWorldPosition(a.face)
+   a.hand.getWorldPosition(a.wrist)
    if(name==='bird'){
     a.bones.Middle3L.getWorldPosition(offset)
     a.wrist.lerp(offset,a.drive)
@@ -205,6 +225,14 @@ export function arena65(source,cam,water,port){
   let fov=soft?53:51+5*Math.sin(t*.9)
   const dist=Math.max(2.14,(width*.5+1.24)/cam.aspect)/Math.tan(fov*Math.PI/360)
   eye.set(Math.sin(angle)*dist,(soft?.36:1.05)*Math.cos(t*1.4+orbit),side*Math.cos(angle)*dist).add(center)
+  const dodge80=agents[1].defense
+  if(!pass&&!soft&&dodge80?.type==='evade'&&agents[0].move?.name==='upper'){
+   const w=S(t,dodge80.at-.30,dodge80.at-.025)*(1-S(t,dodge80.at+.036,dodge80.end))
+   focus.lerpVectors(actors[0].wrist,actors[1].face,.5)
+   offset.copy(focus)
+   offset.x-=.93;offset.y+=1.54;offset.z+=side*Math.max(1.94,1.65/cam.aspect)
+   eye.lerp(offset,w);center.lerp(focus,w);close=w*.82;bank=-.12*w*dodge80.side
+  }
   if(pass){
    const shot=direct(t,pass,actors,cam.aspect,eye,center,fov)
    fly=shot.fly;close=shot.close;bank=shot.bank+side*.105*boost;slip=shot.slip;fov=shot.fov+10*boost

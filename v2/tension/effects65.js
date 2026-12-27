@@ -77,6 +77,7 @@ export function effects65(scene,rig){
     }
    }
    if(!m)continue
+   if(m.name==='upper'&&agents[1-i].defense?.type==='evade')lamp.intensity*=.28
    const {name,at,launch,start}=m
    const u=S(t,launch,at),life=S(t,start,launch)*(1-S(t,at,at+.31))
    const clash=agents[1-i].move?.at===at
@@ -86,7 +87,7 @@ export function effects65(scene,rig){
    else if(!clash&&name==='cross')target.lerp(b.pos,.25)
    else target.y-=.28
    if(clash)target.lerp(a.face,.5)
-   else if(agents[1-i].defense?.type==='evade')target.z-=1.75*agents[1-i].defense.side*b.hold
+   else if(agents[1-i].defense?.type==='evade')target.z-=(name==='upper'?.46:1.75)*agents[1-i].defense.side*b.hold
    src.copy(name==='kick'?a.toe:a.wrist)
    d.subVectors(target,src).normalize()
    const gap=src.distanceTo(target)

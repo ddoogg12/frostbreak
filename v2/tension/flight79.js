@@ -46,11 +46,11 @@ export function flight79(events){
    const push=sign*e.force*(e.name==='upper'?1.28:1.03)
    stamp(e.t,e.t+2.35,(o,t)=>{
     const age=t-e.t,step=push*(S(age,0,.49)-S(age,.61,2.35))
-    own[o]+=step;other[o]+=step
+    own[o]+=step;other[o]+=.17*step
     other[o+2]-=.33*step
     if(e.name==='upper'){
      const v=MathUtils.clamp(age/.84,0,1)
-     other[o+1]+=3.5*v*(1-v)*e.force
+     other[o+1]+=.48*v*(1-v)*e.force
     }
    })
   }
