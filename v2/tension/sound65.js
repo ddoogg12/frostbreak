@@ -2,7 +2,9 @@
 export function sound65(){
  const ctx=new AudioContext(),bank={},active=new Set()
  const master=ctx.createGain()
- master.connect(ctx.destination)
+ const low=ctx.createBiquadFilter();low.type='lowpass';low.frequency.value=20000
+ master.connect(low).connect(ctx.destination)
+ const deckCues=[[21.34,18.87,.81,-.55],[22.32,19.98,.4,.64],[23.26,18.87,.75,.41],[24.8,15.12,1.45,0],[29.55,16.69,1.19,0]]
  let surge=false,last=-1,index=0,hits=0,contactAt=-1
  for(const id of ['voice','rumble','score']){
   const bytes=Uint8Array.from(atob(document.getElementById(id).src.split(',')[1]),v=>v.charCodeAt(0))
@@ -24,9 +26,13 @@ export function sound65(){
   active.add(n);n.onended=()=>active.delete(n);n.start(at,start,len)
  }
  const cues={bird:2.14,spear:6.56,ice:12.04,hound:6.85,meteor:11.31,eruption:1.77}
- function sync(t,{log,wind,sweep,boost,rate,hush=0,pan:positions,contact},quiet){
+ function sync(t,{ride85,depth=0,log,wind,sweep,boost,rate,hush=0,pan:positions,contact},quiet){
   const now=ctx.currentTime
   if(!quiet){
+   low.frequency.setTargetAtTime(19500-19060*depth,now,.042)
+   if(ride85&&t-last<.25)for(const [at,start,len,pan] of deckCues){
+    if(last<at&&t>=at)play(at<24?'score':'rumble',start,len,.88,pan)
+   }
    master.gain.setTargetAtTime(1-.967*hush,now,hush>.1?.011:.003)
    level.gain.setTargetAtTime(.36*wind,now,.047)
    filter.frequency.setTargetAtTime(125+wind*870+boost*990,now,.055)

@@ -1,3 +1,5 @@
+import {director85} from './director85.js'
+import {ride85} from './ride85.js'
 import {body80} from './body80.js'
 import {flight79,dash79,travel79} from './flight79.js'
 import {accents78} from './impact78.js'
@@ -69,15 +71,27 @@ export function arena65(source,cam,water,port){
  const look=new V(),oldEye=new V(),direct=camera74()
  let shots=[],tempo,accents,flight
  let sim,last=-10,orbit=0,zoom=0,back=0
- function start(seed){
+ let route85,boarding=false
+ function start(seed,ride=false){
+  boarding=ride
+  if(ride)route85??=ride85(scene,harbour,cam,rider)
+  if(route85)route85.group.visible=ride
+  harbour.children[2].visible=!ride
+  for(const a of actors)a.actor.visible=true
   for(const a of actors)a.body80.reset()
-  rider.reset();sim=battle65(seed);const events=sim.advance(80).log;flight=flight79(events);shots=shots74(events);tempo=tempo75(shots);accents=accents78(events,shots);sim.advance(0);last=-10;orbit=(seed%997)*.00628
+  rider.reset();sim=ride?director85(seed):battle65(seed);const events=ride?sim.events:sim.advance(80).log;flight=flight79(events);shots=ride?[]:shots74(events);tempo=tempo75(shots);accents=accents78(events,shots);sim.advance(0);last=-10;orbit=(seed%997)*.00628
  }
  function draw(elapsed,soft){
   const clock=tempo(elapsed),accent=accents(clock.time)
   const t=accent.time,rate=clock.rate*accent.rate,boost=clock.boost
   const state=sim.advance(t),{agents,gap,previous}=state
   state.hush=accent.hush;state.rate=rate;state.boost=soft?0:boost
+  if(boarding&&t>=21&&t<=30){
+   for(const a of actors){a.actor.visible=false;a.wind=a.strike=a.press=a.hold=0}
+   fx(state,actors,soft)
+   route85.draw(state,actors,soft,render72)
+   return state
+  }
   const height=2.62
   for(let i=0;i<2;i++){
    const a=actors[i],s=agents[i],m=s.move,d=s.defense,sign=a.sign
@@ -90,7 +104,7 @@ export function arena65(source,cam,water,port){
    const melee=m&&skills65[name][4]<3.6
    const carry=s.hit?.interrupted,linger=carry&&age<.22?1-S(age,0,.22):0
    const carried=linger&&skills65[carry.name][4]<3.6?linger*travel79(s.hit.t,carry)*Math.max(0,gap-(carry.name==='eruption'?2.23:1.44)):0
-   const rush=carried+(melee?Math.max(0,gap-(name==="eruption"?2.23:1.44))*travel79(t,m)*(agents[1-i].move?.at===m.at?.5:1):0)
+   const rush=carried+(melee?Math.max(0,gap-(name==="eruption"?2.23:1.44))*travel79(t,m)*(agents[1-i].move?.at===m.at?(boarding?.36:.5):1):0)
    const path=flight(t,i)
    const opponent=agents[1-i].move
    const reading=opponent?S(t,opponent.start,opponent.launch)*(1-S(t,opponent.at,opponent.end)):0
@@ -213,6 +227,11 @@ export function arena65(source,cam,water,port){
   for(let i=0;i<2;i++)acting73(actors[i],agents[i],actors[1-i],t,i?rig.details.hot:rig.details.cold,rig.forms[i],i)
   rig.illuminate(-1)
   const hot=fx(state,actors,soft)
+  if(boarding){
+   for(const a of actors)a.actor.visible=true
+   route85.draw(state,actors,soft,render72)
+   return state
+  }
   // Dynamic two-shot with a lead towards the attacking side and a damped horizon.
   center.lerpVectors(actors[0].face,actors[1].face,.5);center.y-=.55
   const width=actors[0].face.distanceTo(actors[1].face)

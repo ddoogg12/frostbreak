@@ -39,7 +39,7 @@ export function effects65(scene,rig){
   obj.quaternion.setFromUnitVectors(Y,d.subVectors(a,b).normalize())
   add(streak,r,a.distanceTo(b),r,c)
  }
- return ({t,agents,previous},actors,soft)=>{
+ return ({t,agents,previous,ride85},actors,soft)=>{
   hotArm.radius=0
   fx.time.value=t
   for(const m of batches)m.count=0
@@ -92,6 +92,19 @@ export function effects65(scene,rig){
    d.subVectors(target,src).normalize()
    const gap=src.distanceTo(target)
    point.lerpVectors(src,target,u)
+   if(ride85&&!clash){
+    // Aim at the crossing point, then carry through the space vacated by the rider.
+    if(name==='spear'&&t<14){
+     target.set(-2.2,4.08,58.13)
+     d.subVectors(target,src).normalize()
+     point.lerpVectors(src,target,u)
+    }
+    if(name==='hound'){
+     target.set(2.24,4.08,58.04)
+     d.subVectors(target,src).normalize()
+     point.lerpVectors(src,target,u)
+    }
+   }
    if(name==='bird'){
     bird.visible=true;bird.scale.setScalar(life*(.052+.138*S(t,launch-.21,launch+.04)+.47*u))
     bird.position.copy(point);bird.position.y+=.61*Math.sin(Math.PI*u)
@@ -117,6 +130,10 @@ export function effects65(scene,rig){
     for(let k=0;k<7;k++){
      const fall=S(t,launch+k*.048,at+k*.031)
      obj.position.lerpVectors(src,target,fall)
+     if(ride85&&t>30&&t<35){
+      obj.position.lerpVectors(src,target.set(15.72+2*(k-3),7.1,43.3+Math.sin(k)*3.2),fall)
+      obj.position.y+=16*Math.sin(Math.PI*fall)
+     }
      obj.position.y+=4.6*Math.sin(Math.PI*fall);obj.position.x+=.48*(k-3)*fall
      obj.position.z+=(clash?.4:1.2)*Math.sin(7*k)*fall
      obj.quaternion.setFromUnitVectors(X,d.set(-a.sign,3.8*Math.cos(Math.PI*fall),0).normalize())
@@ -125,8 +142,8 @@ export function effects65(scene,rig){
     }
    }else if(i){
     fist.visible=true;fist.position.copy(src);fist.quaternion.setFromUnitVectors(X,d)
-    const w=life*(name==='eruption'?.44+.44*S(t,launch-.08,at-.03):.32)
-    const reach=u*life*Math.max(0,gap-.46)*.69
+    const w=life*(ride85&&clash&&at<21?.74:1)*(name==='eruption'?.44+.44*S(t,launch-.08,at-.03):.32)
+    const reach=u*life*(ride85&&clash&&at<21?.68:1)*Math.max(0,gap-.46)*.69
     fist.scale.set(w+reach*(clash?1:1-S(t,at,at+.084)),w,w)
     hotArm.a.copy(src);hotArm.b.copy(src).addScaledVector(d,Math.min(gap,fist.scale.x*1.38))
     hotArm.radius=.65*w
